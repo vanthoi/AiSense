@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
+## 0.22.2 (29/12/2026)
+
+**Mới**
+- Thống kê ẩn danh: mỗi ngày AiSense gửi cho tác giả một mã ngẫu nhiên và số phiên bản. Máy chủ ghi quốc gia và không lưu địa chỉ IP. **Mặc định bật**, cả khi cập nhật từ bản cũ; tắt ở Cài đặt chung, mục "Thống kê ẩn danh". Trang đó ghi rõ gửi những gì.
+
 ## 0.22.1 (28/12/2026)
 
 **Mới**

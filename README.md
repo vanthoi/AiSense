@@ -71,6 +71,10 @@ English is the default. Pick another language on the web page; each browser reme
 
 Every release comes with a SHA-256 checksum and a signature. The AI API key is yours, stored encrypted on your own machine; what you ask goes straight to the provider you choose.
 
+## Anonymous statistics
+
+From version 0.22.2, AiSense sends its author a sign of life once a day, **to know how many machines use it and in which countries, so that effort goes where it is needed**. Only a random number and the version are sent. The server notes the country and keeps no IP address; nothing about your network, settings or traffic is sent. It is on by default. Turn it off under **System, General settings: Anonymous statistics** (nothing is sent in the first 15 minutes).
+
 ## Testing
 
 What is tested, the results and what is not tested yet: [docs/TESTING.md](docs/TESTING.md).

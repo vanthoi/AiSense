@@ -73,6 +73,10 @@ Mặc định là tiếng Anh. Đổi trên trang web ở ô chọn ngôn ngữ 
 
 Bản cài đặt có kèm mã kiểm tra SHA-256 và chữ ký. API key của AI là của bạn, lưu mã hóa trên máy bạn; câu hỏi được gửi thẳng tới nhà cung cấp bạn chọn.
 
+## Thống kê ẩn danh
+
+Từ bản 0.22.2, mỗi ngày AiSense báo cho tác giả một lần, **để biết có bao nhiêu máy đang dùng và ở quốc gia nào, từ đó tập trung phát triển đúng chỗ**. Chỉ gửi một mã ngẫu nhiên và số phiên bản. Máy chủ ghi quốc gia và không lưu địa chỉ IP; không gửi gì về mạng, cấu hình hay lưu lượng của bạn. Mặc định bật. Tắt ở **Hệ thống, Cài đặt chung: mục Thống kê ẩn danh** (trong 15 phút đầu chưa gửi gì).
+
 ## Kiểm thử
 
 Đã thử gì, kết quả và phần chưa thử: [docs/TESTING.vi.md](docs/TESTING.vi.md).

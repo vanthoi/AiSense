@@ -2,6 +2,11 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
+## 0.22.2 (29 December 2026)
+
+**New**
+- Anonymous statistics: once a day a random number and the version are sent to the author. The server notes the country and keeps no IP address. **On by default**, also after an update; turn it off under General settings, "Anonymous statistics". The same page says what is sent.
+
 ## 0.22.1 (28 December 2026)
 
 **New**
