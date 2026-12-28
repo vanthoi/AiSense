@@ -34,6 +34,8 @@ Tường lửa và router cho Ubuntu, quản lý qua web, có trợ lý AI. Lấ
 
 Yêu cầu: Ubuntu Server 26.04 trở lên, máy 64-bit Intel/AMD, dùng netplan, **tối thiểu 2 card mạng**. Nên cài trên máy dành riêng.
 
+> **Khuyến nghị:** cài từ `ubuntu-26.04.1-live-server-amd64.iso` hoặc mới hơn, và ở màn hình chọn kiểu cài đặt hãy chọn **Ubuntu Server (minimized)**. Máy nhẹ hơn, ít phần mềm phải cập nhật và chạy ổn định.
+
 Tải bản mới nhất ở trang [Releases](https://github.com/vanthoi/AiSense/releases): hai file `.tar.gz` và `.tar.gz.sha256`. Đổi `X.Y.Z` dưới đây thành số phiên bản bạn tải.
 
 ```bash

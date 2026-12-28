@@ -34,6 +34,8 @@ A firewall and router for Ubuntu, managed from a web page, with an AI assistant.
 
 You need Ubuntu Server 26.04 or newer on 64-bit Intel/AMD, with netplan and **at least 2 network cards**. A dedicated machine is recommended.
 
+> **Recommended:** install from `ubuntu-26.04.1-live-server-amd64.iso` or newer, and on the installer's type screen choose **Ubuntu Server (minimized)**. The machine is lighter, has fewer programs to update and runs stably.
+
 Download the newest `.tar.gz` and `.tar.gz.sha256` from [Releases](https://github.com/vanthoi/AiSense/releases), and put that version number in place of `X.Y.Z`:
 
 ```bash

@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
-## 0.22.1
+## 0.22.1 (chưa phát hành)
 
 **Mới**
 - SNMP cho phần mềm giám sát; máy phụ HA tự cài gói còn thiếu.

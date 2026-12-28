@@ -2,7 +2,7 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
-## 0.22.1
+## 0.22.1 (not released yet)
 
 **New**
 - SNMP for monitoring software; an HA standby installs missing packages itself.
