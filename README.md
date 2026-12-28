@@ -4,6 +4,8 @@ English | [Tiếng Việt](README.vi.md)
 
 **[Website](https://vanthoi.github.io/AiSense/?lang=en)** · [Download](https://github.com/vanthoi/AiSense/releases) · [Report a problem](https://github.com/vanthoi/AiSense/issues/new) · [Discord](https://discord.gg/gE9pJ86jUd)
 
+▶ [Watch the introduction video](https://youtu.be/FQQq5qJR3Bs)
+
 A firewall and router for Ubuntu, managed from a web page, with an AI assistant. It is inspired by the way pfSense works but written from scratch in Go on top of nftables: it contains no pfSense code and is not affiliated with Netgate.
 
 ## Main features

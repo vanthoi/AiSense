@@ -15,7 +15,7 @@ Trang này ghi lại đã thử gì, thử ra sao, bài nào đạt và phần n
 
 Phần thử mạng gồm: tường lửa cơ bản, chống tấn công, WireGuard, IPv6, nhiều WAN (kể cả hai router trùng địa chỉ), site-to-site, WAN chập chờn và hoàn tác, tự cứu khi bản cập nhật hệ thống làm hỏng, danh sách chặn, UPnP, IGMP, OpenVPN, IPsec, NAT, cài đặt nâng cao, lưu lượng theo thiết bị, Let's Encrypt, captive portal và PPPoE server.
 
-## Đợt thử ngày 27/12/2026 (bản 0.22.1, chưa phát hành)
+## Đợt thử ngày 27/12/2026 (bản 0.22.1)
 
 Môi trường: Ubuntu 26.04.1 LTS, kernel 7.0, hai máy ảo VMware, mỗi máy 4 card mạng.
 

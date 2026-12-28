@@ -4,6 +4,8 @@
 
 **[Trang giới thiệu](https://vanthoi.github.io/AiSense/?lang=vi)** · [Tải về](https://github.com/vanthoi/AiSense/releases) · [Báo lỗi](https://github.com/vanthoi/AiSense/issues/new) · [Discord](https://discord.gg/gE9pJ86jUd)
 
+▶ [Xem video giới thiệu](https://youtu.be/SmKYiCilrH4)
+
 Tường lửa và router cho Ubuntu, quản lý qua web, có trợ lý AI. Lấy cảm hứng từ cách làm việc của pfSense nhưng viết mới hoàn toàn bằng Go trên nftables: không chứa mã pfSense và không liên quan tới Netgate.
 
 ## Tính năng chính

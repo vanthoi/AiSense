@@ -15,7 +15,7 @@ This page records what was tested, how, what passed and what has **not** been te
 
 The network tests cover: the basic firewall, attack protection, WireGuard, IPv6, several WANs (also with identical router addresses), site-to-site, WAN flapping and undo, recovery after a broken system update, block lists, UPnP, IGMP, OpenVPN, IPsec, NAT, advanced settings, per-device traffic, Let's Encrypt, captive portal and PPPoE server.
 
-## Test round of 27 December 2026 (version 0.22.1, not yet released)
+## Test round of 27 December 2026 (version 0.22.1)
 
 Environment: Ubuntu 26.04.1 LTS, kernel 7.0, two VMware virtual machines with 4 network cards each.
 
