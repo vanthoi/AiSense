@@ -1,0 +1,16 @@
+# WireGuard: vào từ xa và nối hai nơi
+
+[Mọi tính năng](../FEATURES.vi.md) · [English](wireguard.md)
+
+**Menu:** VPN: WireGuard, Site-to-site. Không cần cài thêm gói.
+
+## Từ điện thoại hoặc laptop
+1. Bật VPN, bấm **Thêm thiết bị**, rồi Áp dụng.
+2. Quét mã QR bằng ứng dụng WireGuard.
+
+Mỗi thiết bị: chỉ mạng nhà (game và web vẫn đi thẳng) hoặc tất cả, và có được mở trang quản trị không. Có thể tắt một thiết bị mà không xóa. Mỗi thiết bị một mục.
+
+## Nối hai nơi
+Đầu bên kia có thể là AiSense, pfSense hoặc WireGuard bất kỳ. AiSense hiện sẵn đoạn chữ để dán sang bên kia. Nhập các mạng phía sau nó và chọn nó được vào đâu. Tên miền được theo dõi khi đổi địa chỉ; lưu lượng sang bên kia không bao giờ đi ra ngoài không mã hóa. Chỉ IPv4.
+
+Khóa được mã hóa trên đĩa và nằm trong file sao lưu.

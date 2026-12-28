@@ -6,7 +6,7 @@ Plugin là một chương trình chạy riêng, nói chuyện với AiSense qua 
 
 ## Bắt đầu
 
-Chép `examples/plugin-hello`, sửa `plugin.json` và `run`, rồi:
+Chép `examples/plugin-hello` (có sẵn trong gói tải về), sửa `plugin.json` và `run`, rồi:
 
 ```bash
 aisense plugin check ./my-plugin    # kiểm tra quy chuẩn
@@ -78,6 +78,8 @@ Quyền `network` cho plugin kết nối mạng. Không có quyền này thì pl
 
 Quyền `capture` cho đọc mọi gói tin (CAP_NET_RAW) kèm quyền `network`; plugin vẫn không có quyền root và không ghi được vào hệ thống.
 
+Quyền `routing` (cần `root` và `min_core` 0.22.1): AiSense mở OSPF trên các card, và cổng TCP 179 cho các láng giềng, theo cài đặt `ospf`, `ospf_cards`, `bgp`, `bgp_neighbors` ("địa chỉ AS, …") của plugin. Xem plugin `frr`.
+
 Quyền `root` cho **toàn quyền** trên máy. Chỉ xin khi không còn cách nào khác: người dùng được cảnh báo rõ và phải xác nhận thêm một lần.
 
 **Trang** gồm các khối, AiSense tự vẽ; không nhận HTML:
@@ -112,5 +114,5 @@ Cần `min_core` từ `0.22.0`:
 ## Gói kèm theo, danh mục và kho phần mềm (từ 0.22.0)
 
 - **Kho phần mềm ngoài Ubuntu:** `"repository": {"url": "https://host/duong-dan/{release}/", "paths": ["x64/", "all/"], "key": "kho.gpg"}` cùng với `packages`. Khóa ký nằm trong gói plugin. Người dùng được cảnh báo và xác nhận thêm; gói của kho xếp dưới Ubuntu; gỡ plugin thì kho bị xóa.
-- **Cài đặt kiểu `cards`:** người dùng tích chọn card mạng, plugin nhận tên thiết bị cách nhau bằng dấu phẩy.
+- **Cài đặt kiểu `cards`:** người dùng tích chọn card mạng, plugin nhận tên thiết bị cách nhau bằng dấu phẩy. Giá trị trống thì hộp cài đặt tích sẵn các card `lan*`: plugin phải dùng các card đó khi chưa chọn gì.
 - **Đăng danh sách lên GitHub:** đóng gói bằng `aisense plugin pack`, gom vào một thư mục, chạy `aisense plugin catalog <thư-mục> <địa-chỉ-https-tải-các-gói>`, rồi đưa `plugins.json` lên gốc kho và các gói lên đúng địa chỉ đó. Trên trang Plugins, đặt "Danh sách plugin" là `chủ/kho`.

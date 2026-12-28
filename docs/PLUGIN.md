@@ -6,7 +6,7 @@ A plugin is a separate program that talks to AiSense through a socket. It can be
 
 ## Getting started
 
-Copy `examples/plugin-hello`, edit `plugin.json` and `run`, then:
+Copy `examples/plugin-hello` (it comes with the download), edit `plugin.json` and `run`, then:
 
 ```bash
 aisense plugin check ./my-plugin    # checks the standard
@@ -99,8 +99,9 @@ A **proposal** uses the operations `add_rule`, `delete_rule`, `set_rule_enabled`
 - `memory_mb`: 64 to 4096, 256 by default.
 - Permission `capture`: read all traffic (CAP_NET_RAW) and use the network, without root.
 - Permission `root`: full rights. The admin is warned and confirms twice.
+- Permission `routing` (needs `root` and `min_core` 0.22.1): AiSense lets OSPF in on the cards, and TCP port 179 from the neighbours, named in the plugin's settings `ospf`, `ospf_cards`, `bgp` and `bgp_neighbors` ("address AS, …"). See the `frr` plugin.
 - Page: `tabs` (`[{"title","blocks"}]`) instead of `blocks`; a `link` block (`text`, `port`, `path`, `tls`) to a web page of this machine; table `keys` and `actions` (`id`, `label`, `confirm`), fetched with `GET /v1/actions`.
 - Log levels: start a line with `<3>` for an error, `<4>` for a warning.
 - `repository` (`url`, `paths`, `key`) with `packages`: an apt repository without components ("deb URL path/") outside Ubuntu, its signing key shipped in the package. The admin confirms; its packages rank below Ubuntu's; it is removed with the plugin.
-- Setting type `cards`: the admin ticks network cards; the value is device names separated by commas.
+- Setting type `cards`: the admin ticks network cards; the value is device names separated by commas. An empty value shows the `lan*` cards ticked: a plugin must use those when none are chosen.
 - A list of plugins: `aisense plugin catalog <directory of packages> <https address of them>` writes `plugins.json`; put it at the top of a repository and enter `owner/repository` as "Plugin list" on the Plugins page.

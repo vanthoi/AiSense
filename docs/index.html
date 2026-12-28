@@ -10,7 +10,6 @@
 :root{--bg:#0e1514;--card:#16201e;--line:#26332f;--text:#e7efec;--dim:#93a8a2;--accent:#4cc2ad;--warn:#e6b45a}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
-html[lang=en] [data-l=vi],html[lang=vi] [data-l=en]{display:none}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:0;z-index:5;background:rgba(14,21,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -18,8 +17,9 @@ header .wrap{display:flex;align-items:center;gap:22px;height:62px}
 .logo{font-size:24px;font-weight:800;color:var(--text)}.logo b{color:var(--accent)}
 nav{display:flex;gap:20px;margin-left:auto}nav a{color:var(--dim);font-size:15px}
 .lang{display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}
-.lang button{background:none;border:0;color:var(--dim);padding:5px 13px;font:600 13px inherit;cursor:pointer}
-.lang button[aria-pressed=true]{background:var(--accent);color:#06201b}
+.lang a{color:var(--dim);padding:3px 13px;font-size:13px;font-weight:600}
+.lang a:hover{text-decoration:none}
+.lang a[aria-current]{background:var(--accent);color:#06201b}
 .hero{text-align:center;padding:64px 0 34px;background:radial-gradient(ellipse at 50% 0,#173a34 0,transparent 65%)}
 h1{font-size:clamp(30px,5vw,52px);line-height:1.2;margin:0 auto 16px;max-width:860px}
 h2{font-size:clamp(25px,3.4vw,34px);text-align:center;margin:0 0 30px}
@@ -44,6 +44,7 @@ td:first-child{color:var(--dim)}
 .note{color:var(--dim);font-size:13.5px;text-align:center;margin-top:12px}
 pre{background:#0a0f0e;border:1px solid var(--line);border-radius:12px;padding:18px;overflow-x:auto;font-size:14px}
 ol.steps{padding-left:22px}
+.trust{margin-top:22px;padding:14px 18px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;background:var(--card)}
 footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--dim);font-size:14.5px;text-align:center}
 @media(max-width:760px){nav{display:none}.lang{margin-left:auto}.two{grid-template-columns:1fr;gap:14px;margin-bottom:38px}.two.flip>div{order:0}section{padding:40px 0}th,td{padding:10px 8px;font-size:14px}}
 
@@ -74,121 +75,105 @@ a>.shot:hover{transform:scale(1.025);border-color:var(--accent)}
 <header><div class="wrap">
   <a class="logo" href="#top"><b>Ai</b>Sense</a>
   <nav>
-    <a href="#features"><span data-l="en">Features</span><span data-l="vi">Tính năng</span></a>
-    <a href="#compare"><span data-l="en">Compare</span><span data-l="vi">So sánh</span></a>
-    <a href="#install"><span data-l="en">Install</span><span data-l="vi">Cài đặt</span></a>
+    <a href="#features"><span>Features</span></a>
+    <a href="#compare"><span>Compare</span></a>
+    <a href="#install"><span>Install</span></a>
     <a href="https://github.com/vanthoi/AiSense">GitHub</a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
-    <button type="button" data-set="en">EN</button><button type="button" data-set="vi">VI</button>
+    <a href="index.html" data-set="en" aria-current="page" hreflang="en">EN</a><a href="vi.html" data-set="vi" hreflang="vi">VI</a>
   </div>
 </div></header>
 
 <main id="top">
 <div class="hero"><canvas id="net" aria-hidden="true"></canvas><div class="wrap">
-  <h1 class="glow" data-l="en">Turn an Ubuntu machine into a capable firewall</h1>
-  <h1 class="glow" data-l="vi">Biến máy Ubuntu thành một tường lửa mạnh mẽ</h1>
-  <p class="sub" data-l="en">A free firewall and router, managed in the browser, with an AI assistant that drafts the settings for you to check.</p>
-  <p class="sub" data-l="vi">Tường lửa và router miễn phí, quản lý trên trình duyệt, có trợ lý AI soạn sẵn cấu hình để bạn kiểm tra.</p>
-  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><span data-l="en">Download</span><span data-l="vi">Tải về</span></a>
-  <a class="btn" id="watch" href="#video" hidden><span data-l="en">Watch the video</span><span data-l="vi">Xem video</span></a>
+  <h1 class="glow">Turn an Ubuntu machine into a capable firewall</h1>
+  <p class="sub">A free firewall and router, managed in the browser, with an AI assistant that drafts the settings for you to check.</p>
+  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><span>Download</span></a>
+  <a class="btn" id="watch" href="#video" hidden><span>Watch the video</span></a>
   <div class="ask"><div>
-    <small><span data-l="en">✦ Ask the assistant, for example</span><span data-l="vi">✦ Ví dụ bạn nhờ trợ lý</span></small>
+    <small><span>✦ Ask the assistant, for example</span></small>
     <span class="typed" id="typed"></span>
   </div></div>
   <div style="margin-top:38px"><a data-zoom="home" href="img/home-en.jpg"><img class="shot" data-shot="home" src="img/home-en.jpg" width="1280" height="800" alt="AiSense dashboard"></a></div>
 </div></div>
 
 <section id="video" hidden><div class="wrap">
-  <h2><span data-l="en">AiSense in three minutes</span><span data-l="vi">AiSense trong ba phút</span></h2>
+  <h2><span>AiSense in three minutes</span></h2>
   <div class="yt" id="yt"></div>
-  <p class="note" data-l="en">The assistant's answers in the video are illustrative.</p>
-  <p class="note" data-l="vi">Câu trả lời của trợ lý trong video là câu minh họa.</p>
+  <p class="note">The assistant's answers in the video are illustrative.</p>
 </div></section>
 
 <section><div class="wrap">
   <div class="two">
     <div>
-      <h3 data-l="en">An assistant that drafts, you decide</h3><h3 data-l="vi">Trợ lý soạn, bạn quyết định</h3>
-      <p data-l="en">Say what you need, for example a guest network that only reaches the Internet. The assistant asks for what is missing and drafts most settings. You preview, apply, test, then keep it or go back. It needs your own API key of Claude, OpenAI or Gemini.</p>
-      <p data-l="vi">Nói điều bạn cần, ví dụ một mạng cho khách chỉ được ra Internet. Trợ lý hỏi thêm chỗ còn thiếu và soạn sẵn hầu hết cài đặt. Bạn xem trước, áp dụng, dùng thử rồi chọn giữ hay quay lại. Cần API key của bạn: Claude, OpenAI hoặc Gemini.</p>
+      <h3>An assistant that drafts, you decide</h3>      <p>Say what you need, for example a guest network that only reaches the Internet. The assistant asks for what is missing and drafts most settings. You preview, apply, test, then keep it or go back. It needs your own API key of Claude, OpenAI or Gemini.</p>
     </div>
     <a data-zoom="rules" href="img/rules-en.jpg"><img class="shot" loading="lazy" data-shot="rules" src="img/rules-en.jpg" width="1592" height="630" alt="Firewall rules"></a>
   </div>
   <div class="two flip">
     <div>
-      <h3 data-l="en">Attack protection built in</h3><h3 data-l="vi">Chống tấn công có sẵn</h3>
-      <p data-l="en">Port scans and floods are noticed and the source is locked for a while. Block lists stop ads and malware addresses. For intrusion detection, add the Suricata plugin.</p>
-      <p data-l="vi">Phát hiện quét cổng, kết nối dồn dập và khóa nguồn một thời gian. Danh sách chặn ngăn quảng cáo và địa chỉ mã độc. Muốn phát hiện xâm nhập thì cài thêm plugin Suricata.</p>
+      <h3>Attack protection built in</h3>      <p>Port scans and floods are noticed and the source is locked for a while. Block lists stop ads and malware addresses. For intrusion detection, add the Suricata plugin.</p>
     </div>
     <a data-zoom="protect" href="img/protect-en.jpg"><img class="shot" loading="lazy" data-shot="protect" src="img/protect-en.jpg" width="1592" height="930" alt="Attack protection"></a>
   </div>
   <div class="two">
     <div>
-      <h3 data-l="en">The line stays up</h3><h3 data-l="vi">Giữ mạng không rớt</h3>
-      <p data-l="en">With two Internet lines, the other takes over when one fails. With two firewalls, the backup takes over when the primary fails.</p>
-      <p data-l="vi">Có hai đường Internet thì khi một đường mất, đường còn lại tự thay. Có hai tường lửa thì tường lửa dự phòng tiếp quản khi tường lửa chính hỏng.</p>
+      <h3>The line stays up</h3>      <p>With two Internet lines, the other takes over when one fails. With two firewalls, the backup takes over when the primary fails.</p>
     </div>
     <a data-zoom="gateways" href="img/gateways-en.jpg"><img class="shot" loading="lazy" data-shot="gateways" src="img/gateways-en.jpg" width="1592" height="630" alt="Gateways"></a>
   </div>
   <div class="two flip">
     <div>
-      <h3 data-l="en">Reach home from anywhere</h3><h3 data-l="vi">Vào mạng nhà từ xa</h3>
-      <p data-l="en">WireGuard, OpenVPN and IPsec, for your phone or between two sites.</p>
-      <p data-l="vi">WireGuard, OpenVPN và IPsec, cho điện thoại hoặc nối hai địa điểm.</p>
+      <h3>Reach home from anywhere</h3>      <p>WireGuard, OpenVPN and IPsec, for your phone or between two sites.</p>
     </div>
     <a data-zoom="vpn" href="img/vpn-en.jpg"><img class="shot" loading="lazy" data-shot="vpn" src="img/vpn-en.jpg" width="1592" height="930" alt="VPN"></a>
   </div>
 </div></section>
 
 <section id="features"><div class="wrap">
-  <h2><span data-l="en">What is in it</span><span data-l="vi">Có những gì</span></h2>
+  <h2><span>What is in it</span></h2>
   <div class="grid">
-    <div class="card"><h3><span data-l="en">Firewall</span><span data-l="vi">Tường lửa</span></h3><p data-l="en">Rules, NAT, aliases, schedules, block lists, bandwidth limits.</p><p data-l="vi">Luật, NAT, alias, lịch, chặn theo danh sách, giới hạn băng thông.</p></div>
-    <div class="card"><h3><span data-l="en">Network</span><span data-l="vi">Mạng</span></h3><p data-l="en">Several WANs, PPPoE, VLAN, bridge, LAGG, IPv6, Wi-Fi.</p><p data-l="vi">Nhiều WAN, PPPoE, VLAN, bridge, LAGG, IPv6, Wi-Fi.</p></div>
-    <div class="card"><h3><span data-l="en">Services</span><span data-l="vi">Dịch vụ</span></h3><p data-l="en">DHCP, DNS, dynamic DNS, captive portal, PPPoE server.</p><p data-l="vi">DHCP, DNS, DNS động, captive portal, máy chủ PPPoE.</p></div>
-    <div class="card"><h3><span data-l="en">Safe changes</span><span data-l="vi">Đổi cấu hình an toàn</span></h3><p data-l="en">A change you do not confirm is undone by itself. Automatic backups.</p><p data-l="vi">Thay đổi không được xác nhận sẽ tự quay lại. Tự động sao lưu.</p></div>
-    <div class="card"><h3><span data-l="en">From pfSense</span><span data-l="vi">Chuyển từ pfSense</span></h3><p data-l="en">Import most of a pfSense backup, preview it, then apply. Users are not imported.</p><p data-l="vi">Nhập phần lớn cấu hình từ file sao lưu pfSense, xem trước rồi áp dụng. Không nhập người dùng.</p></div>
-    <div class="card"><h3><span data-l="en">Plugins</span><span data-l="vi">Plugin</span></h3><p data-l="en"><a href="https://github.com/vanthoi/AiSense-Plugins">Suricata, ntopng, Tailscale, mDNS reflector</a>.</p><p data-l="vi"><a href="https://github.com/vanthoi/AiSense-Plugins">Suricata, ntopng, Tailscale, mDNS reflector</a>.</p></div>
+    <div class="card"><h3><span>Firewall</span></h3><p>Rules, NAT, aliases, schedules, block lists, bandwidth limits.</p></div>
+    <div class="card"><h3><span>Network</span></h3><p>Several WANs, PPPoE, VLAN, bridge, LAGG, IPv6, Wi-Fi.</p></div>
+    <div class="card"><h3><span>Services</span></h3><p>DHCP, DNS, dynamic DNS, captive portal, PPPoE server.</p></div>
+    <div class="card"><h3><span>Safe changes</span></h3><p>A change you do not confirm is undone by itself. Automatic backups.</p></div>
+    <div class="card"><h3><span>From pfSense</span></h3><p>Import most of a pfSense backup, preview it, then apply. Users are not imported.</p></div>
+    <div class="card"><h3><span>Plugins</span></h3><p><a href="https://github.com/vanthoi/AiSense-Plugins">Suricata, ntopng, Tailscale, OSPF &amp; BGP, mDNS reflector</a>.</p></div>
   </div>
 </div></section>
 
 <section id="compare"><div class="wrap">
-  <h2><span data-l="en">AiSense and pfSense</span><span data-l="vi">AiSense và pfSense</span></h2>
+  <h2><span>AiSense and pfSense</span></h2>
   <table>
     <tr><th></th><th>AiSense</th><th>pfSense</th></tr>
-    <tr><td><span data-l="en">Built on</span><span data-l="vi">Nền tảng</span></td><td>Ubuntu, nftables</td><td>FreeBSD</td></tr>
-    <tr><td><span data-l="en">Price</span><span data-l="vi">Chi phí</span></td><td><span data-l="en">Free for everyone</span><span data-l="vi">Miễn phí cho mọi người</span></td><td><span data-l="en">CE is free; Plus is paid when used for work</span><span data-l="vi">Bản CE miễn phí; bản Plus trả phí khi dùng cho công việc</span></td></tr>
-    <tr><td><span data-l="en">Source code</span><span data-l="vi">Mã nguồn</span></td><td><span data-l="en">Not published yet</span><span data-l="vi">Chưa công bố</span></td><td><span data-l="en">CE is open</span><span data-l="vi">Bản CE mở</span></td></tr>
-    <tr><td><span data-l="en">Maturity</span><span data-l="vi">Độ trưởng thành</span></td><td><span data-l="en">New</span><span data-l="vi">Mới</span></td><td><span data-l="en">Many years, large community</span><span data-l="vi">Nhiều năm, cộng đồng lớn</span></td></tr>
+    <tr><td><span>Built on</span></td><td>Ubuntu, nftables</td><td>FreeBSD</td></tr>
+    <tr><td><span>Price</span></td><td><span>Free for everyone</span></td><td><span>CE is free; Plus is paid when used for work</span></td></tr>
+    <tr><td><span>Source code</span></td><td><span>Not published yet</span></td><td><span>CE is open</span></td></tr>
+    <tr><td><span>Maturity</span></td><td><span>New</span></td><td><span>Many years, large community</span></td></tr>
   </table>
-  <p class="note" data-l="en">According to Netgate's documentation, December 2026. pfSense is a trademark of its owner. AiSense is not connected with Netgate and contains no pfSense code.</p>
-  <p class="note" data-l="vi">Theo tài liệu của Netgate, tháng 12/2026. pfSense là nhãn hiệu của chủ sở hữu tương ứng. AiSense không liên quan tới Netgate và không chứa mã pfSense.</p>
+  <p class="note">pfSense is a trademark of its owner. AiSense is not affiliated with it.</p>
 </div></section>
 
 <section id="install"><div class="wrap">
-  <h2><span data-l="en">Install</span><span data-l="vi">Cài đặt</span></h2>
-  <p data-l="en">You need Ubuntu Server 26.04 or newer on a 64-bit Intel or AMD machine with at least 2 network cards. A dedicated machine is best.</p>
-  <p data-l="vi">Cần Ubuntu Server 26.04 trở lên, máy 64-bit Intel/AMD, tối thiểu 2 card mạng. Nên dùng máy dành riêng.</p>
+  <h2><span>Install</span></h2>
+  <p>You need Ubuntu Server 26.04 or newer on a 64-bit Intel or AMD machine with at least 2 network cards. A dedicated machine is best.</p>
   <ol class="steps">
-    <li data-l="en">Get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
-    <li data-l="vi">Tải file <code>.tar.gz</code> và <code>.sha256</code> ở trang <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
-    <li data-l="en">Run these, with your version number in place of X.Y.Z:</li>
-    <li data-l="vi">Chạy các lệnh sau, thay X.Y.Z bằng số phiên bản bạn tải:</li>
+    <li>Get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
+    <li>Run these, with your version number in place of X.Y.Z:</li>
   </ol>
 <pre>sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256
 tar xzf aisense-X.Y.Z-linux-amd64.tar.gz &amp;&amp; cd aisense-X.Y.Z-linux-amd64
 sudo ./install.sh
 sudo reboot</pre>
-  <p data-l="en">Then open <code>https://&lt;LAN address&gt;:8443</code>. The certificate is self-signed, so the browser warns you.</p>
-  <p data-l="vi">Sau đó mở <code>https://&lt;địa chỉ LAN&gt;:8443</code>. Chứng chỉ tự ký nên trình duyệt sẽ cảnh báo.</p>
+  <p>Then open <code>https://&lt;LAN address&gt;:8443</code>. The certificate is self-signed, so the browser warns you.</p>
+  <p class="trust">Every release comes with a SHA-256 checksum and a signature, to check that your file is the published one. The AI key is yours, stored encrypted on your own machine; what you ask goes straight to the provider you choose.</p>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  <p><a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://github.com/vanthoi/AiSense/issues/new"><span data-l="en">Report a problem</span><span data-l="vi">Báo lỗi</span></a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a></p>
-  <p data-l="en">AiSense is free to use, for yourself or for your company. It may not be sold.</p>
-  <p data-l="vi">AiSense được sử dụng miễn phí, cho cá nhân hay cho công ty. Nhưng bạn không được quyền mua bán.</p>
+  <p><a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://github.com/vanthoi/AiSense/issues/new"><span>Report a problem</span></a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a></p>
+  <p>AiSense is free to use, for yourself or for your company. It may not be sold.</p>
   <p>© 2026 VanThoi</p>
 </div></footer>
 
@@ -206,20 +191,15 @@ sudo reboot</pre>
     Object.assign(f, { src: `https://www.youtube-nocookie.com/embed/${id}`, title: 'AiSense', loading: 'lazy', allowFullscreen: true, allow: 'encrypted-media; picture-in-picture' });
     box.append(f);
   };
-  const set = l => {
-    video(l);
-    document.documentElement.lang = l;
-    document.title = l === 'vi' ? 'AiSense - tường lửa và router cho Ubuntu' : 'AiSense - a firewall and router for Ubuntu';
-    document.querySelectorAll('[data-shot]').forEach(i => { i.src = `img/${i.dataset.shot}-${l}.jpg`; });
-    document.querySelectorAll('[data-zoom]').forEach(a => { a.href = `img/${a.dataset.zoom}-${l}.jpg`; });
-    document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === l));
-    try { localStorage.setItem('lang', l); } catch (e) {}
-  };
-  document.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => set(b.dataset.set); });
-  // ?lang=vi in the address wins, then the choice made here before, then the browser.
+  // Each language is a page of its own: index.html in English, vi.html in Vietnamese.
+  const lang = document.documentElement.lang;
+  video(lang);
+  document.querySelectorAll('[data-set]').forEach(a => { a.onclick = () => { try { localStorage.setItem('lang', a.dataset.set); } catch (e) {} }; });
+  // ?lang= in the address wins, then the choice made here before, then (on the first page only) the browser.
   let saved; try { saved = localStorage.getItem('lang'); } catch (e) {}
   const asked = new URLSearchParams(location.search).get('lang');
-  set([asked, saved, navigator.language.slice(0, 2)].find(l => l === 'en' || l === 'vi') || 'en');
+  const want = [asked, saved, lang === 'en' ? navigator.language.slice(0, 2) : lang].find(l => l === 'en' || l === 'vi') || lang;
+  if (want !== lang) location.replace((want === 'vi' ? 'vi.html' : 'index.html') + (asked ? `?lang=${asked}` : '') + location.hash);
 })();
 
 // Movement only: without it, or for people who ask for less, the page stays whole.

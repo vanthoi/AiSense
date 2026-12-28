@@ -1,0 +1,20 @@
+# Trạng thái, chẩn đoán và thông báo
+
+[Mọi tính năng](../FEATURES.vi.md) · [English](monitoring.md)
+
+**Menu:** Tổng quan, Trạng thái, Chẩn đoán, Hệ thống.
+
+## Trạng thái
+- **Tổng quan:** lưu lượng WAN, trạng thái từng đường truyền, thông tin máy, việc cần chú ý.
+- Trạng thái interface, gateway, dịch vụ (khởi động lại, dừng, nhật ký), máy đã nhận IP, cổng UPnP đang mở, đồ thị lưu lượng và giám sát.
+- **Nhật ký hệ thống:** tường lửa (nguồn và cổng bị chặn nhiều nhất, dấu hiệu quét cổng), hệ thống, PPP, wireless, DHCP, DNS, lỗi phần cứng. Lọc, tải về, giữ theo số ngày và dung lượng, gửi tới máy chủ nhật ký.
+
+## Chẩn đoán
+- Ping, traceroute, tra DNS, thử cổng.
+- ARP/NDP, bảng route, kết nối, socket, tiến trình, rule đang chạy.
+- Bắt gói tin (pcap), sức khỏe ổ đĩa (S.M.A.R.T.), khởi động lại và tắt máy.
+- Kiểm tra rule: xem [bảo mật](security.vi.md).
+- **Báo lỗi:** chọn phần bị lỗi; AiSense gom nhật ký thành một file, che IP công cộng, địa chỉ MAC, email, tên đăng nhập, để đính kèm vào issue trên GitHub.
+
+## Thông báo
+Hệ thống, Cài đặt chung, Thông báo: email, Telegram hoặc webhook (Slack, Discord) khi WAN mất hoặc có lại, dịch vụ dừng, ổ đĩa hay bộ nhớ đầy, chặn kẻ tấn công, khởi động lại, UPS. Chuông trên trang chỉ hiện với lỗi nguy hiểm và tấn công nghiêm trọng.
