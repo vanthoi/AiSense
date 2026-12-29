@@ -5,9 +5,11 @@
 **Menu:** Tổng quan, Trạng thái, Chẩn đoán, Hệ thống.
 
 ## Trạng thái
-- **Tổng quan:** lưu lượng WAN, trạng thái từng đường truyền, thông tin máy, việc cần chú ý.
+- **Tổng quan:** lưu lượng WAN, trạng thái từng đường truyền, thông tin máy, việc cần chú ý. Các khung kéo thả đổi chỗ và đổi cỡ được; chữ dài được cắt gọn.
+- Lưu lượng theo thiết bị: mỗi máy một dòng, IPv4 và IPv6 tách riêng, có ô tìm.
 - Trạng thái interface, gateway, dịch vụ (khởi động lại, dừng, nhật ký), máy đã nhận IP, cổng UPnP đang mở, đồ thị lưu lượng và giám sát.
-- **Nhật ký hệ thống:** tường lửa (nguồn và cổng bị chặn nhiều nhất, dấu hiệu quét cổng), hệ thống, PPP, wireless, DHCP, DNS, lỗi phần cứng. Lọc, tải về, giữ theo số ngày và dung lượng, gửi tới máy chủ nhật ký.
+- **Nhật ký hệ thống:** tường lửa (nguồn và cổng bị chặn nhiều nhất, dấu hiệu quét cổng), hệ thống, PPP, wireless, DHCP, DNS, lỗi phần cứng. Lọc, tải về, giữ theo số ngày và dung lượng, gửi tới máy chủ nhật ký. Nhật ký tường lửa có file riêng, đỡ hại đĩa; thời gian ghi đĩa chỉnh được (mặc định 5 giây). Mất điện thì mất phần còn trong RAM.
+- **VPN:** ai đang kết nối qua WireGuard, OpenVPN và IPsec, mỗi loại một tab.
 
 ## Chẩn đoán
 - Ping, traceroute, tra DNS, thử cổng.
@@ -18,3 +20,5 @@
 
 ## Thông báo
 Hệ thống, Cài đặt chung, Thông báo: email, Telegram hoặc webhook (Slack, Discord) khi WAN mất hoặc có lại, dịch vụ dừng, ổ đĩa hay bộ nhớ đầy, chặn kẻ tấn công, khởi động lại, UPS. Chuông trên trang chỉ hiện với lỗi nguy hiểm và tấn công nghiêm trọng.
+
+- **Trạng thái, VPN:** ai đang kết nối WireGuard, OpenVPN, IPsec; người đang nối xếp trước, có ô tìm.

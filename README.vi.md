@@ -2,7 +2,7 @@
 
 [English](README.md) | Tiếng Việt
 
-**[Trang giới thiệu](https://vanthoi.github.io/AiSense/?lang=vi)** · [Tải về](https://github.com/vanthoi/AiSense/releases) · [Báo lỗi](https://github.com/vanthoi/AiSense/issues/new) · [Discord](https://discord.gg/gE9pJ86jUd)
+**[Trang giới thiệu](https://vanthoi.github.io/AiSense/?lang=vi)** · [Tải về](https://github.com/vanthoi/AiSense/releases) · [Báo lỗi](https://github.com/vanthoi/AiSense/issues/new) · [Discord](https://discord.gg/gE9pJ86jUd) · [Reddit](https://www.reddit.com/r/AiSenseFirewall/)
 
 ▶ [Xem video giới thiệu](https://youtu.be/SmKYiCilrH4)
 
@@ -34,7 +34,9 @@ Tường lửa và router cho Ubuntu, quản lý qua web, có trợ lý AI. Lấ
 
 ## Cài đặt
 
-Yêu cầu: Ubuntu Server 26.04 trở lên, máy 64-bit Intel/AMD, dùng netplan, **tối thiểu 2 card mạng**. Nên cài trên máy dành riêng.
+Yêu cầu: Ubuntu Server 26.04 trở lên, máy 64-bit Intel/AMD (x86-64, đời cũ cũng được) hoặc ARM 64-bit (ARM64, mới thêm, chưa thử trên máy thật); một gói chung cho cả hai. Không hỗ trợ máy 32-bit, dùng netplan, **tối thiểu 2 card mạng**. Nên cài trên máy dành riêng.
+
+**Gói Ubuntu cần có:** `nftables`, `dnsmasq`, `chrony` (cùng vài thư viện đi theo). Ubuntu Server mới cài, nhất là bản *minimized*, **thiếu** các gói này. Gói phát hành **mang sẵn** chúng cho cả Intel/AMD và ARM64 trong thư mục `packages/`, nên cài được cả khi máy chưa có Internet. Dịch vụ bật thêm sau này (OpenVPN, IPsec, Wi-Fi…) tải gói của nó lúc bật, cần Internet.
 
 > **Khuyến nghị:** cài từ `ubuntu-26.04.1-live-server-amd64.iso` hoặc mới hơn, và ở màn hình chọn kiểu cài đặt hãy chọn **Ubuntu Server (minimized)**. Máy nhẹ hơn, ít phần mềm phải cập nhật và chạy ổn định.
 
@@ -53,7 +55,7 @@ Card được đặt tên cố định `wan0`, `lan0`, `opt1`... theo MAC bằng
 
 **Card quản trị (nên có, cần từ 3 card):** card `mgmt0` luôn mở SSH và trang web, không làm default route. Auto chọn card đang có phiên SSH nếu còn card khác ra được Internet; hoặc chỉ định `--mgmt ens34`. Vì không nhận default route, chỉ truy cập được từ máy cùng mạng với card này.
 
-Mở `https://<IP LAN>:8443`, tài khoản `admin`. Chứng chỉ tự ký nên trình duyệt sẽ cảnh báo. Quên mật khẩu: `sudo aisense passwd`. Gỡ: `sudo ./uninstall.sh`.
+Mở `https://<IP LAN>:8443`, tài khoản `admin`. Chứng chỉ tự ký nên trình duyệt sẽ cảnh báo. Quên mật khẩu: `sudo aisense passwd`. Gỡ: `sudo ./uninstall.sh`; lệnh hỏi có xóa luôn cấu hình và tài khoản không (`--purge` xóa, `--keep` giữ).
 
 ## Plugin
 

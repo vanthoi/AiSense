@@ -2,6 +2,90 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
+## 0.22.3 (29/12/2026)
+
+**Thêm**
+- Cài được trên máy ARM64: một gói chung cho Intel/AMD và ARM 64-bit, cài đặt và cập nhật tự chọn đúng bản. Chưa thử trên máy ARM thật.
+- Địa chỉ máy chủ VPN được để trống: dùng tên Dynamic DNS hoặc địa chỉ WAN, không cần có tên miền.
+- Rê chuột (hoặc chạm) vào một cột biểu đồ tấn công để biết đang bị tấn công gì.
+- Cài đặt chung có ô "Tiết kiệm điện" cho CPU, mặc định tick.
+- IPsec cấp được cả địa chỉ IPv6 cho điện thoại và máy tính.
+- OpenVPN hỏi thêm được mật khẩu cho từng người dùng, ngoài tệp cấu hình; tường lửa kiểm tra.
+- OpenVPN chạy được IPv6 trong cùng một đường hầm, chọn theo từng người như WireGuard.
+- Mạng của VPN được điền sẵn một dải không trùng mạng nội bộ nào.
+- WireGuard có thêm địa chỉ kết nối qua IPv6, chọn theo từng thiết bị.
+- Mạng đã bật DHCP thì hỏi được DNS, và bật máy chủ giờ thì hỏi được giờ, không cần tự mở luật; luật chặn vẫn có hiệu lực.
+- Dynamic DNS giữ được cả tên IPv6: tường lửa hoặc một máy chủ trong LAN, địa chỉ tự đổi theo dải của nhà mạng.
+- WireGuard chạy được IPv6: chỉ cần chọn địa chỉ tự tạo hoặc lấy từ dải của WAN; mỗi thiết bị chọn cả hai, chỉ IPv4 hoặc chỉ IPv6. Địa chỉ nhập từ pfSense được giữ nguyên.
+
+**Đã sửa**
+- Bản tải 0.22.2 thiếu các gói Ubuntu mà AiSense cần nên máy mới chưa có Internet không cài được; nay đã kèm đầy đủ.
+- Việc kiểm tra máy chủ SSH còn trả lời không để lại một dòng lỗi trong nhật ký mỗi lần.
+- Báo cáo lỗi che cả tên người đăng nhập trang web.
+- Nhãn màu đỏ bị xếp dấu chồng lên chữ.
+- Thanh có nút Áp dụng bị trôi mất khi cuộn trang; nay luôn nằm trong tầm mắt.
+- Cấu hình WireGuard chỉ IPv6 làm điện thoại Android mất luôn IPv4.
+- WireGuard lấy địa chỉ từ WAN tưởng nhà mạng cấp /56; nay lấy đúng độ dài thật.
+- Dynamic DNS phải chờ tới 5 phút sau khi Áp dụng hoặc đổi IP; nay cập nhật trong vài giây.
+- Nhập từ pfSense: nhập lại cùng một file lần thứ hai bị mất interface và rule, rule floating bị nhân đôi; giới hạn kết nối của rule bị bỏ mà không báo.
+- Biểu đồ và cảnh báo của Chống tấn công bị mất mỗi khi AiSense khởi động lại hoặc cập nhật.
+- Câu hỏi DNS của thiết bị dùng địa chỉ IPv6 nội bộ (fe80) vẫn bị ghi hết xuống đĩa; nay chỉ ghi tên bị chặn.
+- Nhập từ pfSense: cổng thành viên của bridge và LAGG được gợi ý card còn trống, đường hầm không còn bị gợi ý card, PPPoE trên VLAN của LAGG nhập được, đường hầm mang IPv6 được báo là không nhập.
+- Cổng đã tắt không còn hiện trên menu; bật lại ở mục Gán card mạng.
+- Cài không có Internet bị lỗi trên Ubuntu mới: gói kèm theo nay được cài thẳng.
+- Bản cài mới từ chối VLAN đặt trên card chưa có vai trò.
+- Nhập từ pfSense: hai VLAN trên một card, cổng cha không có IP, rule ping, "không phải" trong rule, NAT 1:1 thiếu IP ảo, LAN có router phía sau bị hiểu là WAN, tên gateway tự động của pfSense trong nhóm, tên phụ của máy trong DNS.
+- LAN tắt DHCP vẫn hỏi được DNS.
+- Gateway nhà mạng luôn bị báo không trả lời.
+- Dải DHCP đổi theo địa chỉ mới của LAN, và trang báo địa chỉ cần mở để giữ thay đổi.
+- Trước khi đổi địa chỉ, AiSense từ chối dải mạng cổng khác đang dùng và địa chỉ thiết bị khác đang giữ.
+- Nguồn của luật vẫn là "mạng của cổng này" khi chọn cổng khác.
+- Trang Giới thiệu có link cộng đồng Reddit.
+- Gán vai trò cho cổng đang chứa VLAN không còn đổi tên cổng (việc đó làm WAN rớt).
+
+**Thay đổi**
+- Báo cáo lỗi gộp các dòng lặp lại thành một kèm số lần; báo cáo về chặn theo danh sách chỉ lấy phần bị danh sách chặn.
+- Thiết bị hỏi tên nội bộ không tồn tại (như "unifi") không còn làm đầy nhật ký hệ thống.
+- Cố định IP có đủ tên máy, IP và MAC; để trống thì lấy thông tin máy đang dùng.
+- Nhật ký tường lửa không ghi vào nhật ký hệ thống nữa mà có file riêng, ghi ổ đĩa ít hơn hẳn. Bao lâu ghi một lần là một ô cài đặt (mặc định 5 giây). Phần đã ghi trước đó được chuyển sang.
+- Nhật ký hệ thống chia thành nhiều file nhỏ, ghi ổ đĩa ít hơn hẳn.
+- Tường lửa tự đo lưu lượng cho biểu đồ trang chủ: đường liền, mở trang là có ngay.
+- Biểu đồ trang Chống tấn công đổi màu theo mức nguy hại của từng phút.
+- Thanh ở trang tổng quan Chặn theo danh sách đổi từ xanh sang đỏ theo số lần bị chặn.
+- Biểu đồ đường vẽ mượt, nền màu mờ dần; chỗ không có số đo thì để trống.
+- Các ô ở trang chủ kéo bằng cách nhấn giữ tiêu đề; bỏ biểu tượng nằm giữa.
+- Các nhóm trên menu mặc định thu gọn; mỗi lúc chỉ mở một nhóm, và nhớ nhóm đó.
+- Tệp VPN tải về đặt theo tên người dùng hoặc thiết bị.
+- Danh sách đang kết nối của WireGuard, OpenVPN và IPsec chuyển sang Trạng thái, VPN; danh sách dài có ô tìm.
+- Bảng ARP / NDP hiện tên máy và xếp theo địa chỉ.
+- Khung nào ở trang Tổng quan cũng đặt cạnh hoặc dưới khung khác được; chữ dài được cắt gọn thay vì xuống dòng.
+- Biểu đồ lưu lượng ở trang Tổng quan giãn theo kích thước khung.
+- Trạng thái cổng mạng hiện số đo của module SFP.
+- Chỉnh được bề ngang và chiều cao các khung ở trang Tổng quan theo ý mình.
+- Card đang chở VLAN vẫn gán được cổng LAN không IP, ví dụ để theo dõi module SFP.
+- Danh sách máy đã nhận IP chặn được máy theo địa chỉ MAC hoặc theo IP.
+- Các khung ở trang Tổng quan kéo thả đổi chỗ được và tự giãn theo độ rộng.
+- Cổng đang tắt không còn hiện ở tab rule, DHCP và các danh sách chọn của rule, NAT.
+- Máy bị chặn bị cắt theo địa chỉ MAC chứ không chỉ không được cấp IP; mỗi LAN còn chặn được mọi máy chưa cố định IP, dù tự đặt IP nào.
+- Rule và port forward giới hạn được số kết nối: tổng, mỗi địa chỉ, và số mới mỗi phút; nhập được từ pfSense.
+- DHCP chặn được địa chỉ MAC chọn trước, hoặc chỉ cấp cho máy đã cố định IP; có nút ở danh sách máy đã nhận IP; nhập được từ pfSense.
+- Trang Cập nhật: nút nằm trên danh sách gói, danh sách cuộn được; mỗi nút Kiểm tra ngay chỉ làm mới ô của nó.
+- Rule chọn được "tất cả trừ" cho nguồn và đích.
+- Cổng đã bật thì hiện ra và có tín hiệu, có IP hay không cũng vậy.
+- VLAN mới đặt tên như pfSense: card.số (enp5s0f0.20).
+- Cổng giữ nguyên tên của máy (enp1s0, enp5s0f0…); WAN, LAN… chỉ là tên gọi đặt lên trên. Bản cài cũ cũng hiện các tên này.
+- Trang trạng thái interface tách IPv4 và IPv6. Trang đó và Tổng quan chỉ hiện cổng đang dùng.
+- Lưu lượng theo thiết bị: mỗi máy một dòng (theo địa chỉ MAC), IPv4 và IPv6 tách riêng, danh sách cuộn được và có ô tìm.
+- Danh sách máy đã nhận IP: IP đứng trước, xếp theo IP, có ô tìm, cho biết máy còn bật không, giữ tên đã biết, và đặt tên riêng khi cố định IP.
+- Thẻ ổ đĩa trên Tổng quan không còn tính phần Linux để dành thành đã dùng, cũng không tính file swap.
+- Bảng gateway hiện địa chỉ của nhà mạng khi dùng PPPoE, và ghi rõ dòng nào là IPv4, IPv6.
+- Tổng quan cho chọn khung và cổng muốn hiện (nhớ theo trình duyệt).
+- Trang cổng mạng hiện nhiệt độ và mức tín hiệu quang của module SFP.
+- NAT ra ngoài đi được cả qua cổng mạng nội bộ, để vào modem hay module SFP phía sau.
+- Lúc cài chỉ thiết lập WAN và LAN. Cổng chưa thiết lập thì tắt.
+- Bộ cài không còn hỏi cập nhật Ubuntu, và cài được khi không có mạng: gói còn thiếu đi kèm theo bộ cài.
+- Gỡ AiSense thì hỏi có xóa cấu hình và tài khoản không; cài lại thì hỏi có dùng cấu hình cũ không.
+
 ## 0.22.2 (29/12/2026)
 
 **Mới**

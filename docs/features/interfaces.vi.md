@@ -9,6 +9,10 @@
 - Card được nhận theo địa chỉ MAC, đổi khe cắm không làm lẫn WAN và LAN. Cần ít nhất 2 card.
 - Interface quản trị (tùy chọn) luôn giữ SSH và trang web, không dùng làm đường ra Internet.
 
+- Cổng giữ nguyên tên của máy (enp1s0…); WAN, LAN là tên gọi đặt lên trên. VLAN mới đặt tên card.số, như pfSense.
+- Cổng đã tắt không hiện trên menu và danh sách chọn; bật lại ở mục Gán card.
+- Trạng thái cổng hiện nhiệt độ và mức tín hiệu quang của module SFP.
+
 ## Kiểu kết nối
 - WAN: DHCP, địa chỉ tĩnh hoặc PPPoE. LAN: địa chỉ tĩnh.
 - Mỗi interface: bật/tắt, địa chỉ MAC (cho nhà mạng chỉ nhận thiết bị đã đăng ký), MTU, MSS, chặn nguồn private và bogon.

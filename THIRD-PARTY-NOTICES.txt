@@ -2177,3 +2177,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+packages/: unmodified packages of Ubuntu 26.04 (nftables, dnsmasq, chrony and
+the libraries they need), each under its own licence, found in the package in
+/usr/share/doc/<name>/copyright. Their source code is in the Ubuntu archive:
+https://packages.ubuntu.com/

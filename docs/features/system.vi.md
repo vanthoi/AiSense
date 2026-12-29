@@ -4,6 +4,8 @@
 
 **Menu:** Hệ thống: Cài đặt chung, Cập nhật, Giới thiệu.
 
+Cài đặt chung có ô **Tiết kiệm điện**: cho CPU nghỉ khi rảnh. Bỏ tick nếu máy chạy không ổn định hoặc muốn độ trễ thấp nhất.
+
 - Tên máy, cổng trang web, có ghi nhật ký kết nối bị chặn không.
 - **Ngày giờ:** múi giờ, máy chủ giờ, làm máy chủ giờ cho LAN.
 - Chứng chỉ và thông báo: xem [bảo mật](security.vi.md) và [giám sát](monitoring.vi.md).

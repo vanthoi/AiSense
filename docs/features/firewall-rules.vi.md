@@ -11,6 +11,9 @@
 - IPv4, IPv6 hoặc cả hai; TCP, UDP, ICMP hoặc mọi giao thức; nguồn và đích là địa chỉ, mạng hoặc alias; cổng.
 - Chọn gateway, lịch, ghi chú, bật/tắt, ghi nhật ký cho từng luật.
 
+- Nguồn và đích chọn được "tất cả trừ".
+- Giới hạn số kết nối: tổng, mỗi địa chỉ, và số mới mỗi phút (luật và port forward).
+
 ## Alias
 Đặt tên cho một nhóm địa chỉ, mạng, tên miền hoặc cổng. Sửa alias thì mọi luật dùng nó đổi theo. Tên miền được tra lại sau vài phút.
 

@@ -6,7 +6,14 @@
 
 ## From a phone or laptop
 1. Turn the VPN on, press **Add device**, then Apply.
-2. Scan the QR code with the WireGuard app.
+2. Scan the QR code with the WireGuard app (on a computer, download the file instead).
+
+## IPv6
+Choose **IPv6 for devices**: addresses of its own, or from the block your provider gives the WAN. One QR code carries both kinds. Per device:
+- **What it gets:** IPv4 and IPv6, IPv4 only, IPv6 through the VPN with IPv4 outside it, or IPv6 only with IPv4 cut off (phones; a computer keeps its own IPv4).
+- **How it reaches home:** over IPv4, or over IPv6 with the name or address you enter for it (for example a Dynamic DNS name with an IPv6 record). IPv6 works only from networks that have it.
+
+Rules and translation for this are made and removed by themselves. With addresses from the WAN, scan the code again when the provider changes the block.
 
 Per device: home network only (games and web keep their direct path) or everything, and whether it may open the admin page. A device can be switched off without deleting it. One entry per device.
 

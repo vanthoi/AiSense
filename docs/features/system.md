@@ -4,6 +4,8 @@
 
 **Menu:** System: General settings, Updates, About.
 
+General settings has **Save power**: the processor may rest when idle. Untick it if the machine is unstable or you want the lowest delay.
+
 - Machine name, web page port, whether blocked connections are logged.
 - **Date & time:** time zone, time servers, time server for the LAN.
 - Certificate and notifications: see [security](security.md) and [monitoring](monitoring.md).

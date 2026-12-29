@@ -2,7 +2,7 @@
 
 English | [Tiếng Việt](README.vi.md)
 
-**[Website](https://vanthoi.github.io/AiSense/?lang=en)** · [Download](https://github.com/vanthoi/AiSense/releases) · [Report a problem](https://github.com/vanthoi/AiSense/issues/new) · [Discord](https://discord.gg/gE9pJ86jUd)
+**[Website](https://vanthoi.github.io/AiSense/?lang=en)** · [Download](https://github.com/vanthoi/AiSense/releases) · [Report a problem](https://github.com/vanthoi/AiSense/issues/new) · [Discord](https://discord.gg/gE9pJ86jUd) · [Reddit](https://www.reddit.com/r/AiSenseFirewall/)
 
 ▶ [Watch the introduction video](https://youtu.be/FQQq5qJR3Bs)
 
@@ -34,7 +34,9 @@ A firewall and router for Ubuntu, managed from a web page, with an AI assistant.
 
 ## Installation
 
-You need Ubuntu Server 26.04 or newer on 64-bit Intel/AMD, with netplan and **at least 2 network cards**. A dedicated machine is recommended.
+You need Ubuntu Server 26.04 or newer on 64-bit Intel/AMD (x86-64, older ones too) or 64-bit ARM (ARM64, new and not yet tried on real hardware); one package holds both. 32-bit machines are not supported, with netplan and **at least 2 network cards**. A dedicated machine is recommended.
+
+**Ubuntu packages needed:** `nftables`, `dnsmasq`, `chrony` (and a few libraries with them). A new Ubuntu Server, above all the *minimized* one, **lacks** them. The release package **brings them** for both Intel/AMD and ARM64 in its `packages/` folder, so it installs on a machine with no Internet yet. Services turned on later (OpenVPN, IPsec, Wi-Fi…) download their packages then, which needs the Internet.
 
 > **Recommended:** install from `ubuntu-26.04.1-live-server-amd64.iso` or newer, and on the installer's type screen choose **Ubuntu Server (minimized)**. The machine is lighter, has fewer programs to update and runs stably.
 
@@ -53,7 +55,7 @@ Cards get the fixed names `wan0`, `lan0`, `opt1`... tied to their MAC addresses 
 
 **Management card (recommended, needs 3 cards):** `mgmt0` always accepts SSH and the web page and never becomes the default route. Automatic assignment picks the card carrying your SSH session if another card reaches the Internet; or use `--mgmt ens34`. Because it takes no default route, it can only be reached from machines on its own network.
 
-Open `https://<LAN IP>:8443` and sign in as `admin`. The certificate is self-signed, so the browser will warn you. Forgotten password: `sudo aisense passwd`. Removal: `sudo ./uninstall.sh`.
+Open `https://<LAN IP>:8443` and sign in as `admin`. The certificate is self-signed, so the browser will warn you. Forgotten password: `sudo aisense passwd`. Removal: `sudo ./uninstall.sh`; it asks whether to delete settings and accounts too (`--purge` deletes, `--keep` keeps).
 
 ## Plugins
 

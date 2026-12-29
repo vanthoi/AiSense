@@ -10,6 +10,8 @@
 - Action: allow, block (silently) or reject (answer at once). Direction in or out.
 - IPv4, IPv6 or both; TCP, UDP, ICMP or any protocol; source and destination address, network or alias; ports.
 - A gateway per rule, a schedule, a description, on or off, write to the log.
+- Source and destination can be "everything but".
+- Limits on connections: in all, per address, and new ones per minute (rules and port forwards).
 
 ## Aliases
 A name for a group of addresses, networks, domain names or ports. Changing the alias changes every rule that uses it. Names are looked up again every few minutes.

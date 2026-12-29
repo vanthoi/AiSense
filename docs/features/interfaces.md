@@ -7,6 +7,9 @@
 ## Assigning cards
 - Choose which card is WAN, LAN and so on, trade two cards, add or remove interfaces. A change is undone unless you confirm it after Apply.
 - Cards are recognised by their MAC address, so moving one to another slot does not mix up WAN and LAN. At least two cards are needed.
+- Ports keep the names of the machine (enp1s0…); WAN and LAN are names put on top. New VLANs are named card.tag, as on pfSense.
+- A port that is off is left out of menus and lists; switch it on again under Assignments.
+- The status of a port shows temperature and light level of an SFP module.
 - A management interface (optional) keeps SSH and the web page reachable and is never the way to the Internet.
 
 ## Kinds of connection

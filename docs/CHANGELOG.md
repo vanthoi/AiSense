@@ -2,6 +2,90 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
+## 0.22.3 (29 December 2026)
+
+**Added**
+- ARM64 machines can install: one package holds programs for Intel/AMD and ARM 64-bit, and installing and updating pick the right one. Not yet tried on real ARM hardware.
+- The VPN server address may be left empty: the Dynamic DNS name or the WAN address is used, so no domain name is needed.
+- Point at (or tap) a minute of the attack chart to see what was attacking.
+- General settings has a "Save power" box for the processor, ticked as before.
+- IPsec hands phones and computers IPv6 addresses too.
+- OpenVPN can ask each user for a password besides their file, checked by the firewall.
+- OpenVPN carries IPv6 too, in the same tunnel, with the same choices per user as WireGuard.
+- The network of a VPN is filled in for you with one no internal network uses.
+- WireGuard has a second address to connect to, over IPv6, chosen per device.
+- A network with DHCP can reach the DNS server, and with the time server on the time, without a rule; rules that block them still do.
+- Dynamic DNS keeps IPv6 names too: the firewall itself or a server in a LAN, whose address follows the provider's prefix.
+- WireGuard carries IPv6 too: one choice, own addresses or some from the prefix of WAN, and per device both families, IPv4 only or IPv6 only. Addresses from a pfSense import are kept.
+
+**Fixed**
+- The 0.22.2 download lacked the Ubuntu packages AiSense needs, so it could not be installed on a new machine without Internet; they are included again.
+- Looking whether the SSH server answers left an error in the system log every time.
+- The problem report hides the user name of whoever signed in to the web page.
+- Red "blocked" labels were drawn with their sign above the text.
+- The bar with the Apply button scrolled away; it now stays in view.
+- A WireGuard profile with IPv6 only cut off IPv4 on Android phones.
+- WireGuard with addresses from WAN assumed a /56 prefix; it now takes the length the provider really gave.
+- Dynamic DNS waited up to 5 minutes after Apply or after a new address; it now updates within seconds.
+- pfSense import: taking the same file in a second time lost interfaces and rules and doubled floating rules; connection limits of a rule were dropped without saying so.
+- The chart and the warnings of the attack protection were emptied by every restart or update of AiSense.
+- Questions from devices asking over an IPv6 link-local address were still all written to disk; only blocked names are now.
+- pfSense import: bridge ports and LAGG ports are offered unused cards, a tunnel is no longer offered a card, PPPoE over a VLAN of a LAGG comes across, and a tunnel carrying IPv6 is reported as not imported.
+- Ports that are switched off no longer show in the menu; switch them on from Assignments.
+- Installing without Internet failed on a clean Ubuntu: the bundled packages are now installed directly.
+- A VLAN on a card with no role was refused on new installations.
+- pfSense import: two VLANs on one card, a parent port without an address, ping rules, "not" in rules, 1:1 NAT without its virtual IP, a LAN with a router behind it taken as WAN, pfSense's own gateway names in groups, and the other names of a DNS host.
+- A LAN without a DHCP server now gets DNS as well.
+- The gateway of the provider was always shown as not answering.
+- The DHCP range follows a LAN to its new address, and the page says where to open it to keep the change.
+- Before an address changes, AiSense refuses a network another interface uses and an address another device already has.
+- The source of a rule stays "this interface's network" when another interface is chosen.
+- Link to the Reddit community on the About page.
+- Giving a role to a port that carries a VLAN no longer renames the port, which took the WAN down.
+
+**Changed**
+- The problem report shows a repeated line once, with how often it came; the report about block lists holds only what the lists blocked.
+- Devices asking for a local name that does not exist (such as "unifi") no longer fill the system log.
+- Fixing the IP of a machine offers name, IP and MAC, with what it has now as the default.
+- The firewall log is no longer written to the system journal: it has a plain file of its own, which writes far less to the disk. How often it is written is a setting (every 5 seconds). What was logged before is taken over.
+- The system log is kept in small files, which writes far less to the disk.
+- The firewall measures the traffic of the overview graph itself: no holes, and it is there as soon as the page opens.
+- The bars of Attack protection are coloured by how serious the minute was.
+- The bars of the block list overview go from green to red with the number of hits.
+- Line graphs are drawn as smooth curves over a fading colour, with a break where nothing was measured.
+- Blocks of the overview are moved by holding their title; the handle in the middle is gone.
+- The groups of the menu start folded; one is open at a time, and it is remembered.
+- The downloaded VPN file is named after the person or device.
+- Who is connected to WireGuard, OpenVPN and IPsec moved to Status, VPN; long lists have a search box.
+- The ARP / NDP table shows the name of each machine and is in the order of the addresses.
+- Every block of the overview, can be placed beside or under any other; long values are cut short rather than wrapped.
+- The traffic graph of the overview fills its block, whatever size it is given.
+- Interface status shows what an SFP module measures.
+- The blocks of the overview can be given a width and a height of one's own.
+- A LAN port without an address may be on a card that carries VLANs, for example to reach and watch an SFP module.
+- The list of DHCP leases blocks a machine by MAC address or by IP address.
+- The blocks of the overview can be dragged into another order, and take the width there is.
+- Interfaces that are off are no longer listed in the rule tabs, DHCP and the choices of rules and NAT.
+- A refused machine is cut off by its MAC address, not only denied an IP; a LAN can also block every machine without a fixed address, whatever IP it types in.
+- Rules and port forwards can limit connections: all together, per address, and new ones a minute; taken over from pfSense.
+- DHCP can refuse chosen MAC addresses, or answer only machines with a fixed address; a button on the lease list; both come across from pfSense.
+- Updates page: the buttons are above the list of packages, which scrolls; each Check now redraws only its own panel.
+- Rules can say "everything but" for the source and the destination.
+- A port that is switched on shows up and its link comes up, with or without an address.
+- A new VLAN is named as pfSense names it: card.number (enp5s0f0.20).
+- Ports keep the names the machine gives them (enp1s0, enp5s0f0…); WAN, LAN and the others are names on top. Older installations show these names too.
+- Interface status shows IPv4 and IPv6 apart. It and the overview list only ports that are in use.
+- Device traffic: one line for each device (by MAC address), IPv4 and IPv6 apart, a list that scrolls and a box to search it.
+- DHCP leases: address first, in order of address, with search, whether the machine is there now, the last known name, and a name of your own for a fixed address.
+- The disk figure on the overview no longer counts what Linux reserves as used, nor the swap file.
+- The gateway list shows the provider's address for PPPoE, and says which line is IPv4 or IPv6.
+- The overview lets you choose which sections and ports to show (kept in the browser).
+- The interface page shows temperature and light levels of an SFP module.
+- Outbound NAT can lead out of a local interface as well, to reach a modem or SFP module behind it.
+- Only WAN and LAN are set up at installation. Ports without a configuration are switched off.
+- The installer no longer asks to update Ubuntu, and installs without Internet: the packages a new machine lacks come with it.
+- Removing AiSense asks whether to delete settings and accounts; installing again asks whether to use earlier ones.
+
 ## 0.22.2 (29 December 2026)
 
 **New**

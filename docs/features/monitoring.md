@@ -5,9 +5,11 @@
 **Menu:** Overview, Status, Diagnostics, System.
 
 ## Status
-- **Overview:** WAN traffic, state of every connection, system information, what needs attention.
+- **Overview:** WAN traffic, state of every connection, system information, what needs attention. Its blocks can be dragged into any order and resized; long text is shortened.
+- Traffic per device: one line per machine, IPv4 and IPv6 apart, with a search box.
 - Interface status, gateways, service status (restart, stop, log), DHCP leases, open UPnP ports, traffic and monitoring graphs.
-- **System Logs:** firewall (most blocked sources and ports, signs of port scans), system, PPP, wireless, DHCP, DNS, hardware faults. Filter, download, keep for a chosen time and size, send to a log server.
+- **System Logs:** firewall (most blocked sources and ports, signs of port scans), system, PPP, wireless, DHCP, DNS, hardware faults. Filter, download, keep for a chosen time and size, send to a log server. The firewall log has a file of its own that spares the disk; how often it is written is a setting (5 seconds by default). Lines still in memory are lost at a power cut.
+- **VPN:** who is connected over WireGuard, OpenVPN and IPsec, one tab each.
 
 ## Diagnostics
 - Ping, traceroute, DNS lookup, port test.
@@ -18,3 +20,5 @@
 
 ## Notifications
 System, General settings, Notifications: e-mail, Telegram or a webhook (Slack, Discord), for WAN down or back, stopped services, full disk or memory, blocked attackers, restarts and UPS. A bell on the page appears only for dangerous faults and serious attacks.
+
+- **Status, VPN:** who is connected to WireGuard, OpenVPN and IPsec, connected people first, with a search box.
