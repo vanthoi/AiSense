@@ -144,7 +144,9 @@ html:not([lang=vi]) .vietqr{display:none}
 .wallet{font:14.5px ui-monospace,monospace;color:var(--text)!important;background:#0a0f0e;border:1px dashed #2b4a43;border-radius:10px;padding:12px;margin:12px 0!important;overflow-wrap:anywhere;user-select:all}
 .gifts button.btn{background:none;color:var(--accent);font:700 15px system-ui,sans-serif;cursor:pointer;padding:9px 22px}
 .warnline{color:var(--warn)!important;margin-top:14px!important;font-size:14px!important}
-.vietqr img{width:100%;max-width:250px;height:auto;border-radius:12px;background:#fff;display:block;margin:14px auto}
+#qr{display:block;width:120px;max-width:100%;margin:22px auto;padding:0;border:0;border-radius:10px;background:#fff;cursor:zoom-in;transition:width .35s}
+#qr.big{width:300px;cursor:zoom-out}#qr img{display:block;width:100%;height:auto;border-radius:10px}
+.gifts .card.vietqr:hover{transform:none}
 .cup{position:relative;width:64px;margin:14px auto 12px}.cup svg{width:64px;height:64px;fill:none;stroke:var(--warn);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block}
 .cup i{position:absolute;top:2px;left:20px;width:3px;height:14px;border-radius:3px;background:var(--warn);opacity:0;animation:steam 2.4s ease-in-out infinite}
 .cup i:nth-child(2){left:29px;animation-delay:.6s}.cup i:nth-child(3){left:38px;animation-delay:1.2s}
@@ -277,8 +279,8 @@ sudo reboot</pre></div>
       <button type="button" class="btn" id="copywallet"><span data-t="104">Copy address</span></button>
       <p class="warnline" data-t="105">Send only USDT over BNB Smart Chain (BEP20). Money sent any other way is lost.</p>    </div>
     <div class="card vietqr"><h3><span data-t="106">Bank transfer in Vietnam (VietQR)</span></h3>
-      <a href="img/donate-vietqr.png"><img src="img/donate-vietqr.png" width="560" height="560" loading="lazy" alt="VietQR"></a>
-      <p data-t="107">Scan with your banking app.</p>    </div>
+      <button type="button" id="qr" aria-expanded="false"><img src="img/donate-vietqr.png" width="560" height="560" loading="lazy" alt="VietQR"></button>
+      <p data-t="107">Click to enlarge and scan.</p>    </div>
   </div>
 </div></section>
 
@@ -430,6 +432,8 @@ sudo reboot</pre></div>
   const copy = document.getElementById('copy');
   const give = document.getElementById('copywallet'), wallet = document.getElementById('wallet');
   give.onclick = () => navigator.clipboard?.writeText(wallet.textContent).then(() => { give.style.background = 'rgba(76,194,173,.3)'; setTimeout(() => { give.style.background = ''; }, 1500); }, () => getSelection().selectAllChildren(wallet));
+  const qr = document.getElementById('qr');
+  qr.onclick = () => qr.setAttribute('aria-expanded', String(qr.classList.toggle('big')));
   copy.onclick = () => navigator.clipboard?.writeText(document.getElementById('cmd').textContent).then(() => { copy.classList.add('done'); copy.style.color = '#4cc2ad'; setTimeout(() => { copy.style.color = ''; }, 1500); });
   if (still || !('IntersectionObserver' in window)) return;
   const count = new IntersectionObserver(es => es.forEach(e => {

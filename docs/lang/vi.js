@@ -116,7 +116,7 @@ window.AISENSE_LANG.vi = {
   "Chép địa chỉ",
   "Chỉ gửi USDT qua mạng BNB Smart Chain (BEP20). Gửi cách khác sẽ mất tiền.",
   "Chuyển khoản tại Việt Nam (VietQR)",
-  "Quét bằng ứng dụng ngân hàng.",
+  "Bấm để phóng to rồi quét.",
   "Dùng thử AiSense trên một máy",
   "Tải về",
   "Báo lỗi",
