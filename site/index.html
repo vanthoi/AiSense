@@ -114,7 +114,9 @@ nav a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;bac
 .stats div{text-align:center;border:1px solid var(--line);border-radius:16px;padding:18px 10px;background:linear-gradient(160deg,#17231f,#101817);color:var(--dim);font-size:14px}
 .stats b{display:block;font-size:38px;line-height:1.1;background:linear-gradient(90deg,#4cc2ad,#7ab8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tour .two{grid-template-columns:1fr 1.35fr;gap:56px;margin-bottom:110px}.tour .two:last-child{margin-bottom:0}.tour .two.flip{grid-template-columns:1.35fr 1fr}
-.tour .two.flip>.txt{order:2}
+.tour .two.flip>.txt{order:2}.tour .two.flip>.art{order:1}
+/* Picture and words change sides; each picture turns towards its words. */
+@media(min-width:761px){.art{perspective:1300px}.art .win{transform:rotateY(-7deg)}.two.flip .art .win{transform:rotateY(7deg)}.art .win:hover{transform:rotateY(0) translateY(-6px) scale(1.03)}}
 .tag{display:inline-block;font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid #2b4a43;border-radius:20px;padding:3px 12px;margin-bottom:14px}
 .txt h3{font-size:28px;line-height:1.25;margin-bottom:12px}
 .ticks{list-style:none;padding:0;margin:18px 0 0}.ticks li{position:relative;padding:7px 0 7px 32px}
@@ -135,7 +137,7 @@ ol.steps li:not(:last-of-type)::after{content:"";position:absolute;left:17px;top
 .cta .box{text-align:center;border-radius:24px;padding:48px 20px;background:linear-gradient(120deg,#123a33,#182447,#2a1d45,#123a33);background-size:300% 100%;animation:flow 14s linear infinite;border:1px solid #2b4a43}
 .cta h2{margin-bottom:24px}.cta h2::after{display:none}
 .tour .rise:not(.in){transform:translateX(-50px)}.tour .two.rise:not(.in){transform:translateY(60px) scale(.97)}
-@media(max-width:760px){section{padding:54px 0}.stats{grid-template-columns:1fr 1fr}.tour .two,.tour .two.flip{grid-template-columns:1fr;gap:20px;margin-bottom:60px}.tour .two.flip>.txt{order:0}.txt h3{font-size:23px}.orb{display:none}.bar em{display:none}td,th{padding:11px 9px}th{font-size:15px}}
+@media(max-width:760px){section{padding:54px 0}.stats{grid-template-columns:1fr 1fr}.tour .two,.tour .two.flip{grid-template-columns:1fr;gap:20px;margin-bottom:60px}.tour .two.flip>.txt,.tour .two.flip>.art{order:0}.txt h3{font-size:23px}.orb{display:none}.bar em{display:none}td,th{padding:11px 9px}th{font-size:15px}}
 </style>
 </head>
 <body>
