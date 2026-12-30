@@ -7,7 +7,7 @@ Kho plugin của AiSense. AiSense đọc file `plugins.json` ở đây và hiệ
 | Plugin | Menu | What it does / Chức năng |
 |---|---|---|
 | ntopng | Diagnostics / Chẩn đoán | Traffic analysis with [ntopng](https://www.ntop.org/) / Phân tích lưu lượng |
-| Tailscale | VPN | Reach your network from anywhere; needs AiSense 0.22.1 and a Tailscale account / Vào mạng nhà từ xa; cần AiSense 0.22.1 và tài khoản Tailscale |
+| Tailscale | VPN | Reach your network from anywhere; needs AiSense 0.22.1 and a Tailscale account / Vào mạng nội bộ từ xa; cần AiSense 0.22.1 và tài khoản Tailscale |
 | Suricata | Services / Dịch vụ | Intrusion detection, optional blocking; needs AiSense 0.22.1 and 1 GB RAM / Phát hiện xâm nhập, chặn tùy chọn; cần AiSense 0.22.1 và 1 GB RAM |
 | OSPF & BGP | Services / Dịch vụ | Exchange routes with other routers (FRR); needs AiSense 0.22.1 / Trao đổi đường đi với router khác (FRR); cần AiSense 0.22.1 |
 | mDNS reflector | Services / Dịch vụ | Find printers, TVs, speakers across VLANs / Thấy máy in, TV, loa qua các VLAN |

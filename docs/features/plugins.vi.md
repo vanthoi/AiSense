@@ -10,7 +10,7 @@ Giống Packages của pfSense: chọn trong [danh sách](https://github.com/van
 |---|---|
 | Suricata | Phát hiện xâm nhập, tùy chọn chặn kẻ tấn công và máy nhiễm |
 | ntopng | Phân tích lưu lượng chi tiết |
-| Tailscale | Vào mạng nhà từ mọi nơi bằng tài khoản Tailscale |
+| Tailscale | Vào mạng nội bộ từ mọi nơi bằng tài khoản Tailscale |
 | OSPF & BGP | Trao đổi đường đi với router khác (FRR) |
 | mDNS reflector | Thấy máy in, TV, loa qua các VLAN |
 

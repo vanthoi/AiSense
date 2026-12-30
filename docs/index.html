@@ -67,6 +67,21 @@ a>.shot:hover{transform:scale(1.025);border-color:var(--accent)}
 .rise{opacity:0;transform:translateY(34px)}
 .rise.in{opacity:1;transform:none;transition:opacity .7s ease,transform .7s ease}
 .card.rise.in:hover{transform:translateY(-6px)}
+section{scroll-margin-top:62px}#live .sub{text-align:center}
+.ico{width:34px;height:34px;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:10px;display:block;animation:bob 3.2s ease-in-out infinite}
+.card:nth-child(3n+2) .ico{animation-delay:-1.1s}.card:nth-child(3n) .ico{animation-delay:-2.2s}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.map{display:block;width:100%;max-width:860px;margin:0 auto;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.map text{fill:var(--dim);stroke:none;font:600 15px system-ui,sans-serif;text-anchor:middle}
+.map text.side{text-anchor:start}.map text.speed{fill:var(--accent);font-size:13px}
+.globe{stroke:#7ab8ff}.wall{stroke:#e6834a;fill:#2a1a12}.dev{stroke:var(--text)}
+.wire{stroke:var(--line)}
+.flow{stroke:var(--accent);stroke-width:4;stroke-dasharray:2 26;animation:run 1.1s linear infinite}
+.flow.f1{animation-duration:2.2s;stroke:#7ab8ff}.flow.f2{animation-duration:.7s;stroke:#b99cff}.flow.up{animation-duration:.6s}
+@keyframes run{to{stroke-dashoffset:-28}}
+.flame{fill:#f08a2c;stroke:#ffd36b;transform-origin:400px 204px;animation:burn .9s ease-in-out infinite alternate}
+@keyframes burn{from{transform:scale(1,.94) skewX(-2deg)}to{transform:scale(.96,1.1) skewX(3deg)}}
+@media(max-width:760px){.map text{font-size:22px}.map text.speed{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}}
 </style>
 </head>
@@ -74,9 +89,10 @@ a>.shot:hover{transform:scale(1.025);border-color:var(--accent)}
 <header><div class="wrap">
   <a class="logo" href="#top"><b>Ai</b>Sense</a>
   <nav>
-    <a href="#features"><span data-t="0">Features</span></a>
-    <a href="#compare"><span data-t="1">Compare</span></a>
-    <a href="#install"><span data-t="2">Install</span></a>
+    <a href="#new"><span data-t="0">New</span></a>
+    <a href="#features"><span data-t="1">Features</span></a>
+    <a href="#compare"><span data-t="2">Compare</span></a>
+    <a href="#install"><span data-t="3">Install</span></a>
     <a href="https://github.com/vanthoi/AiSense">GitHub</a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
@@ -86,94 +102,117 @@ a>.shot:hover{transform:scale(1.025);border-color:var(--accent)}
 
 <main id="top">
 <div class="hero"><canvas id="net" aria-hidden="true"></canvas><div class="wrap">
-  <h1 class="glow" data-t="3">Turn an Ubuntu machine into a capable firewall</h1>
-  <p class="sub" data-t="4">A free firewall and router, managed in the browser, with an AI assistant that drafts the settings for you to check.</p>
-  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><span data-t="5">Download</span></a>
-  <a class="btn" id="watch" href="#video" hidden><span data-t="6">Watch the video</span></a>
+  <h1 class="glow" data-t="4">Turn an Ubuntu machine into a capable firewall</h1>
+  <p class="sub" data-t="5">A free firewall and router, managed in the browser, with an AI assistant that drafts the settings for you to check.</p>
+  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><span data-t="6">Download</span></a>
+  <a class="btn" id="watch" href="#video" hidden><span data-t="7">Watch the video</span></a>
   <div class="ask"><div>
-    <small><span data-t="7">✦ Ask the assistant, for example</span></small>
+    <small><span data-t="8">✦ Ask the assistant, for example</span></small>
     <span class="typed" id="typed"></span>
   </div></div>
   <div style="margin-top:38px"><a data-zoom="home" href="img/home-en.jpg"><img class="shot" data-shot="home" src="img/home-en.jpg" width="1280" height="800" alt="AiSense dashboard"></a></div>
 </div></div>
 
 <section id="video" hidden><div class="wrap">
-  <h2><span data-t="8">See AiSense in action</span></h2>
+  <h2><span data-t="9">See AiSense in action</span></h2>
   <div class="yt" id="yt"></div>
-  <p class="note" data-t="9">The assistant's answers in the video are illustrative.</p>
+  <p class="note" data-t="10">The assistant's answers in the video are illustrative.</p>
 </div></section>
 
 <section><div class="wrap">
   <div class="two">
     <div>
-      <h3 data-t="10">An assistant that drafts, you decide</h3>      <p data-t="11">Say what you need, for example a guest network that only reaches the Internet. The assistant asks for what is missing and drafts most settings. You preview, apply, test, then keep it or go back. It needs your own API key of Claude, OpenAI or Gemini.</p>
+      <h3 data-t="11">An assistant that drafts, you decide</h3>      <p data-t="12">Say what you need, for example a guest network that only reaches the Internet. The assistant asks for what is missing and drafts most settings. You preview, apply, test, then keep it or go back. It needs your own API key of Claude, OpenAI or Gemini.</p>
     </div>
     <a data-zoom="rules" href="img/rules-en.jpg"><img class="shot" loading="lazy" data-shot="rules" src="img/rules-en.jpg" width="1592" height="630" alt="Firewall rules"></a>
   </div>
   <div class="two flip">
     <div>
-      <h3 data-t="12">Attack protection built in</h3>      <p data-t="13">Port scans and floods are noticed and the source is locked for a while. Block lists stop ads and malware addresses. For intrusion detection, add the Suricata plugin.</p>
+      <h3 data-t="13">Attack protection built in</h3>      <p data-t="14">Port scans and floods are noticed and the source is locked for a while. Block lists stop ads and malware addresses. For intrusion detection, add the Suricata plugin.</p>
     </div>
     <a data-zoom="protect" href="img/protect-en.jpg"><img class="shot" loading="lazy" data-shot="protect" src="img/protect-en.jpg" width="1592" height="930" alt="Attack protection"></a>
   </div>
   <div class="two">
     <div>
-      <h3 data-t="14">The line stays up</h3>      <p data-t="15">With two Internet lines, the other takes over when one fails. With two firewalls, the backup takes over when the primary fails.</p>
+      <h3 data-t="15">The line stays up</h3>      <p data-t="16">With two Internet lines, the other takes over when one fails. With two firewalls, the backup takes over when the primary fails.</p>
     </div>
     <a data-zoom="gateways" href="img/gateways-en.jpg"><img class="shot" loading="lazy" data-shot="gateways" src="img/gateways-en.jpg" width="1592" height="630" alt="Gateways"></a>
   </div>
   <div class="two flip">
     <div>
-      <h3 data-t="16">Reach home from anywhere</h3>      <p data-t="17">WireGuard, OpenVPN and IPsec, for your phone or between two sites.</p>
+      <h3 data-t="17">Reach the internal network from anywhere</h3>      <p data-t="18">WireGuard, OpenVPN and IPsec, for staff devices or between two sites.</p>
     </div>
     <a data-zoom="vpn" href="img/vpn-en.jpg"><img class="shot" loading="lazy" data-shot="vpn" src="img/vpn-en.jpg" width="1592" height="930" alt="VPN"></a>
   </div>
 </div></section>
 
-<section id="features"><div class="wrap">
-  <h2><span data-t="18">What is in it</span></h2>
+<section id="live"><div class="wrap">
+  <h2><span data-t="19">See your network at work</span></h2>
+  <p class="sub" data-t="20">A live map shows which device is using the line right now, how fast and how much today.</p>  <svg class="map" id="map" viewBox="0 0 800 460" role="img" aria-label="Network map">
+    <g class="globe"><circle cx="400" cy="62" r="44"/><ellipse cx="400" cy="62" rx="44" ry="44"><animate attributeName="rx" values="44;0;44" dur="4s" begin="0s" repeatCount="indefinite"/></ellipse><ellipse cx="400" cy="62" rx="44" ry="44"><animate attributeName="rx" values="44;0;44" dur="4s" begin="-1.33s" repeatCount="indefinite"/></ellipse><ellipse cx="400" cy="62" rx="44" ry="44"><animate attributeName="rx" values="44;0;44" dur="4s" begin="-2.66s" repeatCount="indefinite"/></ellipse><path d="M356 62h88M362 40h76M362 84h76"/></g>
+    <path class="wire" d="M400 106v66"/><path class="flow up" d="M400 106v66"/>
+    <path class="flame" d="M400 140c16 18 26 26 26 42a26 22 0 0 1-52 0c0-10 6-15 10-22c3 7 6 9 9 10c-4-12 2-20 7-30z"/>
+    <g class="wall"><rect x="352" y="190" width="96" height="60" rx="4"/><path d="M352 206h96"/><path d="M352 222h96"/><path d="M352 238h96"/><path d="M376 190v16"/><path d="M424 190v16"/><path d="M360 206v16"/><path d="M400 206v16"/><path d="M440 206v16"/><path d="M376 222v16"/><path d="M424 222v16"/><path d="M360 238v16"/><path d="M400 238v16"/><path d="M440 238v16"/></g>
+    <text x="462" y="66" class="side" data-t="21">Internet</text>    <text x="462" y="224" class="side" data-t="22">AiSense · firewall</text>    <path class="wire" id="w0" d="M400 250 C 400 310 80 290 80 352"/><path class="flow f0" d="M400 250 C 400 310 80 290 80 352"/><path class="wire" id="w1" d="M400 250 C 400 310 240 290 240 352"/><path class="flow f1" d="M400 250 C 400 310 240 290 240 352"/><path class="wire" id="w2" d="M400 250 C 400 310 400 290 400 352"/><path class="flow f2" d="M400 250 C 400 310 400 290 400 352"/><path class="wire" id="w3" d="M400 250 C 400 310 560 290 560 352"/><path class="flow f0" d="M400 250 C 400 310 560 290 560 352"/><path class="wire" id="w4" d="M400 250 C 400 310 720 290 720 352"/><path class="flow f1" d="M400 250 C 400 310 720 290 720 352"/><g transform="translate(80 376)" class="dev"><rect x="-13" y="-22" width="26" height="44" rx="6"/><path d="M-5 15h10"/></g><text x="80" y="428" data-t="23">Phone</text><text class="speed" x="80" y="446"></text><g transform="translate(240 376)" class="dev"><rect x="-24" y="-18" width="48" height="30" rx="4"/><path d="M-32 19h64"/></g><text x="240" y="428" data-t="24">Laptop</text><text class="speed" x="240" y="446"></text><g transform="translate(400 376)" class="dev"><rect x="-22" y="-24" width="44" height="14" rx="3"/><rect x="-22" y="-7" width="44" height="14" rx="3"/><rect x="-22" y="10" width="44" height="14" rx="3"/><path d="M-13-17h.01M-13 0h.01M-13 17h.01"/></g><text x="400" y="428" data-t="25">Server</text><text class="speed" x="400" y="446"></text><g transform="translate(560 376)" class="dev"><circle r="18"/><circle r="7"/><path d="M-20 24h40"/></g><text x="560" y="428" data-t="26">Camera</text><text class="speed" x="560" y="446"></text><g transform="translate(720 376)" class="dev"><rect x="-24" y="-6" width="48" height="24" rx="4"/><path d="M-14-6v-16h28v16M-14 10h28v14h-28z"/></g><text x="720" y="428" data-t="27">Printer</text><text class="speed" x="720" y="446"></text>
+  </svg>
+  <p class="note" data-t="28">An illustration of the Devices page.</p></div></section>
+
+<section id="new"><div class="wrap">
+  <h2><span data-t="29">New</span></h2>
   <div class="grid">
-    <div class="card"><h3><span data-t="19">Firewall</span></h3><p data-t="20">Rules, NAT, aliases, schedules, block lists, bandwidth limits.</p></div>
-    <div class="card"><h3><span data-t="21">Network</span></h3><p data-t="22">Several WANs, PPPoE, VLAN, bridge, LAGG, IPv6, Wi-Fi.</p></div>
-    <div class="card"><h3><span data-t="23">Services</span></h3><p data-t="24">DHCP, DNS, dynamic DNS, captive portal, PPPoE server.</p></div>
-    <div class="card"><h3><span data-t="25">Safe changes</span></h3><p data-t="26">A change you do not confirm is undone by itself. Automatic backups.</p></div>
-    <div class="card"><h3><span data-t="27">From pfSense</span></h3><p data-t="28">Import most of a pfSense backup, preview it, then apply. Users are not imported.</p></div>
-    <div class="card"><h3><span data-t="29">Plugins</span></h3><p data-t="30"><a href="https://github.com/vanthoi/AiSense-Plugins">Suricata, ntopng, Tailscale, OSPF &amp; BGP, mDNS reflector</a>.</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><h3><span data-t="30">Device map</span></h3><p data-t="31">Each device with its kind and name, moving as it uses the line, with the past 31 days.</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><h3><span data-t="32">Sites and apps</span></h3><p data-t="33">Which sites and apps each device uses, and timed blocking. Off until you turn it on.</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><h3><span data-t="34">Unusual device warnings</span></h3><p data-t="35">The bell tells when a device sends unusually much, a sign of malware.</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg><h3><span data-t="36">No hidden doors</span></h3><p data-t="37">Rules AiSense adds by itself are shown beside yours, each naming what made it.</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h.01M11 14h6"/></svg><h3><span data-t="38">Gentle on the SSD</span></h3><p data-t="39">The DNS log stays in memory and is saved once an hour: far fewer disk writes.</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h10M18 12v4M22 12v3"/></svg><h3><span data-t="40">SSH keys under control</span></h3><p data-t="41">A key you did not accept is warned about, and sign-ins are recorded at once.</p></div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2><span data-t="42">What is in it</span></h2>
+  <div class="grid">
+    <div class="card"><h3><span data-t="43">Firewall</span></h3><p data-t="44">Rules, NAT, aliases, schedules, block lists, bandwidth limits.</p></div>
+    <div class="card"><h3><span data-t="45">Network</span></h3><p data-t="46">Several WANs, PPPoE, VLAN, bridge, LAGG, IPv6, Wi-Fi.</p></div>
+    <div class="card"><h3><span data-t="47">Services</span></h3><p data-t="48">DHCP, DNS, dynamic DNS, captive portal, PPPoE server.</p></div>
+    <div class="card"><h3><span data-t="49">Safe changes</span></h3><p data-t="50">A change you do not confirm is undone by itself. Automatic backups.</p></div>
+    <div class="card"><h3><span data-t="51">From pfSense</span></h3><p data-t="52">Import most of a pfSense backup, preview it, then apply. Users are not imported.</p></div>
+    <div class="card"><h3><span data-t="53">Plugins</span></h3><p data-t="54"><a href="https://github.com/vanthoi/AiSense-Plugins">Suricata, ntopng, Tailscale, OSPF &amp; BGP, mDNS reflector</a>.</p></div>
   </div>
 </div></section>
 
 <section id="compare"><div class="wrap">
-  <h2><span data-t="31">AiSense and pfSense</span></h2>
+  <h2><span data-t="55">AiSense and pfSense</span></h2>
   <table>
     <tr><th></th><th>AiSense</th><th>pfSense</th></tr>
-    <tr><td><span data-t="32">Built on</span></td><td>Ubuntu, nftables</td><td>FreeBSD</td></tr>
-    <tr><td><span data-t="33">Price</span></td><td><span data-t="34">Free for everyone</span></td><td><span data-t="35">CE is free; Plus is paid when used for work</span></td></tr>
-    <tr><td><span data-t="36">Source code</span></td><td><span data-t="37">Not published yet</span></td><td><span data-t="38">CE is open</span></td></tr>
-    <tr><td><span data-t="39">Maturity</span></td><td><span data-t="40">New</span></td><td><span data-t="41">Many years, large community</span></td></tr>
+    <tr><td><span data-t="56">Built on</span></td><td>Ubuntu, nftables</td><td>FreeBSD</td></tr>
+    <tr><td><span data-t="57">Price</span></td><td><span data-t="58">Free for everyone</span></td><td><span data-t="59">CE is free; Plus is paid when used for work</span></td></tr>
+    <tr><td><span data-t="60">Source code</span></td><td><span data-t="61"><a href="https://github.com/vanthoi/AiSense">Open on GitHub</a></span></td><td><span data-t="62">CE is open</span></td></tr>
+    <tr><td><span data-t="63">Maturity</span></td><td><span data-t="64">New</span></td><td><span data-t="65">Many years, large community</span></td></tr>
   </table>
-  <p class="note" data-t="42">pfSense is a trademark of its owner. AiSense is not affiliated with it.</p>
+  <p class="note" data-t="66">pfSense is a trademark of its owner. AiSense is not affiliated with it.</p>
 </div></section>
 
 <section id="install"><div class="wrap">
-  <h2><span data-t="43">Install</span></h2>
-  <p data-t="44">You need Ubuntu Server 26.04 or newer on a 64-bit Intel or AMD machine with at least 2 network cards. A dedicated machine is best.</p>
-  <p class="trust" data-t="45"><b>Recommended:</b> install from <code>ubuntu-26.04.1-live-server-amd64.iso</code> or newer and choose <b>Ubuntu Server (minimized)</b>. The machine is lighter, has fewer programs to update and runs stably.</p>
+  <h2><span data-t="67">Install</span></h2>
+  <p data-t="68">You need Ubuntu Server 26.04 or newer on a 64-bit machine (Intel, AMD, or ARM64, not yet tried on real hardware) with at least 2 network cards. A dedicated machine is best.</p>
+  <p class="trust" data-t="69"><b>Recommended:</b> install from <code>ubuntu-26.04.1-live-server-amd64.iso</code> or newer and choose <b>Ubuntu Server (minimized)</b>. The machine is lighter, has fewer programs to update and runs stably.</p>
   <ol class="steps">
-    <li data-t="46">Get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
-    <li data-t="47">Run these, with your version number in place of X.Y.Z:</li>
+    <li data-t="70">Get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
+    <li data-t="71">Run these, with your version number in place of X.Y.Z:</li>
   </ol>
 <pre>sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256
 tar xzf aisense-X.Y.Z-linux-amd64.tar.gz &amp;&amp; cd aisense-X.Y.Z-linux-amd64
 sudo ./install.sh
 sudo reboot</pre>
-  <p data-t="48">Then open <code>https://&lt;LAN address&gt;:8443</code>. The certificate is self-signed, so the browser warns you.</p>
-  <p class="trust" data-t="49">Every release comes with a SHA-256 checksum and a signature, to check that your file is the published one. The AI key is yours, stored encrypted on your own machine; what you ask goes straight to the provider you choose.</p>
-</div></section>
+  <p data-t="72">Then open <code>https://&lt;LAN address&gt;:8443</code>. The certificate is self-signed, so the browser warns you.</p>
+  <p class="trust" data-t="73">Every release comes with a SHA-256 checksum and a signature, to check that your file is the published one. The AI key is yours, stored encrypted on your own machine; what you ask goes straight to the provider you choose.</p>
+  <p class="note" data-t="74">The code was written with the help of an AI and has not been audited by anyone independent. Found a security hole? <a href="https://github.com/vanthoi/AiSense/security/advisories/new">Report it privately</a>.</p></div></section>
 </main>
 
 <footer><div class="wrap">
-  <p><a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://github.com/vanthoi/AiSense/issues/new"><span data-t="50">Report a problem</span></a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a></p>
-  <p data-t="51">AiSense is free to use, for yourself or for your company. It may not be sold.</p>
+  <p><a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://github.com/vanthoi/AiSense/issues/new"><span data-t="75">Report a problem</span></a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a> · <a href="https://www.reddit.com/r/AiSenseFirewall/">Reddit</a></p>
+  <p data-t="76">AiSense is free to use, for yourself or for your company. It may not be sold.</p>
   <p>© 2026 VanThoi</p>
 </div></footer>
 
@@ -237,7 +276,7 @@ sudo reboot</pre>
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The requests being typed; other languages bring their own.
-  const EN_ASK = ['Make a guest network that only reaches the Internet', 'Block ads and malware for the whole house', 'Let my phone reach home through a VPN', 'Why can this computer not get online?'];
+  const EN_ASK = ['Make a guest network that only reaches the Internet', 'Block ads and malware right at the firewall', 'Let staff reach the internal network through a VPN', 'Why can this computer not get online?'];
   const asks = () => (window.AISENSE_LANG[document.documentElement.lang] || {}).ask || EN_ASK;
   const typed = document.getElementById('typed');
   if (still) typed.textContent = asks()[0];
@@ -251,7 +290,13 @@ sudo reboot</pre>
       setTimeout(type, wait);
     })();
   }
+  const map = document.getElementById('map');
+  if (still) map.pauseAnimations();
+  // Made-up speeds, to show what the page of the product shows.
+  const speeds = () => map.querySelectorAll('.speed').forEach((e, i) => { e.textContent = [3.2, 12, 24, 1.8, .2][i] * (.6 + Math.random() * .8) > 1 ? `${([3.2, 12, 24, 1.8, .2][i] * (.6 + Math.random() * .8)).toFixed(1)} Mbit/s` : `${Math.round(40 + Math.random() * 200)} Kbit/s`; });
+  speeds();
   if (still) return;
+  setInterval(speeds, 1600);
 
   if ('IntersectionObserver' in window) {
     const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .12 });
