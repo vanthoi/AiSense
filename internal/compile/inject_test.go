@@ -36,7 +36,7 @@ const rich = `{"version":1,"hostname":"fw","admin":{"user":"admin","password_has
 "ipsec":{"tunnels":[{"id":"t","name":"branch","peer":"branch.example.com","psk":"a-long-shared-key","remote":["10.30.0.0/24"],"local_id":"me.example.com","remote_id":"them.example.com"}]},
 "wireless":[{"mac":"00:0c:29:00:00:07","ssid":"home","password":"a-long-wifi-pass","security":"wpa2","country":"GB","band":"2.4","standard":6,"channel":1,"width":20}],"groups":[{"id":"grp1","name":"inside","members":["lan"],"description":"d"}],
 "schedules":[{"id":"sc","name":"work","days":[1],"from":"08:00","to":"17:00"}],
-"ddns":[{"id":"d1","provider":"cloudflare","interface":"wan","host":"home.example.com","zone":"example.com","password":"token"}],
+"ddns":[{"id":"d1","provider":"cloudflare","interface":"wan","host":"vpn.example.com","zone":"example.com","password":"token"}],
 "portal":{"title":"t","terms":"t"},"igmp":{},
 "snmp":{"enabled":true,"version":"2c","community":"a-community-word","location":"here","contact":"me","interfaces":["lan"]},
 "blocklists":{"enabled":true,"allow":[{"value":"good.example","note":"n"}],"deny":[{"value":"bad.example","note":"n"},{"value":"203.0.113.9","note":"n"}],

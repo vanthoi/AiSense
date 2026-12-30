@@ -246,14 +246,14 @@ func (c *Config) validateVPN() error {
 		return fmt.Errorf("VPN: port %d cannot be used", p)
 	}
 	if a, err := netip.ParseAddr(v.Host); v.Host != "" && (err != nil || a.Zone() != "" || a.IsLinkLocalUnicast()) && (len(v.Host) > 253 || !reHostName.MatchString(v.Host)) {
-		return fmt.Errorf("VPN: %q is neither a name such as home.example.com nor an IP address", v.Host)
+		return fmt.Errorf("VPN: %q is neither a name such as vpn.example.com nor an IP address", v.Host)
 	}
 	six, has6 := v.Net6()
 	if v.Address6 != "" && v.Address6 != VPNFromWAN && (!has6 || six.Bits() < 48 || six.Bits() > 112 || !six.Addr().IsGlobalUnicast() || six.Addr() == six.Masked().Addr()) {
 		return fmt.Errorf("VPN: the IPv6 address %q must be one such as fd10:77::1/64, with a prefix from /48 to /112", v.Address6)
 	}
 	if a, err := netip.ParseAddr(v.Host6); v.Host6 != "" && (err != nil || !a.Is6() || a.Zone() != "" || a.IsLinkLocalUnicast()) && (len(v.Host6) > 253 || !reHostName.MatchString(v.Host6)) {
-		return fmt.Errorf("VPN: %q is neither a name such as home.example.com nor an IPv6 address", v.Host6)
+		return fmt.Errorf("VPN: %q is neither a name such as vpn.example.com nor an IPv6 address", v.Host6)
 	}
 	if v.MTU != 0 && (v.MTU < 1280 || v.MTU > 1440) {
 		return fmt.Errorf("VPN: MTU %d must be between 1280 and 1440", v.MTU)

@@ -878,7 +878,7 @@ function ruleDialog(r, index, iface) {
     ['ifaces', t('Interfaces'), 'checks', ifaceOpts(), t('None ticked: every interface.')], ['direction', t('Direction'), 'select', [['', t('Coming in')], ['out', t('Going out')]], t('Going out also stops what this firewall sends itself.')],
     ['family', t('IP version'), 'select', [['', t('IPv4 and IPv6')], ['4', 'IPv4'], ['6', 'IPv6']], t('With "IPv4 and IPv6", a rule for any address or a whole network opens or blocks both.')],
     ['proto', t('Protocol'), 'select', protoOpts, t('Web pages use TCP, names (DNS) and many games use UDP, ping uses ICMP. Ports exist only for TCP and UDP.')], ['src', t('Source: who sends'), 'pick', placePick, t('The machine or network that opens the connection. Replies are allowed automatically.')], ['dst', t('Destination: sent to where'), 'pick', placePick, t('Where the connection goes: any place, one machine, a network or an alias.')],
-    ['src_not', t('Everyone but this source'), 'check', undefined, t('The rule counts for every sender except the source chosen above.')], ['dst_not', t('Everything but this destination'), 'check', undefined, t('The rule counts for every destination except the one chosen above. For example: guests may go anywhere but the home network.')],
+    ['src_not', t('Everyone but this source'), 'check', undefined, t('The rule counts for every sender except the source chosen above.')], ['dst_not', t('Everything but this destination'), 'check', undefined, t('The rule counts for every destination except the one chosen above. For example: guests may go anywhere but the internal network.')],
     ['dst_port', t('Destination port: which service'), 'pick', portPick, t('The service being used, for example 443 for secure web pages. This is the port you normally want.')], ['src_port', t('Source port (usually any)'), 'pick', portPick, t('Chosen at random by the sender, so leave it at any port in nearly every case.')],
     ...(multiWAN() ? [['gateway', t('Gateway'), 'select', [['', t('Default')], ...wansOf(S.config).map(w => [w.id, w.name]), ...(S.config.routing?.groups || []).map(g => [g.id, t('Group {0}', g.name)])], t('Which way to the Internet this traffic takes. Default follows System, Routing. Use it for example to send games by the line with the lowest delay and downloads by the other. Networks behind this firewall stay reachable whatever you choose.')],
       ['gateway_strict', t('Only by this gateway'), 'check', undefined, t('When this gateway does not work, the traffic is blocked instead of going out by another WAN. For services that accept only one of your addresses. Leave off for everything else.')]] : []),
@@ -1568,7 +1568,7 @@ function dhcp() {
       ['enabled', t('Enable'), 'check', t('Turn on the DHCP server'), t('Machines then get their IP, gateway and DNS by themselves. Run only one DHCP server in a network.')],
       ['start', t('First IP to give'), 'text', '192.168.1.100', t('Must be inside this LAN. Addresses before it stay free for fixed IPs.')],
       ['end', t('Last IP to give'), 'text', '192.168.1.200', t('The distance to the first IP is the number of machines that can connect at once.')],
-      ['lease', t('Keep each machine\'s IP for'), 'pick', { groups: [['', [['1h', t('1 hour')], ['12h', t('12 hours')], ['24h', t('1 day')], ['168h', t('7 days')]]]], other: t('Another time span…'), hint: t('30m is 30 minutes, 48h is 48 hours') }, t('After this time without contact, the IP may go to another machine. 12 hours fits a home or office; use 1 hour for guest Wi-Fi.')]]],
+      ['lease', t('Keep each machine\'s IP for'), 'pick', { groups: [['', [['1h', t('1 hour')], ['12h', t('12 hours')], ['24h', t('1 day')], ['168h', t('7 days')]]]], other: t('Another time span…'), hint: t('30m is 30 minutes, 48h is 48 hours') }, t('After this time without contact, the IP may go to another machine. 12 hours fits an office; use 1 hour for guest Wi-Fi.')]]],
     ['adv', t('Advanced'), [
       ['gateway', t('Gateway for the machines'), 'text', '', t('Empty: this firewall. Set another only if a different router in this network leads to the Internet.')],
       ['dns', t('DNS servers for the machines'), 'rows', { hint: '192.168.1.5', add: t('Add a server') }, t('Empty: this firewall, so that host names and block lists work. Machines that ask other servers get neither.')],
@@ -1609,7 +1609,7 @@ function raPage() {
   return lanPage('Router Advertisement', t('Tells the machines of a LAN who their IPv6 router is and how they get an address. Each LAN has its own settings.'), (i, v) => {
     const ra = v.ra || {};
     return settingsForm([['ra', t('Router advertisement on {0}', i.name), [
-      ['mode', t('Router mode'), 'select', modes, [t('Disabled: nothing is announced, so machines get no IPv6.'), t('Router Only: only the router; you type the address in on each machine.'), t('Unmanaged: machines make their own address.'), t('Stateless DHCP: the same, and old systems such as Windows 7 also learn the DNS server. Right for nearly every home.'), t('Assisted: machines make their own address and get one more from the DHCPv6 server.'), t('Managed: only addresses from the DHCPv6 server. Android phones cannot do that and get no IPv6.')].join(' ')],
+      ['mode', t('Router mode'), 'select', modes, [t('Disabled: nothing is announced, so machines get no IPv6.'), t('Router Only: only the router; you type the address in on each machine.'), t('Unmanaged: machines make their own address.'), t('Stateless DHCP: the same, and old systems such as Windows 7 also learn the DNS server. Right for nearly every network.'), t('Assisted: machines make their own address and get one more from the DHCPv6 server.'), t('Managed: only addresses from the DHCPv6 server. Android phones cannot do that and get no IPv6.')].join(' ')],
       ['server', t('DHCPv6 server'), 'note', '', relayed6(S.config, i.id) ? t('Requests go to the server set under DHCP Relay.') : t('Assisted and Managed need the DHCPv6 server, so saving turns it on. The other modes turn it off.')],
       ['priority', t('Router priority'), 'select', [['low', t('Low')], ['', t('Normal')], ['high', t('High')]], t('Only matters when a LAN has more than one IPv6 router: machines prefer the one with the higher priority.')],
       ['interval', t('Announce every'), 'pick', secs([30, 60, 200, 600], t('Automatic: 600 seconds')), t('How often the router announces itself. New machines ask by themselves and do not have to wait. A shorter time costs phones some battery.')],
@@ -1627,7 +1627,7 @@ function dhcp6() {
       ['on', t('Enable'), 'check', t('Turn on the DHCPv6 server'), t('Machines only ask it when Router Advertisement tells them to. Saving therefore sets Router Advertisement to Assisted, unless it is Managed already; turning the server off sets it to Stateless DHCP.')],
       ['start', t('First ending to give'), 'text', '::1000', t('Only the last part of the address: the first part comes from the network and can change with the provider.')],
       ['end', t('Last ending to give'), 'text', '::1fff', t('The distance to the first ending is the number of machines that can get an address.')],
-      ['lease', t('Keep each address for'), 'pick', { groups: [['', [['1h', t('1 hour')], ['12h', t('12 hours')], ['24h', t('1 day')], ['168h', t('7 days')]]]], other: t('Another time span…'), hint: t('30m is 30 minutes, 48h is 48 hours') }, t('After this time without contact, the address may go to another machine. 12 hours fits a home or office.')]]]],
+      ['lease', t('Keep each address for'), 'pick', { groups: [['', [['1h', t('1 hour')], ['12h', t('12 hours')], ['24h', t('1 day')], ['168h', t('7 days')]]]], other: t('Another time span…'), hint: t('30m is 30 minutes, 48h is 48 hours') }, t('After this time without contact, the address may go to another machine. 12 hours fits an office.')]]]],
       { on: v.server, start: v.start || '::1000', end: v.end || '::1fff', lease: v.lease || '12h' },
       x => edit(c => { Object.assign(c.interfaces.find(y => y.id === i.id).ipv6, x.on ? { server: true, start: x.start, end: x.end, lease: x.lease } : { server: false }); fit6(c, i.id, 'server'); }),
       (k, x) => k === 'srv' || k === 'on' || x.on, t('Saved to the draft. Press Apply to put it into effect.')),
@@ -1639,7 +1639,7 @@ function relayPage() {
   const form = (key, title, six) => {
     const r = S.config[key] || {};
     return settingsForm([[key, title, [
-      ['on', t('Enable'), 'check', t('Pass requests on'), six ? t('Sends DHCPv6 requests of machines to a server in another network. AiSense still announces itself as the router.') : t('Sends DHCP requests of machines to a server in another network. For one central DHCP server; at home the DHCP server of AiSense is the simple choice.')],
+      ['on', t('Enable'), 'check', t('Pass requests on'), six ? t('Sends DHCPv6 requests of machines to a server in another network. AiSense still announces itself as the router.') : t('Sends DHCP requests of machines to a server in another network. For one central DHCP server; otherwise the DHCP server of AiSense is the simple choice.')],
       ...lans.map(i => ['if_' + i.id, i.name, 'check', t('Pass on requests from {0}', i.name), six ? i.ipv6?.mode ? t('Its own DHCPv6 server must be off. Router Advertisement is set to Managed, or to Assisted when this LAN follows the prefix of WAN.') : t('Not possible yet: this LAN has no IPv6 address.') : t('This LAN needs a static address, and its own DHCP server must be off.')]),
       ['agent_id', t('Circuit ID and agent ID'), 'check', t('Tell the server where a request comes from'), six ? t('Adds the name of the network card (Interface-ID, option 18) to each request, for servers that decide by it. Leave off unless your server asks for it.') : t('Adds the name of the network card (circuit ID) and of this firewall (agent ID) to each request, as option 82, for servers that decide by it. Leave off unless your server asks for it.')],
       ['servers', t('Upstream servers'), 'rows', { hint: six ? '2001:db8:9::5' : '10.0.0.5', add: t('Add a server') }, six ? t('IPv6 addresses of the DHCPv6 servers. Each gets every request. A server must know a range for this LAN and a route back to it.') : t('IP addresses of the DHCP servers. Each gets every request. A server must know a range for this LAN and a route back to it.')]]]],
@@ -1725,8 +1725,8 @@ const probe = (p, any) => h('li', {}, h('span', { class: p.ok ? 'good' : any ? '
 function vpnDialog(p) {
   dialog(p ? t('Edit device') : t('Add device'), [
     ['name', t('Name'), 'text', t('My phone'), t('Whose device this is, so that you recognise it later. One entry per device: two devices with the same QR code disturb each other.')],
-    ['access', t('What goes through the VPN'), 'select', [['home', t('Home network only (best for games)')], ['all', t('Everything, Internet included')]],
-      t('Home network only: just the traffic to machines at your home uses the VPN. Games, web and video go straight to the Internet as before, so their ping and speed do not change. Everything: all traffic first travels to your home and then to the Internet. This protects you on public Wi-Fi, but ping in games rises by the time to your home, and speed is limited by the upload speed of your home line. After a change the device has to scan its QR code again.')],
+    ['access', t('What goes through the VPN'), 'select', [['home', t('Internal network only (recommended)')], ['all', t('Everything, Internet included')]],
+      t('Internal network only: just the traffic to machines of the internal network uses the VPN. Everything else goes straight to the Internet as before, so their ping and speed do not change. Everything: all traffic first travels to the internal network and then to the Internet. This protects you on public Wi-Fi, but the delay rises by the time to the internal network, and speed is limited by the upload speed of the line here. After a change the device has to scan its QR code again.')],
     ['admin', t('May manage AiSense'), 'check', undefined, t('Lets this device open the admin page and SSH through the VPN. The password is still needed. Turn it on only for your own devices.')],
     ...(S.config.vpn?.address6 ? [['family', t('Addresses'), 'select', [['', t('IPv4 and IPv6')], ['ipv4', t('IPv4 only')], ['ipv6', t('IPv6 through the VPN, IPv4 outside it')], ['ipv6only', t('IPv6 only, IPv4 cut off')]], t('As a rule both, in one QR code. With "IPv4 cut off" and "Everything" a phone reaches only what has IPv6 while the VPN is on: many sites then do not open. On a computer IPv4 still goes outside the VPN. After a change scan its QR code again.')]] : []),
     ['via', t('Connects over'), 'select', [['', 'IPv4'], ['ipv6', 'IPv6']], t('Which way the device reaches this firewall. IPv4 works from every network. IPv6 needs a network that has it, such as most mobile ones. After a change scan its QR code again.')],
@@ -1777,7 +1777,7 @@ function vpnPage() {
     box.replaceChildren(table([t('Device'), t('Goes through the VPN'), t('Address'), ''], peers.map(p => {
       const x = s?.peers.find(y => y.id === p.id);
       return h('tr', { class: p.disabled ? 'off' : '' }, td([h('b', {}, p.name), p.disabled ? [' ', badge('', t('Off'))] : null]),
-        td([p.access === 'all' ? t('Everything') : t('Home network only'), p.admin ? h('span', { class: 'dim' }, ' + ' + t('admin page')) : '']), td(h('div', {}, p.ip || '', x?.ip6 ? h('div', { class: 'dim' }, x.ip6) : null), 'mono'),
+        td([p.access === 'all' ? t('Everything') : t('Internal network only'), p.admin ? h('span', { class: 'dim' }, ' + ' + t('admin page')) : '']), td(h('div', {}, p.ip || '', x?.ip6 ? h('div', { class: 'dim' }, x.ip6) : null), 'mono'),
         td(h('span', { class: 'row tools' }, p.disabled || p.public_key || !S.user.admin ? null : btn(t('QR code'), () => vpnShow(p), 'small'), tool('edit', t('Edit'), () => vpnDialog(p)),
           tool('del', t('Delete'), () => { if (confirm(t('Delete {0}? It can no longer connect, and its QR code stops working for good.', p.name))) act(() => edit(c => { c.vpn.peers = c.vpn.peers.filter(y => y.id !== p.id); })); }, { class: 'danger' }))));
     }), t('No devices yet. Press Add device.')));
@@ -1785,10 +1785,10 @@ function vpnPage() {
   draw();
   api('GET', 'vpn', undefined, true).then(s => { vpnState = s; if (box.isConnected) draw(); }, e => { info.textContent = e.message; });
   const auto = t('Automatic ({0})', vpnState?.mtu || 1420);
-  return [head('WireGuard', t('Reach your home network from anywhere, over an encrypted connection. Add a device, press Apply, then scan its QR code.'), btn(t('Add device'), () => vpnDialog(), 'primary')),
+  return [head('WireGuard', t('Reach the internal network from anywhere, over an encrypted connection. Add a device, press Apply, then scan its QR code.'), btn(t('Add device'), () => vpnDialog(), 'primary')),
     h('section', { class: 'panel' }, h('h3', {}, t('Status')), info), h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, t('Devices')), h('span', { class: 'row' }, peers.length > 5 ? findRows('wgset', box) : null, btn(t('Who is connected'), () => go('vpnstat')))), box),
     settingsForm([['vpn', t('Settings'), [
-      ['enabled', t('Enable'), 'check', t('Turn on the VPN'), t('Opens one UDP port on WAN. WireGuard does not answer strangers at all, so a port scan does not find it. It does not slow down machines at home.')],
+      ['enabled', t('Enable'), 'check', t('Turn on the VPN'), t('Opens one UDP port on WAN. WireGuard does not answer strangers at all, so a port scan does not find it. It does not slow down machines of the internal network.')],
       ['host', t('Address people connect to'), 'text', t('Automatic'), t('Leave empty to use your Dynamic DNS name, or the IP of WAN if there is none. No domain of your own is needed: DuckDNS, No-IP and Dynu give a free name (Services, Dynamic DNS), and it keeps working when the provider changes your IP.')],
       ['host6', t('IPv6 address to connect to'), 'text', t('Empty: the IPv6 address of WAN'), t('Used by devices set to connect over IPv6. Empty: the address WAN has now; a name from Dynamic DNS keeps working when the provider changes it.')],
       ['port', t('UDP port'), 'text', '51820', t('Leave at 51820 unless a network you often use blocks it. After a change every device has to scan its QR code again.')],
@@ -1800,7 +1800,7 @@ function vpnPage() {
       if (!x.ipv6) c.vpn.peers = c.vpn.peers?.map(({ ip6, family, ...p }) => p);
       else if (x.ipv6 === 'wan') c.vpn.peers = c.vpn.peers?.map(({ ip6, ...p }) => p); }),
     (k, x) => k === 'vpn' || k === 'enabled' || x.enabled, t('Saved to the draft. Press Apply to put it into effect.')),
-    h('section', { class: 'panel' }, h('h3', {}, t('Good to know')), h('p', { class: 'help' }, t('Devices reach home machines by IP address. Windows often refuses file sharing and ping from other networks: allow the VPN network in the firewall of that machine. Devices in the VPN cannot reach each other. Your rules for LAN do not apply to them.')))];
+    h('section', { class: 'panel' }, h('h3', {}, t('Good to know')), h('p', { class: 'help' }, t('Devices reach internal machines by IP address. Windows often refuses file sharing and ping from other networks: allow the VPN network in the firewall of that machine. Devices in the VPN cannot reach each other. Your rules for LAN do not apply to them.')))];
 }
 
 // What the other side shows, in WireGuard's own format, as values of a form.
@@ -2510,7 +2510,7 @@ function ddnsPage() {
   const c = S.config, list = c.ddns || [], wans = wansOf(c);
   const providers = [['cloudflare', 'Cloudflare'], ['duckdns', 'DuckDNS'], ['noip', 'No-IP'], ['dynu', 'Dynu'], ['dyndns', 'DynDNS'], ['custom', t('Other')]];
   // As pfSense asks: the name of the machine and the domain it is in.
-  const hostHelp = p => p === 'cloudflare' ? t('The part before the domain, for example home. Leave empty for the domain itself.') : t('The name you chose at the provider, for example myhome.');
+  const hostHelp = p => p === 'cloudflare' ? t('The part before the domain, for example office. Leave empty for the domain itself.') : t('The name you chose at the provider, for example myhome.');
   const domainHelp = p => p === 'cloudflare' ? t('Your domain at Cloudflare, for example example.com.') : p === 'duckdns' ? 'duckdns.org' : t('The domain the name is in, for example ddns.net.');
   const split = d => {
     if (!d.host) return { name: '', domain: d.provider === 'duckdns' ? 'duckdns.org' : '' };
@@ -2566,7 +2566,7 @@ function aboutPage() {
   return [head(t('About')),
     h('section', { class: 'panel' }, h('h3', {}, 'AiSense'),
       h('p', { class: 'motto' }, t('A firewall that is strong, light and easy to live with.')),
-      h('p', {}, t('AiSense turns an ordinary computer running Ubuntu into a firewall and router for your home or company. Everything is done on this web page, which answers the moment you click.')),
+      h('p', {}, t('AiSense turns an ordinary computer running Ubuntu into a firewall and router for your company. Everything is done on this web page, which answers the moment you click.')),
       h('ul', { class: 'strengths' }, [
         [t('Safe to change'), t('A change that cuts you off undoes itself, and an update that fails goes back to the version before.')],
         [t('An assistant at your side'), t('Ask the AI in your own words. It drafts the settings, and nothing happens until you approve.')],

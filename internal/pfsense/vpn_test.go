@@ -77,7 +77,7 @@ func withVPN(t *testing.T) (string, map[string]string) {
   <mobilekey><ident>binh</ident><type>EAP</type><pre-shared-key>a-long-password</pre-shared-key></mobilekey>
   <phase1><ikeid>1</ikeid><iketype>ikev2</iketype><remote-gateway>203.0.113.9</remote-gateway><authentication_method>pre_shared_key</authentication_method><pre-shared-key>shared-secret-123</pre-shared-key><myid_type>myaddress</myid_type><peerid_type>peeraddress</peerid_type><lifetime>28800</lifetime><descr>head office</descr><encryption><item><encryption-algorithm><name>aes</name><keylen>256</keylen></encryption-algorithm><hash-algorithm>sha256</hash-algorithm><dhgroup>14</dhgroup></item></encryption></phase1>
   <phase2><ikeid>1</ikeid><mode>tunnel</mode><localid><type>lan</type></localid><remoteid><type>network</type><address>10.20.0.0</address><netbits>16</netbits></remoteid><pfsgroup>14</pfsgroup><lifetime>3600</lifetime></phase2>
-  <phase1><ikeid>2</ikeid><iketype>ikev2</iketype><mobile/><authentication_method>eap-mschapv2</authentication_method><myid_type>fqdn</myid_type><myid_data>home.example.com</myid_data><descr>phones</descr></phase1>
+  <phase1><ikeid>2</ikeid><iketype>ikev2</iketype><mobile/><authentication_method>eap-mschapv2</authentication_method><myid_type>fqdn</myid_type><myid_data>vpn.example.com</myid_data><descr>phones</descr></phase1>
  </ipsec>
  <installedpackages><wireguard>
   <tunnels><item><name>tun_wg0</name><enabled>yes</enabled><listenport>51820</listenport><privatekey>` + server + `</privatekey><addresses><row><address>10.6.0.1</address><mask>24</mask></row></addresses></item></tunnels>
@@ -147,7 +147,7 @@ func TestImportVPN(t *testing.T) {
 	if len(p) != 1 || p[0].Peer != "203.0.113.9" || p[0].Enc != "aes256" || p[0].DH != "modp2048" || p[0].Local[0] != "192.168.1.0/24" || p[0].Remote[0] != "10.20.0.0/16" {
 		t.Errorf("ipsec %+v", p)
 	}
-	if m := c.IPsec.Mobile; !m.Enabled || m.Host != "home.example.com" || m.Network != "10.99.0.0/24" || len(m.Users) != 1 {
+	if m := c.IPsec.Mobile; !m.Enabled || m.Host != "vpn.example.com" || m.Network != "10.99.0.0/24" || len(m.Users) != 1 {
 		t.Errorf("mobile %+v", m)
 	}
 	v := c.VPN

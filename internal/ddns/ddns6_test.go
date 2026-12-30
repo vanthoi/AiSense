@@ -29,7 +29,7 @@ func TestSeen(t *testing.T) {
 	u.card = func(string) []netip.Prefix { return []netip.Prefix{netip.MustParsePrefix(at)} }
 	c := &config.Config{Interfaces: []config.Interface{{ID: "wan", Type: "wan", Device: "eth0"}}}
 	empty := u.seen(c)
-	c.DDNS = []config.DynDNS{{ID: "a", Interface: "wan", Host: "home.example.com"}}
+	c.DDNS = []config.DynDNS{{ID: "a", Interface: "wan", Host: "vpn.example.com"}}
 	added := u.seen(c)
 	at = "203.0.113.9/32"
 	if empty == added || added == u.seen(c) {
