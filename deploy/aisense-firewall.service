@@ -1,0 +1,20 @@
+[Unit]
+Description=AiSense firewall rules (loaded before the network comes up)
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service systemd-sysctl.service nftables.service
+Before=network-pre.target shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Checks the settings files first and restores damaged ones from the automatic copies.
+# An update that did not finish is undone first.
+ExecStartPre=-/bin/sh /usr/local/lib/aisense/update.sh recover
+# The machine never starts without rules: the version kept from before, and at
+# last the saved rules themselves, stand in for a program that does not run.
+ExecStart=/bin/sh -c '/usr/local/sbin/aisense firewall || { touch /run/aisense-boot-fallback; /var/lib/aisense/previous/aisense firewall || nft -f /var/lib/aisense/ruleset.nft; }'
+
+[Install]
+WantedBy=multi-user.target

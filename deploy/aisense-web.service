@@ -1,0 +1,52 @@
+[Unit]
+Description=AiSense admin page
+# Stays when the core restarts, and restarts itself when the core was updated.
+After=aisense.service network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/sbin/aisense web
+Restart=always
+RestartSec=1
+WatchdogSec=30
+NotifyAccess=main
+OOMScoreAdjust=-500
+# This is the only part of AiSense that listens to the network for the admin
+# page. It has no rights: a user of its own, one capability (ports below 1024),
+# and it sees nothing of the disk but its own program and the socket of the core.
+User=aisense-web
+Group=aisense-web
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+TemporaryFileSystem=/etc:ro /usr:ro /var:ro /run:ro /boot:ro /opt:ro /srv:ro /mnt:ro /media:ro
+InaccessiblePaths=-/lost+found -/cdrom -/snap
+BindReadOnlyPaths=/usr/local/sbin/aisense /run/aisense /run/systemd/notify /run/systemd/journal/socket -/etc/localtime -/usr/share/zoneinfo
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+MemoryMax=512M
+TasksMax=128
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

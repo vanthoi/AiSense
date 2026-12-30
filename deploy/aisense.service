@@ -1,0 +1,48 @@
+[Unit]
+Description=AiSense firewall management
+# The admin page itself runs without root in aisense-web.service.
+After=aisense-firewall.service network-online.target dnsmasq.service
+Wants=network-online.target aisense-web.service
+StartLimitIntervalSec=0
+
+[Service]
+# How long logs are kept is set in this folder, which may not exist yet.
+ExecStartPre=+/usr/bin/mkdir -p /etc/systemd/journald.conf.d
+ExecStart=/usr/local/sbin/aisense serve
+EnvironmentFile=-/etc/aisense/aisense.env
+Restart=always
+RestartSec=1
+# Restarted when it hangs, not only when it ends, however often that happens.
+WatchdogSec=30
+NotifyAccess=main
+# The last to go when memory runs out.
+OOMScoreAdjust=-900
+# No UMask here: files netplan generates must stay readable by systemd-networkd.
+# Blocked names, which dnsmasq has to be able to read.
+StateDirectory=aisense-dns
+StateDirectoryMode=0755
+RuntimeDirectory=aisense
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=yes
+# Root, but only with the rights a firewall needs. Anything more goes through systemd.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_KILL CAP_SYS_PTRACE CAP_SYSLOG
+ProtectSystem=strict
+ReadWritePaths=/etc/aisense /var/lib/aisense /etc/netplan /etc/dnsmasq.d -/etc/systemd/resolved.conf.d -/etc/systemd/network -/etc/ssh -/etc/systemd/journald.conf.d -/etc/chrony -/var/lib/misc /run -/var/lib/aisense-plugins
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@clock @cpu-emulation @debug @module @mount @obsolete @raw-io @reboot @swap
+
+[Install]
+WantedBy=multi-user.target

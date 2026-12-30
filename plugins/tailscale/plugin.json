@@ -1,0 +1,82 @@
+{
+ "api": 1,
+ "id": "tailscale",
+ "name": "Tailscale",
+ "version": "1.0.0",
+ "min_core": "0.22.1",
+ "description": "Reach this network from anywhere with Tailscale, without opening a port, also behind a provider's NAT. Devices sign in to your Tailscale account; who may connect is set there. You need a Tailscale account.",
+ "author": "AiSense",
+ "menu": "vpn",
+ "icon": "lock",
+ "memory_mb": 256,
+ "permissions": [
+  "root",
+  "tunnel"
+ ],
+ "tunnel": "tailscale0",
+ "packages": [
+  "tailscale"
+ ],
+ "repository": {
+  "url": "https://pkgs.tailscale.com/stable/ubuntu/",
+  "paths": [
+   "{codename}"
+  ],
+  "components": [
+   "main"
+  ],
+  "key": "tailscale.gpg"
+ },
+ "settings": [
+  {
+   "key": "reach_admin",
+   "label": "Allow to manage this firewall",
+   "type": "check",
+   "default": "true"
+  },
+  {
+   "key": "reach_lan",
+   "label": "Allow to reach your local networks",
+   "type": "check",
+   "default": "true"
+  },
+  {
+   "key": "cards",
+   "label": "Networks to share",
+   "type": "cards"
+  },
+  {
+   "key": "reach_internet",
+   "label": "Offer this firewall as an exit node (Internet through your home)",
+   "type": "check"
+  }
+ ],
+ "translations": {
+  "vi": {
+   "Reach this network from anywhere with Tailscale, without opening a port, also behind a provider's NAT. Devices sign in to your Tailscale account; who may connect is set there. You need a Tailscale account.": "Truy cập mạng này từ bất cứ đâu bằng Tailscale, không phải mở cổng, kể cả khi nằm sau NAT của nhà mạng. Thiết bị đăng nhập vào tài khoản Tailscale của bạn; ai được kết nối do bạn đặt ở đó. Cần có tài khoản Tailscale.",
+   "Allow to manage this firewall": "Cho phép quản trị tường lửa này",
+   "Allow to reach your local networks": "Cho phép vào các mạng nội bộ",
+   "Networks to share": "Mạng được chia sẻ",
+   "Offer this firewall as an exit node (Internet through your home)": "Cho dùng tường lửa này làm exit node (ra Internet qua nhà bạn)",
+   "State": "Trạng thái",
+   "Connected": "Đã kết nối",
+   "Waiting for sign-in": "Chờ đăng nhập",
+   "Starting": "Đang khởi động",
+   "Stopped": "Đã dừng",
+   "Waiting for approval": "Chờ duyệt",
+   "Address": "Địa chỉ",
+   "Account": "Tài khoản",
+   "Shared networks": "Mạng chia sẻ",
+   "Sign in to Tailscale": "Đăng nhập Tailscale",
+   "Open the link, sign in, and this firewall joins your Tailscale network.": "Mở liên kết, đăng nhập, tường lửa này sẽ vào mạng Tailscale của bạn.",
+   "Approve the shared networks and the exit node in the Tailscale admin console, or nothing is reached through this firewall.": "Hãy duyệt mạng chia sẻ và exit node trong trang quản trị Tailscale, nếu không sẽ không vào được gì qua tường lửa này.",
+   "Open the Tailscale admin console": "Mở trang quản trị Tailscale",
+   "Devices": "Thiết bị",
+   "Name": "Tên",
+   "Online": "Đang trực tuyến",
+   "Yes": "Có",
+   "No": "Không",
+   "Turn off key expiry for this machine in the admin console (Disable key expiry), or it must sign in again after some months and remote access stops.": "Hãy tắt hết hạn khóa cho máy này trong trang quản trị (Disable key expiry), nếu không vài tháng sau phải đăng nhập lại và mất truy cập từ xa."
+  }
+ }
+}

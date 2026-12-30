@@ -1,0 +1,46 @@
+{
+  "api": 1,
+  "id": "hello",
+  "name": "Sample plugin",
+  "version": "1.1.0",
+  "min_core": "0.3.0",
+  "max_core": "0",
+  "description": "Counts the most blocked sources and proposes blocking the worst ones. A starting point for new plugins.",
+  "author": "AiSense",
+  "homepage": "",
+  "permissions": [
+    "status",
+    "logs",
+    "propose"
+  ],
+  "settings": [
+    {
+      "key": "threshold",
+      "label": "Propose a block after this many blocks per hour",
+      "type": "text",
+      "default": "500"
+    },
+    {
+      "key": "suggest",
+      "label": "Allow it to send proposals",
+      "type": "check",
+      "default": "false"
+    }
+  ],
+  "translations": {
+    "vi": {
+      "Sample plugin": "Plugin mẫu",
+      "Counts the most blocked sources and proposes blocking the worst ones. A starting point for new plugins.": "Đếm nguồn bị chặn nhiều nhất và đề xuất chặn hẳn khi vượt ngưỡng. Dùng làm khung để viết plugin mới.",
+      "Propose a block after this many blocks per hour": "Đề xuất chặn khi bị chặn quá (lần/giờ)",
+      "Allow it to send proposals": "Cho phép gửi đề xuất",
+      "The sources the firewall blocked most in the last hour.": "Các nguồn bị tường lửa chặn nhiều nhất trong một giờ qua.",
+      "Blocked packets": "Gói bị chặn",
+      "Sources in the table": "Số nguồn trong bảng",
+      "Cards with a link": "Card đang có kết nối",
+      "Source": "Nguồn",
+      "Times blocked": "Số lần bị chặn",
+      "Block {0}": "Chặn {0}",
+      "{0} was blocked {1} times in one hour.": "{0} bị chặn {1} lần trong một giờ."
+    }
+  }
+}

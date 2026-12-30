@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<pfsense>
+ <system><hostname>fw</hostname><domain>lan.example</domain><timezone>Asia/Ho_Chi_Minh</timezone><timeservers>pool.ntp.org</timeservers><dnsserver>1.1.1.1</dnsserver><user><name>admin</name></user></system>
+ <interfaces>
+  <wan><enable/><if>pppoe0</if><descr>WAN</descr><ipaddr>pppoe</ipaddr><blockpriv/><blockbogons/></wan>
+  <lan><enable/><if>em1</if><descr>LAN</descr><ipaddr>10.0.0.1</ipaddr><subnet>24</subnet></lan>
+  <opt1><enable/><if>em1.20</if><descr>IOT</descr><ipaddr>10.0.20.1</ipaddr><subnet>24</subnet></opt1>
+ </interfaces>
+ <ppps><ppp><type>pppoe</type><if>pppoe0</if><ports>em0</ports><username>user@isp</username><password>czNjcmV0</password></ppp></ppps>
+ <vlans><vlan><if>em1</if><tag>20</tag><vlanif>em1.20</vlanif></vlan></vlans>
+ <dhcpd><lan><enable/><range><from>10.0.0.100</from><to>10.0.0.200</to></range><staticmap><mac>AA:BB:CC:00:00:01</mac><ipaddr>10.0.0.5</ipaddr><hostname>web</hostname></staticmap></lan></dhcpd>
+ <aliases>
+  <alias><name>web1</name><type>host</type><address>10.0.0.5</address></alias>
+  <alias><name>servers</name><type>host</type><address>web1 10.0.0.6</address></alias>
+  <alias><name>webports</name><type>port</type><address>80 8000:8100</address></alias>
+ </aliases>
+ <gateways><gateway_item><name>LANGW</name><interface>lan</interface><gateway>10.0.0.2</gateway><ipprotocol>inet</ipprotocol></gateway_item></gateways>
+ <staticroutes><route><network>172.16.0.0/16</network><gateway>LANGW</gateway></route></staticroutes>
+ <schedules><schedule><name>work</name><timerange><position>1,2,3</position><hour>8:00-17:30</hour></timerange></schedule></schedules>
+ <filter><rule><type>block</type><interface>opt1</interface><ipprotocol>inet</ipprotocol><source><network>opt1</network></source><destination><network>lan</network></destination><descr>IoT stays out of LAN</descr></rule><rule><type>pass</type><interface>opt1</interface><ipprotocol>inet</ipprotocol><source><network>opt1</network></source><destination><any/></destination><descr>IoT to Internet</descr></rule><rule><type>block</type><interface>opt1</interface><ipprotocol>inet</ipprotocol><source><network>opt1</network></source><destination><not/><network>lan</network></destination><descr>Not the LAN</descr></rule><rule><type>pass</type><interface>lan</interface><ipprotocol>inet</ipprotocol><source><network>lan</network></source><destination><address>servers</address><port>webports</port></destination><protocol>tcp</protocol><descr>To servers</descr></rule><rule><type>pass</type><interface>lan</interface><ipprotocol>inet</ipprotocol><source><network>lan</network></source><destination><any/></destination><descr>Default allow LAN to any</descr></rule><rule><type>pass</type><interface>wan</interface><ipprotocol>inet</ipprotocol><source><address>203.0.113.0/24</address></source><destination><address>10.0.0.5</address><port>443</port></destination><protocol>tcp</protocol><associated-rule-id>nat_1</associated-rule-id><descr>NAT web</descr></rule></filter>
+ <nat>
+  <outbound><mode>hybrid</mode><rule><interface>wan</interface><source><network>10.0.20.0/24</network></source><destination><any/></destination></rule></outbound>
+  <rule><interface>wan</interface><protocol>tcp</protocol><source><any/></source><destination><network>wanip</network><port>443</port></destination><target>web1</target><local-port>443</local-port><descr>web</descr><associated-rule-id>nat_1</associated-rule-id></rule>
+  <rule><interface>wan</interface><protocol>tcp</protocol><source><any/></source><destination><network>wanip</network><port>2222</port></destination><target>10.0.0.6</target><local-port>22</local-port><descr>ssh without a rule</descr></rule>
+ </nat>
+ <unbound><enable/><dnssec/><hosts><host>nas</host><domain>lan.example</domain><ip>10.0.0.6</ip></hosts></unbound>
+ <dyndnses><dyndns><enable/><type>cloudflare</type><interface>wan</interface><host>home</host><domainname>example.org</domainname><password>czNjcmV0</password></dyndns></dyndnses>
+ <openvpn><openvpn-server><mode>server_tls</mode></openvpn-server></openvpn>
+</pfsense>

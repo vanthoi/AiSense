@@ -2182,3 +2182,8 @@ packages/: unmodified packages of Ubuntu 26.04 (nftables, dnsmasq, chrony and
 the libraries they need), each under its own licence, found in the package in
 /usr/share/doc/<name>/copyright. Their source code is in the Ubuntu archive:
 https://packages.ubuntu.com/
+
+----------------------------------------------------------------------
+Simple Icons (brand marks on the Sites and apps page), https://simpleicons.org
+Licensed CC0 1.0 Universal. All brand names and marks belong to their owners;
+they are shown only to name the services your own devices use.

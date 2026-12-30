@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Runs ntopng and the redis it needs, both inside the rights of the plugin."""
+import http.client, json, os, shutil, signal, socket, sqlite3, subprocess, sys, time
+
+DATA = os.environ.get("STATE_DIRECTORY", "/tmp/ntopng-state")
+PORT = 3001
+SHARE = "/usr/share/ntopng/httpdocs"
+# ntopng rewrites its graphs every minute, which wears out an SSD: it works in
+# RAM (the plugin's own /tmp) and what it has is saved to disk now and then.
+SAVED = os.path.join(DATA, "data")
+WORK = "/tmp/ntopng-data"
+SAVE_EVERY = 3600
+
+
+class API(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(os.environ["AISENSE_SOCKET"])
+
+
+def call(method, path, body=None):
+    c = API("aisense")
+    c.request(method, path, json.dumps(body) if body else None)
+    r = c.getresponse()
+    out = json.loads(r.read())
+    if r.status != 200:
+        raise RuntimeError(out.get("error"))
+    return out
+
+
+def log(level, text):
+    print(f"<{level}>{text}", flush=True)
+
+
+def on_disk():
+    """Whether the admin chose to keep the graphs on the disk."""
+    return call("GET", "/v1/settings").get("history", "").startswith("Disk")
+
+
+def cards():
+    have = sorted(os.listdir("/sys/class/net"))
+    chosen = [c for c in call("GET", "/v1/settings").get("cards", "").split(",") if c]
+    for c in chosen:
+        if c not in have:
+            log(4, f"card {c} does not exist")
+    return [c for c in chosen if c in have] if chosen else [c for c in have if c.startswith("lan")]
+
+
+def web_root():
+    """ntopng's web files with a certificate of this machine. The package ships
+    one certificate and its key, the same for everyone who downloads it."""
+    root = os.path.join(DATA, "web")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(os.path.join(root, "ssl"))
+    for name in os.listdir(SHARE):
+        if name != "ssl":
+            os.symlink(os.path.join(SHARE, name), os.path.join(root, name))
+    pem = os.path.join(DATA, "ntopng-cert.pem")
+    if not os.path.exists(pem):
+        key, crt = pem + ".key", pem + ".crt"
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+                        "-nodes", "-days", "3650", "-subj", "/CN=" + socket.gethostname(),
+                        "-keyout", key, "-out", crt], check=True, capture_output=True)
+        with open(os.open(pem, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as out:
+            out.write(open(crt).read() + open(key).read())
+        os.remove(key)
+        os.remove(crt)
+    shutil.copy(pem, os.path.join(root, "ssl", "ntopng-cert.pem"))
+    return root
+
+
+def copy_file(src, dst):
+    if src.endswith(".db"):  # a plain copy of a database in use can be damaged
+        a, b = sqlite3.connect(src), sqlite3.connect(dst)
+        try:
+            a.backup(b)
+            return
+        except sqlite3.DatabaseError:
+            pass  # not SQLite after all
+        finally:
+            a.close()
+            b.close()
+    shutil.copy2(src, dst)
+
+
+def copy_tree(src, dst):
+    for root, _, files in os.walk(src):
+        to = os.path.join(dst, os.path.relpath(root, src))
+        os.makedirs(to, exist_ok=True)
+        for name in files:
+            if name.endswith((".db-wal", ".db-shm", ".db-journal")):
+                continue
+            try:
+                copy_file(os.path.join(root, name), os.path.join(to, name))
+            except FileNotFoundError:
+                pass  # ntopng removed it meanwhile
+
+
+def load(disk):
+    """Returns the directory ntopng is to work in."""
+    old = SAVED + ".old"
+    if not os.path.isdir(SAVED) and os.path.isdir(old):  # power cut while saving
+        os.rename(old, SAVED)
+    if disk:
+        os.makedirs(SAVED, exist_ok=True)
+        return SAVED
+    shutil.rmtree(WORK, ignore_errors=True)
+    os.makedirs(WORK)
+    if os.path.isdir(SAVED):
+        copy_tree(SAVED, WORK)
+    return WORK
+
+
+def save():
+    """Writes a whole new copy and then swaps it in, so that there is always one
+    complete copy on the disk."""
+    new, old = SAVED + ".new", SAVED + ".old"
+    try:
+        shutil.rmtree(new, ignore_errors=True)
+        copy_tree(WORK, new)
+        os.sync()
+        shutil.rmtree(old, ignore_errors=True)
+        if os.path.isdir(SAVED):
+            os.rename(SAVED, old)
+        os.rename(new, SAVED)
+        shutil.rmtree(old, ignore_errors=True)
+    except (OSError, sqlite3.Error) as e:
+        log(3, f"the history could not be saved: {e}")
+        shutil.rmtree(new, ignore_errors=True)
+
+
+def page(watching, running, disk=False):
+    blocks = [{"type": "stats", "items": [{"label": "State", "value": "Running" if running else "Stopped"},
+                                          {"label": "Watching", "value": ", ".join(watching) or "-"}]}]
+    if not watching:
+        blocks.append({"type": "notice", "text": "Choose the cards to watch in the settings of this plugin."})
+    elif running:
+        blocks += [{"type": "link", "text": "Open ntopng", "port": PORT, "tls": True},
+                   {"type": "notice", "text": "ntopng writes its graphs straight to disk, about 25 GB a day, which wears out an SSD. You can keep them in RAM instead, in the settings of this plugin." if disk else
+                    "ntopng writes to disk a lot, which wears out an SSD. Its graphs are therefore kept in RAM and saved only once an hour and when it is stopped: a power cut loses at most the last hour."},
+                   {"type": "text", "text": "The first time, sign in as admin with the password admin; ntopng then asks for a new one."},
+                   {"type": "text", "text": "The browser warns about the certificate, which this machine made for itself."},
+                   {"type": "text", "text": "If the page does not open, allow TCP port 3001 to this firewall in the rules of the card you come from."}]
+    else:
+        blocks.append({"type": "notice", "text": "ntopng does not start. Its messages are under Logs."})
+    call("PUT", "/v1/page", {"blocks": blocks})
+
+
+def main():
+    watching = cards()
+    if not watching:
+        while True:
+            page(watching, False)
+            time.sleep(30)
+    disk = on_disk()
+    work = load(disk)
+    redis_sock = os.path.join(DATA, "redis.sock")
+    redis = subprocess.Popen([shutil.which("redis-server") or "/usr/bin/redis-server", "--port", "0",
+                              "--unixsocket", redis_sock, "--dir", DATA, "--save", "300", "1",
+                              "--loglevel", "warning", "--daemonize", "no"])
+    for _ in range(100):
+        if os.path.exists(redis_sock):
+            break
+        time.sleep(0.1)
+    # "-s" keeps the user.
+    args = [shutil.which("ntopng") or "/usr/bin/ntopng", "-d", work, "-r", redis_sock,
+            "-w", "0", "-W", str(PORT), "--httpdocs-dir", web_root(), "-s", "-G", os.path.join(DATA, "ntopng.pid")]
+    for c in watching:
+        args += ["-i", c]
+    # ntopng 7.0 aborts when Python is its parent process (seen on Ubuntu 26.04),
+    # so a shell stands in between and waits for it.
+    ntop = subprocess.Popen(["/bin/sh", "-c", '"$@"; exit $?', "sh"] + args)
+    log(6, "watching " + ", ".join(watching))
+    stopping = []  # systemd signals every process of the plugin; save once they ended
+    signal.signal(signal.SIGTERM, lambda *_: stopping.append(True))
+    started = saved = time.time()
+    while ntop.poll() is None and redis.poll() is None and not stopping:
+        try:
+            page(watching, time.time() - started > 10, disk)
+        except (OSError, RuntimeError, ValueError) as e:  # not a reason to lose the history
+            log(4, f"the page could not be updated: {e}")
+        time.sleep(10)
+        if not disk and time.time() - saved >= SAVE_EVERY and not stopping:
+            save()
+            saved = time.time()
+    if stopping:
+        try:
+            ntop.wait(timeout=45)
+        except subprocess.TimeoutExpired:
+            log(4, "ntopng did not end in time")
+        if not disk:
+            save()
+        return
+    if not disk:
+        save()
+    log(3, f"ntopng ended with {ntop.poll()}, redis with {redis.poll()}")
+    page(watching, False)
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

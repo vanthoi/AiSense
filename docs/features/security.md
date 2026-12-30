@@ -2,7 +2,7 @@
 
 [All features](../FEATURES.md) · [Tiếng Việt](security.vi.md)
 
-**Menu:** System, SSH; General settings; Diagnostics, Rule check.
+**Menu:** System, General settings (tab SSH); Diagnostics, Rule check.
 
 - Admin page over HTTPS on port 8443; administration from WAN is closed unless you open it.
 - The web server runs as a user without rights; the part that changes the firewall is reached only through a local socket and checks every request.

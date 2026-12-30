@@ -1,0 +1,16 @@
+[Unit]
+Description=AiSense Wi-Fi access point
+After=systemd-networkd.service
+StartLimitIntervalSec=0
+
+# Started by AiSense, which writes the settings to memory first.
+[Service]
+ExecStart=/bin/sh -c 'exec /usr/sbin/hostapd /run/aisense-wifi/*.conf'
+Restart=on-failure
+RestartSec=5
+OOMScoreAdjust=-900
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW

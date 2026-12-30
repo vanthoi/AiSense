@@ -1,0 +1,20 @@
+[Unit]
+Description=AiSense SNMP agent (snmpd)
+After=aisense.service
+ConditionPathExists=/etc/aisense/snmp/snmpd.conf
+
+[Service]
+Environment=SNMPCONFPATH=/etc/aisense/snmp SNMP_PERSISTENT_DIR=/var/lib/aisense-snmp MIBS=
+StateDirectory=aisense-snmp
+StateDirectoryMode=0700
+# The accounts it remembers would win over a changed password.
+ExecStartPre=-/usr/bin/sed -i /^usmUser/d /var/lib/aisense-snmp/snmpd.conf
+ExecStart=/usr/sbin/snmpd -f -LE 0-4 -I -smux,mteTrigger,mteTriggerConf
+Restart=on-failure
+RestartSec=5
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run

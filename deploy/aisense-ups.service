@@ -1,0 +1,18 @@
+[Unit]
+Description=AiSense UPS driver and server (NUT)
+After=aisense.service
+ConditionPathExists=/etc/aisense/nut/ups.conf
+
+[Service]
+# NUT reads its settings and keeps its sockets in places of our own, apart from
+# whatever the packages set up.
+Environment=NUT_CONFPATH=/etc/aisense/nut NUT_STATEPATH=/run/aisense-ups NUT_ALTPIDPATH=/run/aisense-ups
+RuntimeDirectory=aisense-ups
+ExecStartPre=/sbin/upsdrvctl -u root start
+ExecStart=/sbin/upsd -F -u root
+ExecStopPost=-/sbin/upsdrvctl -u root stop
+Restart=on-failure
+RestartSec=15
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

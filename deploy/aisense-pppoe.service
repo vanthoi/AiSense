@@ -1,0 +1,30 @@
+[Unit]
+Description=AiSense PPPoE connection on WAN
+ConditionPathExists=/etc/aisense/pppoe.json
+After=aisense-firewall.service systemd-networkd.service
+Wants=systemd-networkd.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=-/usr/sbin/modprobe pppoe
+ExecStart=/usr/local/sbin/aisense pppoe
+# With several WANs only the connection that changed is dialled again.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+# Remembers the open session, to close it after a power cut.
+StateDirectory=aisense-pppoe
+StateDirectoryMode=0700
+RestartSec=2
+# Restarted when it hangs, not only when it ends, however often that happens.
+WatchdogSec=30
+NotifyAccess=main
+# The last to go when memory runs out.
+OOMScoreAdjust=-900
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_SYS_MODULE CAP_DAC_OVERRIDE
+
+[Install]
+WantedBy=multi-user.target

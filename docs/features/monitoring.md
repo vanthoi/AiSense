@@ -11,6 +11,10 @@
 - **System Logs:** firewall (most blocked sources and ports, signs of port scans), system, PPP, wireless, DHCP, DNS, hardware faults. Filter, download, keep for a chosen time and size, send to a log server. The firewall log has a file of its own that spares the disk; how often it is written is a setting (5 seconds by default). Lines still in memory are lost at a power cut.
 - **VPN:** who is connected over WireGuard, OpenVPN and IPsec, one tab each.
 
+## Devices, sites and apps
+- **Device map** (Status, Monitoring, Devices): who is using the line now, moving as they do; each device with its kind, name, speed, today's total and the past 31 days.
+- **Sites and apps** (off until an administrator turns it on): the data and time each device spends on which sites and apps, and on which names and addresses. A site or app can be blocked for one device, for a time or at set hours. A warning tells of a device that sends unusually much. See [Operations](../OPERATIONS.md).
+
 ## Diagnostics
 - Ping, traceroute, DNS lookup, port test.
 - ARP/NDP, routes, connections, sockets, processes, running rules.

@@ -1,0 +1,41 @@
+{
+ "api": 1,
+ "id": "frr",
+ "name": "OSPF & BGP",
+ "version": "1.0.0",
+ "min_core": "0.22.1",
+ "description": "Exchange routes with other routers by OSPF or BGP, with FRR from Ubuntu. For networks with several routers or sites; a home with one router does not need it. Firewall rules still decide what may pass.",
+ "author": "AiSense",
+ "menu": "services",
+ "icon": "net",
+ "memory_mb": 256,
+ "permissions": ["root", "routing"],
+ "packages": ["frr"],
+ "settings": [
+  {"key": "router_id", "label": "Router ID (empty: chosen by itself)", "type": "text"},
+  {"key": "ospf", "label": "OSPF", "type": "check"},
+  {"key": "ospf_cards", "label": "OSPF: networks to speak on", "type": "cards"},
+  {"key": "ospf_area", "label": "OSPF: area", "type": "text", "default": "0"},
+  {"key": "ospf_password", "label": "OSPF: password (up to 16 characters)", "type": "password"},
+  {"key": "connected", "label": "OSPF: also tell about other networks of this firewall", "type": "check"},
+  {"key": "bgp", "label": "BGP", "type": "check"},
+  {"key": "bgp_as", "label": "BGP: own AS number", "type": "text"},
+  {"key": "bgp_neighbors", "label": "BGP: neighbours, as address and AS, like 192.0.2.1 65001, 192.0.2.5 65002", "type": "text"},
+  {"key": "bgp_networks", "label": "BGP: networks to announce, like 192.168.1.0/24", "type": "text"},
+  {"key": "bgp_password", "label": "BGP: password", "type": "password"}
+ ],
+ "translations": {"vi": {
+  "Exchange routes with other routers by OSPF or BGP, with FRR from Ubuntu. For networks with several routers or sites; a home with one router does not need it. Firewall rules still decide what may pass.": "Trao đổi đường đi với router khác bằng OSPF hoặc BGP, dùng FRR của Ubuntu. Dành cho mạng có nhiều router hoặc chi nhánh; nhà một router thì không cần. Rule tường lửa vẫn quyết định gói nào được qua.",
+  "Router ID (empty: chosen by itself)": "Router ID (để trống: tự chọn)",
+  "OSPF: networks to speak on": "OSPF: mạng tham gia", "OSPF: area": "OSPF: area", "OSPF: password (up to 16 characters)": "OSPF: mật khẩu (tối đa 16 ký tự)",
+  "OSPF: also tell about other networks of this firewall": "OSPF: báo thêm các mạng khác của tường lửa này",
+  "BGP: own AS number": "BGP: số AS của mình",
+  "BGP: neighbours, as address and AS, like 192.0.2.1 65001, 192.0.2.5 65002": "BGP: router bên kia, gồm địa chỉ và AS, ví dụ 192.0.2.1 65001, 192.0.2.5 65002",
+  "BGP: networks to announce, like 192.168.1.0/24": "BGP: mạng cần quảng bá, ví dụ 192.168.1.0/24",
+  "BGP: password": "BGP: mật khẩu",
+  "State": "Trạng thái", "Running": "Đang chạy", "Stopped": "Đã dừng", "Neighbours": "Router bên kia", "Routes learned": "Đường học được",
+  "Address": "Địa chỉ", "Protocol": "Giao thức", "Network": "Mạng", "Through": "Qua", "Card": "Card",
+  "Turn on OSPF or BGP in the settings of this plugin.": "Hãy bật OSPF hoặc BGP trong cài đặt của plugin.",
+  "No neighbour yet.": "Chưa thấy router nào.", "Setting {0} is not valid.": "Cài đặt {0} không hợp lệ."
+ }}
+}

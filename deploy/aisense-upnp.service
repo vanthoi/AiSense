@@ -1,0 +1,17 @@
+[Unit]
+Description=AiSense UPnP and NAT-PMP (miniupnpd)
+After=aisense.service
+ConditionPathExists=/etc/aisense/miniupnpd.conf
+
+[Service]
+Type=forking
+ExecStart=/usr/sbin/miniupnpd -f /etc/aisense/miniupnpd.conf -P /run/aisense-upnp.pid
+PIDFile=/run/aisense-upnp.pid
+Restart=on-failure
+RestartSec=5
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BROADCAST CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_SYSLOG
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run
+ProtectHome=yes
+PrivateTmp=yes

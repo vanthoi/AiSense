@@ -11,6 +11,10 @@
 - **Nhật ký hệ thống:** tường lửa (nguồn và cổng bị chặn nhiều nhất, dấu hiệu quét cổng), hệ thống, PPP, wireless, DHCP, DNS, lỗi phần cứng. Lọc, tải về, giữ theo số ngày và dung lượng, gửi tới máy chủ nhật ký. Nhật ký tường lửa có file riêng, đỡ hại đĩa; thời gian ghi đĩa chỉnh được (mặc định 5 giây). Mất điện thì mất phần còn trong RAM.
 - **VPN:** ai đang kết nối qua WireGuard, OpenVPN và IPsec, mỗi loại một tab.
 
+## Thiết bị, web và ứng dụng
+- **Sơ đồ thiết bị** (Trạng thái, Giám sát, Thiết bị): ai đang dùng đường mạng, chuyển động theo thời gian thực; mỗi máy có loại, tên, tốc độ, tổng hôm nay và 31 ngày qua.
+- **Web và ứng dụng** (mặc định tắt, quản trị viên bật): mỗi máy dùng web, ứng dụng nào, tốn bao nhiêu dung lượng, thời gian, tới tên miền và địa chỉ nào. Chặn được một trang hay ứng dụng cho một máy, có thời hạn hoặc theo giờ. Có cảnh báo khi một máy gửi đi nhiều bất thường. Xem [Vận hành](../OPERATIONS.vi.md).
+
 ## Chẩn đoán
 - Ping, traceroute, tra DNS, thử cổng.
 - ARP/NDP, bảng route, kết nối, socket, tiến trình, rule đang chạy.

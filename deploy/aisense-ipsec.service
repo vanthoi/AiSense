@@ -1,0 +1,15 @@
+[Unit]
+Description=AiSense IPsec (strongSwan)
+After=aisense.service network.target
+Conflicts=strongswan.service
+ConditionPathExists=/etc/aisense/ipsec/aisense.conf
+
+[Service]
+Type=notify
+# strongSwan may only read its own folder, so the files are copied there.
+ExecStartPre=/bin/sh -c 'cd /etc/aisense/ipsec && rm -f /etc/swanctl/x509ca/aisense-ca.pem /etc/swanctl/x509/aisense.pem /etc/swanctl/private/aisense.pem && install -m 600 aisense.conf /etc/swanctl/conf.d/aisense.conf && { [ ! -f ca.pem ] || { install -m 644 ca.pem /etc/swanctl/x509ca/aisense-ca.pem && install -m 644 server.pem /etc/swanctl/x509/aisense.pem && install -m 600 key.pem /etc/swanctl/private/aisense.pem; }; }'
+ExecStart=/usr/sbin/charon-systemd
+ExecStartPost=/usr/sbin/swanctl --load-all --noprompt
+ExecStopPost=/bin/rm -f /etc/swanctl/conf.d/aisense.conf /etc/swanctl/x509ca/aisense-ca.pem /etc/swanctl/x509/aisense.pem /etc/swanctl/private/aisense.pem
+Restart=on-failure
+RestartSec=5

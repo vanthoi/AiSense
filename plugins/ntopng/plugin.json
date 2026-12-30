@@ -1,0 +1,65 @@
+{
+ "api": 1,
+ "id": "ntopng",
+ "name": "ntopng",
+ "version": "1.0.1",
+ "min_core": "0.22.0",
+ "description": "Traffic analysis with ntopng: who talks to whom, how much, and with which application. Its pages open in a tab of their own, from the inside network. It writes to disk a lot, so its graphs are kept in RAM and saved once an hour unless you choose otherwise.",
+ "author": "AiSense",
+ "menu": "diagnostics",
+ "icon": "chart",
+ "memory_mb": 1024,
+ "permissions": [
+  "capture"
+ ],
+ "packages": [
+  "ntopng",
+  "redis-server"
+ ],
+ "repository": {
+  "url": "https://packages.ntop.org/apt-stable/{release}/",
+  "paths": [
+   "x64/",
+   "all/"
+  ],
+  "key": "ntop.gpg"
+ },
+ "settings": [
+  {
+   "key": "cards",
+   "label": "Cards to watch",
+   "type": "cards"
+  },
+  {
+   "key": "history",
+   "label": "Where the graphs are kept",
+   "type": "select",
+   "options": [
+    "RAM, saved to disk every hour",
+    "Disk (writes a lot, wears out an SSD)"
+   ],
+   "default": "RAM, saved to disk every hour"
+  }
+ ],
+ "translations": {
+  "vi": {
+   "Traffic analysis with ntopng: who talks to whom, how much, and with which application. Its pages open in a tab of their own, from the inside network. It writes to disk a lot, so its graphs are kept in RAM and saved once an hour unless you choose otherwise.": "Phân tích lưu lượng bằng ntopng: ai nói chuyện với ai, bao nhiêu, bằng ứng dụng nào. Giao diện của nó mở ở thẻ riêng, từ mạng bên trong. ntopng ghi đĩa rất nhiều, nên mặc định biểu đồ được giữ trong RAM và mỗi giờ mới lưu xuống đĩa một lần.",
+   "Cards to watch": "Card mạng cần theo dõi",
+   "Where the graphs are kept": "Nơi giữ biểu đồ",
+   "RAM, saved to disk every hour": "RAM, mỗi giờ lưu xuống đĩa",
+   "Disk (writes a lot, wears out an SSD)": "Đĩa (ghi nhiều, hao SSD)",
+   "ntopng writes its graphs straight to disk, about 25 GB a day, which wears out an SSD. You can keep them in RAM instead, in the settings of this plugin.": "ntopng đang ghi biểu đồ thẳng xuống đĩa, khoảng 25 GB mỗi ngày, làm hao SSD. Bạn có thể chuyển sang giữ trong RAM ở phần cài đặt của plugin.",
+   "ntopng writes to disk a lot, which wears out an SSD. Its graphs are therefore kept in RAM and saved only once an hour and when it is stopped: a power cut loses at most the last hour.": "ntopng ghi đĩa rất nhiều, làm hao SSD. Vì vậy biểu đồ được giữ trong RAM, mỗi giờ và khi tắt plugin mới lưu xuống đĩa: mất điện thì mất tối đa một giờ gần nhất.",
+   "Open ntopng": "Mở ntopng",
+   "State": "Trạng thái",
+   "Running": "Đang chạy",
+   "Stopped": "Đã dừng",
+   "Watching": "Đang theo dõi",
+   "The first time, sign in as admin with the password admin; ntopng then asks for a new one.": "Lần đầu đăng nhập bằng admin, mật khẩu admin; ntopng sẽ bắt đặt mật khẩu mới.",
+   "Choose the cards to watch in the settings of this plugin.": "Hãy chọn card mạng cần theo dõi trong phần cài đặt của plugin.",
+   "The browser warns about the certificate, which this machine made for itself.": "Trình duyệt sẽ cảnh báo chứng chỉ vì máy này tự tạo ra nó.",
+   "ntopng does not start. Its messages are under Logs.": "ntopng không chạy được. Xem thông báo của nó trong Nhật ký.",
+   "If the page does not open, allow TCP port 3001 to this firewall in the rules of the card you come from.": "Nếu trang không mở, hãy thêm rule cho phép TCP cổng 3001 đến chính tường lửa này ở card bạn đang truy cập từ đó."
+  }
+ }
+}

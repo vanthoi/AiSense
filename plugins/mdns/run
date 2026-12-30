@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Repeats mDNS between network cards. It reads and writes whole frames, so the
+firewall needs no rule for it and no port is opened."""
+import array, ctypes, fcntl, http.client, ipaddress, json, os, select, socket, struct, sys, time
+
+GROUP, PORT = socket.inet_aton("224.0.0.251"), 5353
+GROUP_MAC = bytes.fromhex("01005e0000fb")
+PER_SECOND = 100  # more from one device is dropped: nothing may flood the others
+
+
+class API(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(os.environ["AISENSE_SOCKET"])
+
+
+def call(method, path, body=None):
+    c = API("aisense")
+    c.request(method, path, json.dumps(body) if body else None)
+    r = c.getresponse()
+    out = json.loads(r.read())
+    if r.status != 200:
+        raise RuntimeError(out.get("error"))
+    return out
+
+
+def log(level, text):
+    print(f"<{level}>{text}", flush=True)
+
+
+def only_mdns(sock):
+    """Has the kernel hand over IPv4 UDP to port 5353 and nothing else."""
+    code = [(0x28, 0, 0, 12), (0x15, 0, 8, 0x0800), (0x30, 0, 0, 23), (0x15, 0, 6, 17), (0x28, 0, 0, 20),
+            (0x45, 4, 0, 0x1fff), (0xb1, 0, 0, 14), (0x48, 0, 0, 16), (0x15, 0, 1, PORT), (0x06, 0, 0, 0x40000), (0x06, 0, 0, 0)]
+    program = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *c) for c in code))
+    sock.setsockopt(socket.SOL_SOCKET, 26, struct.pack("HL", len(code), ctypes.addressof(program)))  # SO_ATTACH_FILTER
+
+
+class Card:
+    def __init__(self, name):
+        self.name = name
+        self.raw = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(0x0800))
+        only_mdns(self.raw)
+        self.raw.bind((name, 0x0800))
+        self.mac = self.raw.getsockname()[4]
+        q = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        req = struct.pack("256s", name.encode())
+        self.ip = fcntl.ioctl(q, 0x8915, req)[20:24]  # SIOCGIFADDR
+        mask = fcntl.ioctl(q, 0x891b, req)[20:24]
+        self.mtu = struct.unpack("i", fcntl.ioctl(q, 0x8921, req)[16:20])[0]
+        self.net = ipaddress.ip_network((socket.inet_ntoa(self.ip), socket.inet_ntoa(mask)), strict=False)
+        # Joining tells switches to deliver mDNS here. Nothing reads this socket.
+        self.member = q
+        q.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, GROUP + self.ip)
+
+    def send(self, payload):
+        if len(payload) + 28 > self.mtu:
+            return
+        udp = struct.pack("!HHHH", PORT, PORT, 8 + len(payload), 0) + payload
+        pseudo = self.ip + GROUP + struct.pack("!BBH", 0, 17, len(udp))
+        udp = udp[:6] + struct.pack("!H", checksum(pseudo + udp) or 0xffff) + udp[8:]
+        ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(udp), 0, 0, 255, 17, 0, self.ip, GROUP)
+        ip = ip[:10] + struct.pack("!H", checksum(ip)) + ip[12:]
+        self.raw.send(GROUP_MAC + self.mac + b"\x08\x00" + ip + udp)
+
+
+def checksum(data):
+    if len(data) % 2:
+        data += b"\0"
+    total = sum(array.array("H", data))
+    total = (total >> 16) + (total & 0xffff)
+    total += total >> 16
+    return socket.htons(~total & 0xffff)
+
+
+def parse(frame, card):
+    """The sender and the DNS message of an mDNS frame from a device of the
+    card's own network, or None. Frames of VLANs on the card are not of it."""
+    if len(frame) < 42 or frame[14] >> 4 != 4:
+        return None
+    head = (frame[14] & 15) * 4
+    total = struct.unpack_from("!H", frame, 16)[0]
+    source, destination = frame[26:30], frame[30:34]
+    if head < 20 or len(frame) < 14 + total or destination != GROUP or frame[20] & 0x3f or frame[21]:
+        return None  # not to the group, or a fragment
+    sport, dport, length = struct.unpack_from("!HHH", frame, 14 + head)
+    message = frame[14 + head + 8:14 + head + length]
+    ip = ipaddress.ip_address(source)
+    # A one-off question from another port wants a direct answer: not repeated.
+    if sport != PORT or dport != PORT or len(message) < 12 or ip not in card.net or source == card.ip:
+        return None
+    return str(ip), message
+
+
+def multicast_answers(message):
+    """Clears the wish for a direct answer in questions: the device could not
+    send one to us through the firewall, and the asker is on another network."""
+    out = bytearray(message)
+    if out[2] & 0x80:  # an answer
+        return bytes(out)
+    at = 12
+    for _ in range(min(struct.unpack_from("!H", out, 4)[0], 100)):
+        while at < len(out) and out[at]:
+            if out[at] >= 0xc0:  # a pointer ends the name
+                at += 1
+                break
+            at += 1 + out[at]
+        at += 1
+        if at + 4 > len(out):
+            break
+        out[at + 2] &= 0x7f
+        at += 4
+    return bytes(out)
+
+
+def page(state, cards, counts, heard, notice=None):
+    blocks = [{"type": "stats", "items": [{"label": "State", "value": state}, {"label": "Cards", "value": ", ".join(c.name for c in cards) or "-"},
+                                          {"label": "Queries repeated", "value": str(counts[0])}, {"label": "Answers repeated", "value": str(counts[1])}]}]
+    if notice:
+        blocks.append({"type": "notice", "text": notice})
+    newest = sorted(heard.items(), key=lambda x: -x[1][1])[:100]
+    blocks += [{"type": "heading", "text": "Devices heard"},
+               {"type": "table", "columns": ["Device", "Card", "Last heard"],
+                "rows": [[ip, card, time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))] for ip, (card, t) in newest]},
+               {"type": "text", "text": "Finding a device is not reaching it: the firewall rules of each network still decide who may connect."}]
+    call("PUT", "/v1/page", {"blocks": blocks})
+
+
+def open_cards():
+    have = sorted(os.listdir("/sys/class/net"))
+    chosen = [c for c in call("GET", "/v1/settings").get("cards", "").split(",") if c] or [c for c in have if c.startswith("lan")]
+    out = []
+    for name in chosen:
+        try:
+            out.append(Card(name))
+        except OSError as why:
+            log(4, f"card {name} is left out: {why}")
+    return out
+
+
+def main():
+    cards, counts, heard, sent, shown, opened = open_cards(), [0, 0], {}, {}, 0, time.time()
+    log(6, "repeating between " + (", ".join(c.name for c in cards) or "no card"))
+    while True:
+        if time.time() - shown >= 5:
+            shown = time.time()
+            if len(cards) < 2:
+                page("Stopped", cards, counts, heard, "Choose at least two cards in the settings of this plugin.")
+            else:
+                page("Running", cards, counts, heard)
+        # Addresses change and cards come and go: look again now and then.
+        if time.time() - opened > 60:
+            opened = time.time()
+            for c in cards:
+                c.raw.close()
+                c.member.close()
+            cards = open_cards()
+        if len(cards) < 2:
+            time.sleep(5)
+            continue
+        by = {c.raw: c for c in cards}
+        for s in select.select(list(by), [], [], 1)[0]:
+            card = by[s]
+            try:
+                frame, address = s.recvfrom(65535)
+            except OSError:
+                opened = 0
+                continue
+            got = None if address[2] == socket.PACKET_OUTGOING else parse(frame, card)
+            if not got:
+                continue
+            ip, message = got
+            now = int(time.time())
+            second, n = sent.get(ip, (now, 0))
+            n = n + 1 if second == now else 1
+            sent[ip] = (now, n)
+            if n > PER_SECOND:
+                continue
+            if len(sent) > 4096 or len(heard) > 4096:
+                sent.clear()
+                heard.clear()
+            heard[ip] = (card.name, time.time())
+            message = multicast_answers(message)
+            for other in cards:
+                if other is not card:
+                    try:
+                        other.send(message)
+                    except OSError as why:
+                        log(4, f"could not send on {other.name}: {why}")
+            counts[message[2] >> 7] += 1
+
+
+if __name__ == "__main__":
+    main()

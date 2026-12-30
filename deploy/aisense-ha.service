@@ -1,0 +1,13 @@
+# keepalived with the settings AiSense writes; started by AiSense when high availability is on.
+[Unit]
+Description=AiSense shared addresses (high availability)
+After=aisense.service aisense-ha-sync.service
+ConditionPathExists=/etc/aisense/ha/keepalived.conf
+
+[Service]
+ExecStart=/usr/sbin/keepalived --dont-fork --log-console -f /etc/aisense/ha/keepalived.conf --pid=/run/aisense-ha.pid --vrrp_pid=/run/aisense-ha-vrrp.pid
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

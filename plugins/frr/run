@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Writes the configuration of FRR from the settings, runs its daemons and shows
+what they learned. AiSense lets their packets in as the settings say."""
+import http.client, ipaddress, json, os, re, shutil, signal, socket, subprocess, sys, time
+
+# FRR's daemons drop to their own user, who cannot reach into the plugin's data
+# directory; nothing needs keeping, so all of it lives where FRR expects it.
+RUN = os.environ.get("FRR_RUN", "/run/frr")
+BIN = os.environ.get("FRR_DIR", "/usr/lib/frr")
+VTYSH = os.environ.get("FRR_VTYSH", "vtysh")
+USER = os.environ.get("FRR_USER", "frr")
+
+
+class API(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(os.environ["AISENSE_SOCKET"])
+
+
+def call(method, path, body=None):
+    c = API("aisense")
+    c.request(method, path, json.dumps(body) if body else None)
+    r = c.getresponse()
+    out = json.loads(r.read())
+    if r.status != 200:
+        raise RuntimeError(out.get("error"))
+    return out
+
+
+def log(level, text):
+    print(f"<{level}>{text}", flush=True)
+
+
+class Bad(Exception):
+    """A setting that must not reach the configuration of FRR."""
+
+
+def number(text, name, low, high):
+    if not re.fullmatch(r"[0-9]{1,10}", text) or not low <= int(text) <= high:
+        raise Bad(name)
+    return int(text)
+
+
+def secret(text, name, most):
+    # One word of printable ASCII: nothing that could start a new command.
+    if not re.fullmatch(r"[!-~]{1,%d}" % most, text):
+        raise Bad(name)
+    return text
+
+
+def address(text, name):
+    try:
+        a = ipaddress.ip_address(text)
+    except ValueError:
+        raise Bad(name)
+    if "%" in text or a.is_unspecified or a.is_multicast:
+        raise Bad(name)
+    return a
+
+
+def items(text):
+    return [x.strip() for x in text.split(",") if x.strip()]
+
+
+def cards(chosen):
+    have = sorted(n for _, n in socket.if_nameindex())  # of this network namespace
+    names = [c for c in chosen.split(",") if c] or [c for c in have if c.startswith("lan")]
+    return [n for n in names if re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", n) and n in have]
+
+
+def configs(s):
+    """The configuration text of each daemon that is wanted."""
+    ident = s.get("router_id", "").strip()
+    if ident and address(ident, "Router ID").version != 4:
+        raise Bad("Router ID")
+    out = {}
+    if s.get("ospf") == "true":
+        area = s.get("ospf_area", "").strip() or "0"
+        if not re.fullmatch(r"[0-9.]+", area):
+            raise Bad("OSPF: area")
+        area = area if "." in area else str(ipaddress.ip_address(number(area, "OSPF: area", 0, 2**32 - 1)))
+        password = s.get("ospf_password", "")
+        text = []
+        for c in cards(s.get("ospf_cards", "")):
+            text += [f"interface {c}", f" ip ospf area {area}"]
+            if password:
+                text += [" ip ospf authentication message-digest", f" ip ospf message-digest-key 1 md5 {secret(password, 'OSPF: password', 16)}"]
+            text.append("exit")
+        text.append("router ospf")
+        if ident:
+            text.append(f" ospf router-id {ident}")
+        if s.get("connected") == "true":
+            text.append(" redistribute connected")
+        out["ospfd"] = "\n".join(text + ["exit", ""])
+    if s.get("bgp") == "true":
+        own = number(s.get("bgp_as", "").strip(), "BGP: own AS number", 1, 4294967294)
+        text = [f"router bgp {own}", " no bgp ebgp-requires-policy", " bgp network import-check"]
+        if ident:
+            text.append(f" bgp router-id {ident}")
+        six = []
+        password = s.get("bgp_password", "")
+        for n in items(s.get("bgp_neighbors", "")):
+            f = n.split()
+            if len(f) != 2:
+                raise Bad("BGP: neighbours")
+            a = address(f[0], "BGP: neighbours")
+            text.append(f" neighbor {a} remote-as {number(f[1], 'BGP: neighbours', 1, 4294967294)}")
+            if password:
+                text.append(f" neighbor {a} password {secret(password, 'BGP: password', 80)}")
+            if a.version == 6:
+                six.append(a)
+        nets = {4: [], 6: []}
+        for n in items(s.get("bgp_networks", "")):
+            try:
+                net = ipaddress.ip_network(n)
+            except ValueError:
+                raise Bad("BGP: networks to announce")
+            nets[net.version].append(net)
+        text += [f" network {n}" for n in nets[4]]
+        if nets[6] or six:
+            text.append(" address-family ipv6 unicast")
+            text += [f"  network {n}" for n in nets[6]] + [f"  neighbor {a} activate" for a in six]
+            text.append(" exit-address-family")
+        out["bgpd"] = "\n".join(text + ["exit", ""])
+    return out
+
+
+def start(name, config):
+    path = os.path.join(RUN, name + ".conf")
+    with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(config)
+    shutil.chown(path, USER, USER)
+    cmd = [os.path.join(BIN, name), "-i", os.path.join(RUN, name + ".pid"), "--vty_socket", RUN]
+    if name != "mgmtd":  # it has neither a file of its own nor a way to zebra
+        # zserv.api is the default name: part of bgpd looks nowhere else.
+        cmd += ["-f", path, "-z", os.path.join(RUN, "zserv.api")]
+    cmd += ["-A", "127.0.0.1", "-P", "0", "--log", "stdout", "--log-level", "warnings",
+           "-u", USER, "-g", USER]
+    return subprocess.Popen(cmd)
+
+
+def show(command):
+    # Never wait at a password prompt or in a pager; a warning may come before
+    # the answer.
+    r = subprocess.run([VTYSH, "--vty_socket", RUN, "-c", command + " json"], capture_output=True, text=True, timeout=20,
+                       stdin=subprocess.DEVNULL, env=dict(os.environ, VTYSH_PAGER="cat"))
+    try:
+        return json.loads(r.stdout[r.stdout.index("{"):])
+    except ValueError:
+        return {}
+
+
+def page(daemons):
+    peers, routes = [], []
+    if "ospfd" in daemons:
+        for router, links in (show("show ip ospf neighbor").get("neighbors") or {}).items():
+            for x in links:
+                peers.append(["OSPF", x.get("ifaceAddress") or router, str(x.get("nbrState") or x.get("state") or "-")])
+    if "bgpd" in daemons:
+        summary = show("show bgp summary")
+        for family in summary.values():
+            for a, x in (family.get("peers") or {}).items() if isinstance(family, dict) else []:
+                peers.append(["BGP", a, str(x.get("state", "-"))])
+    for command in ("show ip route", "show ipv6 route"):
+        for net, list_ in show(command).items():
+            for x in list_:
+                if x.get("protocol") in ("ospf", "ospf6", "bgp") and x.get("selected"):
+                    hops = x.get("nexthops") or [{}]
+                    routes.append([net, x["protocol"].upper(), hops[0].get("ip", "-"), hops[0].get("interfaceName", "-")])
+    blocks = [{"type": "stats", "items": [{"label": "State", "value": "Running"}, {"label": "Neighbours", "value": str(len(peers))},
+                                          {"label": "Routes learned", "value": str(len(routes))}]},
+              {"type": "heading", "text": "Neighbours"}]
+    blocks.append({"type": "table", "columns": ["Protocol", "Address", "State"], "rows": peers[:200]} if peers else {"type": "text", "text": "No neighbour yet."})
+    if routes:
+        blocks += [{"type": "heading", "text": "Routes learned"}, {"type": "table", "columns": ["Network", "Protocol", "Through", "Card"], "rows": routes[:200]}]
+    call("PUT", "/v1/page", {"blocks": blocks})
+
+
+def main():
+    running = {}
+
+    def stop(*_):
+        # zebra last: it takes the learned routes out of the kernel as it ends.
+        for name in sorted(running, key=lambda n: ("zebra", "mgmtd").index(n) + 1 if n in ("zebra", "mgmtd") else 0):
+            running[name].terminate()
+            try:
+                running[name].wait(10)
+            except subprocess.TimeoutExpired:
+                running[name].kill()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, stop)
+    settings = call("GET", "/v1/settings")
+    try:
+        wanted = configs(settings)
+        problem = "" if wanted else "Turn on OSPF or BGP in the settings of this plugin."
+    except Bad as why:
+        wanted, problem = {}, "Setting {0} is not valid.".replace("{0}", str(why))
+        log(3, problem)
+    if problem:
+        while True:
+            call("PUT", "/v1/page", {"blocks": [{"type": "notice", "text": problem}]})
+            time.sleep(60)
+    os.makedirs(RUN, exist_ok=True)
+    shutil.chown(RUN, USER, USER)
+    # Since FRR 10 the others get what they know of the cards through mgmtd.
+    running["mgmtd"] = start("mgmtd", "")
+    time.sleep(1)
+    running["zebra"] = start("zebra", "")
+    time.sleep(1)
+    for name, config in wanted.items():
+        running[name] = start(name, config)
+    time.sleep(2)
+    while all(p.poll() is None for p in running.values()):
+        try:
+            page(running)
+        except (OSError, subprocess.SubprocessError) as why:
+            log(4, f"cannot read the state: {why}")
+        time.sleep(5)
+    for name, p in running.items():
+        if p.poll() is not None:
+            log(3, f"{name} ended with {p.returncode}")
+    for p in running.values():
+        p.terminate()
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

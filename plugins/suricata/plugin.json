@@ -1,0 +1,108 @@
+{
+ "api": 1,
+ "id": "suricata",
+ "name": "Suricata",
+ "version": "1.0.0",
+ "min_core": "0.22.1",
+ "description": "Intrusion detection with Suricata and the free Emerging Threats rules: warns about connections that look like attacks or malware. It can also block the attacking address of the Internet, and cut a device of yours that shows signs of malware off the Internet for a while. Both are off until you turn them on. Needs 1 GB of free RAM or more.",
+ "author": "AiSense",
+ "menu": "services",
+ "icon": "alert",
+ "memory_mb": 1536,
+ "permissions": [
+  "capture",
+  "network",
+  "block"
+ ],
+ "packages": [
+  "suricata",
+  "suricata-update"
+ ],
+ "settings": [
+  {
+   "key": "cards",
+   "label": "Cards to watch",
+   "type": "cards"
+  },
+  {
+   "key": "block",
+   "label": "Block attacking addresses",
+   "type": "check"
+  },
+  {
+   "key": "level",
+   "label": "Block on alerts of level",
+   "type": "select",
+   "options": [
+    "high",
+    "high and medium"
+   ],
+   "default": "high"
+  },
+  {
+   "key": "high_minutes",
+   "label": "High alert: block for (minutes, 1 to 1440)",
+   "type": "text",
+   "default": "60"
+  },
+  {
+   "key": "medium_minutes",
+   "label": "Medium alert: block for (minutes, 1 to 1440)",
+   "type": "text",
+   "default": "15"
+  },
+  {
+   "key": "quarantine",
+   "label": "Cut off a device of yours that shows signs of malware",
+   "type": "check"
+  },
+  {
+   "key": "quarantine_minutes",
+   "label": "Cut off for (minutes, 1 to 60)",
+   "type": "text",
+   "default": "60"
+  }
+ ],
+ "translations": {
+  "vi": {
+   "Cards to watch": "Card mạng cần theo dõi",
+   "State": "Trạng thái",
+   "Running": "Đang chạy",
+   "Starting": "Đang khởi động",
+   "Stopped": "Đã dừng",
+   "Fetching the rules": "Đang tải bộ luật",
+   "Watching": "Đang theo dõi",
+   "Rules": "Số luật",
+   "Alerts, last 24 hours": "Cảnh báo trong 24 giờ",
+   "Alerts, newest first": "Cảnh báo, mới nhất trước",
+   "Time": "Thời gian",
+   "Alert": "Cảnh báo",
+   "From": "Từ",
+   "To": "Đến",
+   "Level": "Mức",
+   "high": "cao",
+   "medium": "vừa",
+   "low": "thấp",
+   "An alert is a reason to look, not proof: rules can be wrong.": "Cảnh báo là lý do để xem lại, chưa phải bằng chứng: luật có thể nhận nhầm.",
+   "Choose the cards to watch in the settings of this plugin.": "Hãy chọn card mạng cần theo dõi trong phần cài đặt của plugin.",
+   "The rules could not be fetched. It tries again in an hour; the log says why.": "Không tải được bộ luật. Một giờ sau sẽ thử lại; lý do ghi trong nhật ký.",
+   "Suricata does not start. Its messages are under Logs.": "Suricata không chạy được. Xem thông báo của nó trong Nhật ký.",
+   "Block on alerts of level": "Chặn khi cảnh báo ở mức",
+   "high and medium": "cao và vừa",
+   "Blocking": "Chặn",
+   "On": "Bật",
+   "Off": "Tắt",
+   "Blocked, last 24 hours": "Đã chặn trong 24 giờ",
+   "Only addresses of the Internet that send something here are blocked. Your own networks, WAN address, gateway and name servers never are.": "Chỉ chặn địa chỉ ngoài Internet gửi dữ liệu vào đây. Mạng nội bộ, IP WAN, gateway và DNS của bạn không bao giờ bị chặn.",
+   "Blocked addresses are listed under Firewall, Attack protection, where you can let them in again. Attack protection must be on.": "Địa chỉ bị chặn hiện ở Tường lửa, Chống tấn công, có thể mở lại ở đó. Phải bật Chống tấn công.",
+   "Intrusion detection with Suricata and the free Emerging Threats rules: warns about connections that look like attacks or malware. It can also block the attacking address of the Internet, and cut a device of yours that shows signs of malware off the Internet for a while. Both are off until you turn them on. Needs 1 GB of free RAM or more.": "Phát hiện xâm nhập bằng Suricata và bộ luật miễn phí Emerging Threats: cảnh báo các kết nối giống tấn công hoặc mã độc. Có thể chặn địa chỉ bên ngoài đang tấn công, và tạm cắt Internet của máy nội bộ có dấu hiệu nhiễm mã độc. Cả hai mặc định tắt, bạn bật thì mới làm. Cần trống từ 1 GB RAM.",
+   "Cut off a device of yours that shows signs of malware": "Cách ly máy nội bộ có dấu hiệu nhiễm mã độc",
+   "Cut off, last 24 hours": "Đã cách ly trong 24 giờ",
+   "A device that is cut off loses the Internet for a while and keeps the local network. Let it out earlier under Firewall, Attack protection.": "Máy bị cách ly tạm mất Internet, vẫn dùng được mạng nội bộ. Muốn mở sớm thì vào Tường lửa, Chống tấn công.",
+   "Block attacking addresses": "Chặn địa chỉ tấn công",
+   "High alert: block for (minutes, 1 to 1440)": "Cảnh báo mức cao: chặn trong (phút, 1 đến 1440)",
+   "Medium alert: block for (minutes, 1 to 1440)": "Cảnh báo mức vừa: chặn trong (phút, 1 đến 1440)",
+   "Cut off for (minutes, 1 to 60)": "Thời gian cách ly (phút, 1 đến 60)"
+  }
+ }
+}

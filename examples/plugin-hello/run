@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Sample plugin. Uses only the Python standard library that comes with Ubuntu.
+
+Text is written in English; translations are in plugin.json."""
+import collections, http.client, json, os, socket, sys, time
+
+
+class Conn(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(20)
+        self.sock.connect(os.environ["AISENSE_SOCKET"])
+
+
+def api(method, path, body=None):
+    c = Conn("aisense")
+    c.request(method, path, None if body is None else json.dumps(body))
+    r = c.getresponse()
+    v = json.loads(r.read())
+    c.close()
+    if r.status != 200:
+        raise RuntimeError(v["error"])
+    return v
+
+
+def step(settings, proposed):
+    logs = api("GET", "/v1/logs?minutes=60&action=block&limit=2000")
+    top = collections.Counter(e["src"] for e in logs["entries"]).most_common(10)
+    up = [i for i in api("GET", "/v1/status")["interfaces"] if i["up"]]
+    api("PUT", "/v1/page", {"blocks": [
+        {"type": "text", "text": "The sources the firewall blocked most in the last hour."},
+        {"type": "stats", "items": [{"label": "Blocked packets", "value": str(logs["total"])},
+                                    {"label": "Sources in the table", "value": str(len(top))},
+                                    {"label": "Cards with a link", "value": str(len(up))}]},
+        {"type": "table", "columns": ["Source", "Times blocked"], "rows": [[s, str(n)] for s, n in top]},
+    ]})
+    for src, n in top:
+        if settings["suggest"] == "true" and n > int(settings["threshold"]) and src not in proposed:
+            api("POST", "/v1/proposals", {"title": f"Block {src}", "explanation": f"{src} was blocked {n} times in one hour.",
+                "operations": [{"op": "add_rule", "position": "top", "rule": {
+                    "enabled": True, "interface": "wan", "action": "block", "proto": "any", "src": src, "src_port": "",
+                    "dst": "any", "dst_port": "", "log": False, "description": f"Sample plugin: block {src}"}}]})
+            proposed.add(src)
+
+
+def main():
+    settings, proposed = api("GET", "/v1/settings"), set()
+    print("started, settings:", settings, flush=True)
+    while True:
+        try:
+            step(settings, proposed)
+        except Exception as e:  # AiSense may be restarting
+            print("error:", e, file=sys.stderr, flush=True)
+        time.sleep(15)
+
+
+main()

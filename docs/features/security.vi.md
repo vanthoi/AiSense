@@ -2,7 +2,7 @@
 
 [Mọi tính năng](../FEATURES.vi.md) · [English](security.md)
 
-**Menu:** Hệ thống, SSH; Cài đặt chung; Chẩn đoán, Kiểm tra rule.
+**Menu:** Hệ thống, Cài đặt chung (tab SSH); Chẩn đoán, Kiểm tra rule.
 
 - Trang quản trị chạy HTTPS cổng 8443; quản trị từ WAN đóng, trừ khi bạn mở.
 - Máy chủ web chạy bằng người dùng không có quyền; phần đổi tường lửa chỉ nhận qua socket nội bộ và kiểm tra từng yêu cầu.

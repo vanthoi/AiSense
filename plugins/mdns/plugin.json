@@ -1,0 +1,24 @@
+{
+ "api": 1,
+ "id": "mdns",
+ "name": "mDNS reflector",
+ "version": "1.0.0",
+ "min_core": "0.22.0",
+ "description": "Lets phones and computers find printers, TVs and speakers that are on another network or VLAN, by repeating their mDNS (Bonjour) announcements between the cards you choose. Needs no extra package.",
+ "author": "AiSense",
+ "menu": "services",
+ "icon": "net",
+ "memory_mb": 64,
+ "permissions": ["capture"],
+ "settings": [{"key": "cards", "label": "Cards to repeat between", "type": "cards"}],
+ "translations": {"vi": {
+  "mDNS reflector": "mDNS reflector",
+  "Lets phones and computers find printers, TVs and speakers that are on another network or VLAN, by repeating their mDNS (Bonjour) announcements between the cards you choose. Needs no extra package.": "Giúp điện thoại, máy tính tìm thấy máy in, TV, loa nằm ở mạng hay VLAN khác, bằng cách phát lại thông báo mDNS (Bonjour) giữa các card bạn chọn. Không cần cài thêm gói.",
+  "Cards to repeat between": "Card cần chuyển tiếp qua lại",
+  "State": "Trạng thái", "Running": "Đang chạy", "Stopped": "Đã dừng", "Cards": "Card",
+  "Queries repeated": "Câu hỏi đã chuyển", "Answers repeated": "Trả lời đã chuyển",
+  "Devices heard": "Máy đã nghe thấy", "Device": "Máy", "Card": "Card", "Last heard": "Lần cuối",
+  "Choose at least two cards in the settings of this plugin.": "Hãy chọn ít nhất hai card trong cài đặt của plugin.",
+  "Finding a device is not reaching it: the firewall rules of each network still decide who may connect.": "Tìm thấy chưa phải là kết nối được: rule tường lửa của từng mạng vẫn quyết định ai được nối tới."
+ }}
+}

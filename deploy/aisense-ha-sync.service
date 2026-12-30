@@ -1,0 +1,16 @@
+# conntrackd with the settings AiSense writes; started by AiSense when high availability is on.
+[Unit]
+Description=AiSense connection sync (high availability)
+After=aisense.service
+ConditionPathExists=/etc/aisense/ha/conntrackd.conf
+
+[Service]
+ExecStart=/usr/sbin/conntrackd -C /etc/aisense/ha/conntrackd.conf
+# A machine that has just started knows none of the open connections: it asks
+# the other one for all of them, so that they go on when it takes over.
+ExecStartPost=-/bin/sh -c 'sleep 1; exec /usr/sbin/conntrackd -C /etc/aisense/ha/conntrackd.conf -n'
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

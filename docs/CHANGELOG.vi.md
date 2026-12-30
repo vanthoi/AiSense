@@ -2,6 +2,52 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
+## 0.22.4 (30/12/2026)
+
+**Bảo mật**
+- Từ chối chứng chỉ, khóa OpenVPN có chứa thẻ đóng; một bản sao lưu hay tệp nhập giả mạo có thể chèn thêm cài đặt chạy bằng quyền root.
+
+**Thêm**
+- Trang Rules và NAT hiện những gì AiSense tự mở, chặn và chuyển hướng (chỉ xem): không còn cửa nào mở mà bạn không thấy.
+- Đăng nhập SSH và lệnh chạy quyền root được ghi thêm vào tệp riêng, ép xuống đĩa ngay.
+- Thiết bị không báo tên khi xin địa chỉ (nhiều TV) được hỏi tên trong mạng nội bộ và hiện theo tên đó.
+- Bản sao lưu gồm cả tên và loại thiết bị, lệnh chặn và cài đặt Web và ứng dụng (không gồm số liệu đã đếm).
+- Web và ứng dụng không đếm các máy chủ DNS.
+- Máy dùng DNS riêng vẫn nhận ra được, nhờ tên trang nói ra khi mở kết nối HTTPS (không giải mã gì).
+- Chặn có thời hạn (mặc định 1 giờ), hết giờ tự mở.
+- Chuông (và email hoặc Telegram) cảnh báo khi một máy gửi đi nhiều bất thường hoặc nối tới rất nhiều địa chỉ không có tên.
+- Máy chỉ nối thẳng tới địa chỉ IP thì danh sách hiện các địa chỉ đó.
+- Web và ứng dụng gộp thêm tên miền của các hãng, ví dụ cdn-apple.com vào Apple.
+- Nhận thiết bị theo cả hãng sản xuất (bảng có sẵn trong Ubuntu), nên đồ Tuya không còn hiện là wlan0.
+- Đặt được tên (máy của ai) cho thiết bị ngay từ sơ đồ hoặc danh sách.
+- Sơ đồ và danh sách thiết bị có biểu tượng loại máy (máy tính, điện thoại, TV, thiết bị thông minh), sửa lại được.
+- Web và ứng dụng có giờ đầu, lần cuối, biểu đồ theo giờ trong ngày, và chặn được một trang hay ứng dụng cho một máy theo giờ.
+- Web và ứng dụng cho xem, với từng trang của một máy, tên miền và địa chỉ IP đã nối tới.
+- Web và ứng dụng xếp thương hiệu có logo lên trước.
+- Trang Web và ứng dụng hiện logo của các thương hiệu quen thuộc.
+- Sơ đồ và bảng thiết bị xếp máy dùng nhiều nhất lên trên.
+- Tab mới Trạng thái, Giám sát, Web và ứng dụng: mỗi thiết bị dùng web, ứng dụng nào, tốn bao nhiêu dung lượng và thời gian. Mặc định tắt; chỉ lưu tổng theo ngày, trong số ngày bạn chọn.
+- Giám sát có tab Thiết bị: sơ đồ chuyển động cho thấy máy nào đang dùng mạng, bảng thiết bị với tốc độ và tổng hôm nay, và 31 ngày qua của từng máy.
+- Trước câu hỏi đầu tiên, mỗi người dùng được xem trợ lý AI gửi gì, làm được gì và bấm đồng ý; xem lại được ở trang trợ lý. Không còn gửi địa chỉ có chứa token.
+- Trang Giám sát cho biết ổ đĩa đang chứa gì, từng phần, và xóa được gói cập nhật đã tải.
+- Trang SSH liệt kê mọi khóa có sẵn trong các tài khoản Ubuntu. Bạn chấp nhận từng khóa bằng tay; từ đó chỉ khóa trong danh sách AiSense được nhận, khóa bị thêm lén sẽ hiện là bị từ chối.
+- Cảnh báo (chuông, Tổng quan, thông báo) khi có khóa SSH không do AiSense quản lý; mỗi khóa xóa được khỏi Ubuntu ngay trên trang SSH.
+
+**Thay đổi**
+- Kiểm tra SSH còn trả lời nay 10 phút một lần thay vì nửa phút một lần: mỗi lần kiểm tra đều bị ghi xuống đĩa.
+- SSH nay là một tab trong Cài đặt chung, không còn là mục riêng ở menu.
+- Nhật ký DNS và DHCP nằm trong RAM, ghi xuống đĩa mỗi giờ và khi tắt máy: ổ SSD bị ghi ít đi nhiều.
+- Sơ đồ thiết bị: dây chạy từ 1 Kbit/s trở lên (trước: 8 Kbit/s).
+- Web và ứng dụng: danh sách của từng thiết bị rõ hơn (tên miền và IP chỉ xem trong Chi tiết); tiêu đề tab trình duyệt ghi đủ trang đang mở.
+- Sơ đồ: quả địa cầu xanh xoay và tường lửa có ngọn lửa cháy luôn ở giữa màn hình; viền tường nhấp nháy đỏ khi chuông đang báo.
+
+**Sửa**
+- Chạm vào một phút trên biểu đồ tấn công sẽ thấy địa chỉ nào bị cấm trong phút đó, vì sao, và loại gói bị chặn.
+- "Xóa mọi log" và xóa gói đã tải nói rõ mất gì trước khi làm.
+- Cập nhật Ubuntu từ trang web xong không còn để lại các gói đã tải trên ổ đĩa.
+- "Xóa mọi log" xóa cả các tệp log trong /var/log, tệp crash và log riêng của AiSense, không chỉ journal và log tường lửa.
+- Tắt SSH xong, trang SSH không còn ẩn mất ô bật lại.
+
 ## 0.22.3 (29/12/2026)
 
 **Thêm**
@@ -40,7 +86,6 @@
 - Dải DHCP đổi theo địa chỉ mới của LAN, và trang báo địa chỉ cần mở để giữ thay đổi.
 - Trước khi đổi địa chỉ, AiSense từ chối dải mạng cổng khác đang dùng và địa chỉ thiết bị khác đang giữ.
 - Nguồn của luật vẫn là "mạng của cổng này" khi chọn cổng khác.
-- Trang Giới thiệu có link cộng đồng Reddit.
 - Gán vai trò cho cổng đang chứa VLAN không còn đổi tên cổng (việc đó làm WAN rớt).
 
 **Thay đổi**

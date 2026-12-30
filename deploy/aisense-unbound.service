@@ -1,0 +1,15 @@
+[Unit]
+Description=AiSense DNS resolver (unbound)
+After=aisense.service network.target
+Before=nss-lookup.target
+Conflicts=unbound.service
+ConditionPathExists=/etc/aisense/unbound.conf
+
+[Service]
+Type=notify
+# unbound may only read its own folder, so the file is copied there.
+ExecStartPre=/usr/bin/install -m 644 /etc/aisense/unbound.conf /etc/unbound/aisense.conf
+ExecStartPre=-/usr/libexec/unbound-helper root_trust_anchor_update
+ExecStart=/usr/sbin/unbound -d -p -c /etc/unbound/aisense.conf
+Restart=on-failure
+RestartSec=2

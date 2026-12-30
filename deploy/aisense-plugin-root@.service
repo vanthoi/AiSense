@@ -1,0 +1,22 @@
+[Unit]
+Description=AiSense plugin %i (full rights)
+After=aisense.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=exec
+ExecStart=/var/lib/aisense-plugins/%i/run
+WorkingDirectory=/var/lib/aisense-plugins/%i
+Environment=AISENSE_SOCKET=/run/aisense-api/api.sock
+BindPaths=/run/aisense-plugins/%i:/run/aisense-api
+StateDirectory=aisense-plugin-%i
+Restart=on-failure
+RestartSec=10
+# The admin gave this plugin the whole machine. What is left only guards
+# against mistakes, not against a plugin that means harm.
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=256M
+MemorySwapMax=0
+TasksMax=256

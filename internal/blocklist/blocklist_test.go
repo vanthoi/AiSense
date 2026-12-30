@@ -1,0 +1,168 @@
+package blocklist
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"aisense/internal/config"
+)
+
+func TestParse(t *testing.T) {
+	in := []byte("; Spamhaus\n# x\n1.10.16.0/20 ; SBL1\n1.10.17.1\n9.9.9.9 comment\n192.168.1.0/24\n10.1.1.1\n0.0.0.0/0\n8.0.0.0/7\n224.0.0.0/3\n2001:678:254::/48\n::/0\nfd00::1\nfe80::1\n\n")
+	for kind, want := range map[string]string{"ip4": "[1.10.16.0/20 9.9.9.9]", "ip6": "[2001:678:254::/48]"} {
+		if p, err := Parse(in, kind); err != nil || fmt.Sprint(p) != want {
+			t.Error(kind, p, err)
+		}
+	}
+	for _, bad := range []string{"", "# nothing\n", "192.168.0.1\n", "<html>\n<body>\nsorry\n</body>\n1.2.3.4\n", "1.2.3.4; flush ruleset }\n{\nx\n"} {
+		if p, err := Parse([]byte(bad), "ip4"); err == nil {
+			t.Errorf("%q accepted: %v", bad, p)
+		}
+	}
+}
+
+func TestParseNames(t *testing.T) {
+	in := []byte("! adblock\n[Adblock Plus 2.0]\n# hosts\n127.0.0.1 localhost\n0.0.0.0 Ads.Example.com # why\n0.0.0.0 a.net b.net\n||tracker.io^\n||deep.tracker.io^\n||path.com/x\n||opt.com^$third-party\n@@||good.ads.example.com^\ngood.ads.example.com\n*.wild.org\naddress=/dm.org/0.0.0.0\nplain.de.\n")
+	got, err := Parse(in, "dns")
+	if want := "[a.net ads.example.com b.net dm.org plain.de tracker.io wild.org]"; err != nil || fmt.Sprint(got) != want {
+		t.Error(got, err)
+	}
+	for _, bad := range []string{"", "<!DOCTYPE html>\n<html lang=en>\n<p>not found</p>\n", "1.2.3.4\n", "x.com/../etc\ny z\n"} {
+		if p, err := Parse([]byte(bad), "dns"); err == nil {
+			t.Errorf("%q accepted: %v", bad, p)
+		}
+	}
+}
+
+func TestUpdate(t *testing.T) {
+	s := New(t.TempDir())
+	l := config.BlockList{ID: "a", Name: "A", URL: "https://example.com/a", Kind: "ip4"}
+	body, fail, changes := "", error(nil), 0
+	s.Get = func(context.Context, string) ([]byte, error) { return []byte(body), fail }
+	s.Changed = func() { changes++ }
+	many := func(n int) string {
+		var b strings.Builder
+		for i := range n {
+			fmt.Fprintf(&b, "9.9.%d.%d\n", i/200, i%200+1)
+		}
+		return b.String()
+	}
+	ctx := context.Background()
+	body = many(100)
+	if err := s.Update(ctx, l, false); err != nil || changes != 1 || s.State(l).Count != 100 {
+		t.Fatal(err, changes, s.State(l))
+	}
+	if s.Update(ctx, l, false); changes != 1 {
+		t.Error("same list counted as a change")
+	}
+	for _, b := range []string{"<html>", "", many(10)} {
+		body = b
+		if err := s.Update(ctx, l, false); err == nil || s.State(l).Count != 100 || s.State(l).Error == "" {
+			t.Errorf("%q: %v %v", b, err, s.State(l))
+		}
+	}
+	fail = errors.New("no Internet")
+	if s.Update(ctx, l, true) == nil || s.State(l).Count != 100 {
+		t.Error("failed download lost the copy")
+	}
+	// A new start reads the copy.
+	again := New(s.Dir)
+	if n := len(again.Entries(l)); n != 100 {
+		t.Error("copy not read", n)
+	}
+	if again.Due(l, time.Hour, time.Now()) || !again.Due(l, time.Hour, time.Now().Add(time.Hour)) {
+		t.Error("wrong time for the next download")
+	}
+	fail, body = nil, many(10)
+	if err := s.Update(ctx, l, true); err != nil || s.State(l).Count != 10 {
+		t.Error("by hand a smaller list is accepted", err)
+	}
+	l.URL += "2"
+	if len(s.Entries(l)) != 0 {
+		t.Error("copy of another address used")
+	}
+}
+
+// Lists that are due together, or nearly, make one change: each one may start
+// the DNS server again.
+func TestRoundTellsOnce(t *testing.T) {
+	s := New(t.TempDir())
+	n, changes, got := 1, 0, []string(nil)
+	s.Get = func(_ context.Context, url string) ([]byte, error) {
+		got = append(got, url[len(url)-1:])
+		return fmt.Appendf(nil, "9.9.9.%d\n", n), nil
+	}
+	s.Changed = func() { changes++ }
+	b := config.Blocklists{Enabled: true}
+	for _, id := range []string{"a", "b", "c"} {
+		b.Lists = append(b.Lists, config.BlockList{ID: id, Name: id, URL: "https://example.com/" + id, Kind: "ip4"})
+	}
+	ctx := context.Background()
+	s.round(ctx, b, time.Now())
+	if changes != 1 || len(got) != 3 {
+		t.Fatal("first download:", changes, got)
+	}
+	now := time.Now()
+	s.lists["a"].Updated = now.Add(-b.Every())
+	s.lists["b"].Updated = now.Add(-b.Every() + 5*time.Second) // due at the next tick
+	n, got = 2, nil
+	s.round(ctx, b, now)
+	if changes != 2 || strings.Join(got, "") != "ab" {
+		t.Error("lists due nearly together:", changes, got)
+	}
+	got = nil
+	if s.round(ctx, b, now); changes != 2 || got != nil {
+		t.Error("nothing was due:", changes, got)
+	}
+}
+
+func TestNames(t *testing.T) {
+	s := New(t.TempDir())
+	s.Get = func(context.Context, string) ([]byte, error) {
+		return []byte("ads.com\ntracker.io\nlists.example.org\nexample.org\n"), nil
+	}
+	c := &config.Config{Blocklists: config.Blocklists{Enabled: true,
+		Lists: []config.BlockList{{ID: "a", Kind: "dns", URL: "https://lists.example.org/x"}},
+		Allow: []config.Entry{{Value: "good.ads.com"}, {Value: "tracker.io"}, {Value: "9.9.9.9"}},
+		Deny:  []config.Entry{{Value: "bad.net"}, {Value: "1.2.3.4"}}}}
+	s.Update(context.Background(), c.Blocklists.Lists[0], false)
+	n := s.Names(c)
+	want := "# Generated by AiSense. Do not edit.\nserver=/ads.com/\nserver=/bad.net/\nserver=/example.org/\nserver=/good.ads.com/#\nserver=/lists.example.org/#\nserver=/use-application-dns.net/\n"
+	if got := n.Servers(""); got != want {
+		t.Error(got)
+	}
+	for name, id := range map[string]string{"x.ads.com": "a", "bad.net": "deny", "good.ads.com": "", "tracker.io": "", "fine.org": "", "lists.example.org": ""} {
+		if n.List(name) != id {
+			t.Error(name, n.List(name))
+		}
+	}
+	s.Use(n)
+	now := time.Now()
+	for _, l := range []string{"7 192.168.1.5/5353 config x.ads.com is NXDOMAIN", "8 192.168.1.5/5353 config x.ads.com is NXDOMAIN",
+		"9 fd00::5/41 config bad.net is NXDOMAIN", "9 192.168.1.5/1 reply nothing.example is NXDOMAIN", "9 192.168.1.5/1 config fine.org is NXDOMAIN"} {
+		s.Note(l, now)
+	}
+	h := s.Hits(now.Add(-time.Minute))
+	if len(h) != 2 || h[0].Client != "192.168.1.5" || h[0].List != "a" || h[1].Client != "fd00::5" || h[1].List != "deny" {
+		t.Errorf("%+v", h)
+	}
+}
+
+func TestBlockPageNames(t *testing.T) {
+	n := &Names{blocked: map[string]string{"ads.example": "a"}, allowed: map[string]bool{"ok.ads.example": true}}
+	got := n.Servers("10.10.10.1")
+	for _, w := range []string{"address=/ads.example/10.10.10.1\n", "local=/ads.example/\n", "server=/ok.ads.example/#\n", "server=/use-application-dns.net/\n"} {
+		if !strings.Contains(got, w) {
+			t.Error("missing", w, got)
+		}
+	}
+	s := &Store{}
+	s.Note("x 7 192.168.1.5/5000 config ads.example is 10.10.10.1", time.Now())
+	if len(s.hits) > 1 {
+		t.Error(s.hits)
+	}
+}

@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Runs tailscaled and signs it in, and shows its state. What comes through the
+tunnel card is let in by AiSense's firewall as the settings say."""
+import fcntl, http.client, ipaddress, json, os, signal, socket, struct, subprocess, sys, time
+
+DATA = os.environ.get("STATE_DIRECTORY", "/var/lib/aisense-plugin-tailscale")
+SOCK = os.path.join(DATA, "tailscaled.sock")
+CLI = ["tailscale", "--socket=" + SOCK]
+
+
+class API(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(os.environ["AISENSE_SOCKET"])
+
+
+def call(method, path, body=None):
+    c = API("aisense")
+    c.request(method, path, json.dumps(body) if body else None)
+    r = c.getresponse()
+    out = json.loads(r.read())
+    if r.status != 200:
+        raise RuntimeError(out.get("error"))
+    return out
+
+
+def log(level, text):
+    print(f"<{level}>{text}", flush=True)
+
+
+def networks(chosen):
+    """The IPv4 networks of the chosen cards, all lan* cards when none are."""
+    have = sorted(os.listdir("/sys/class/net"))
+    names = [c for c in chosen.split(",") if c] or [c for c in have if c.startswith("lan")]
+    out = []
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        for name in names:
+            try:
+                req = struct.pack("256s", name.encode()[:15])
+                ip = socket.inet_ntoa(fcntl.ioctl(s, 0x8915, req)[20:24])
+                mask = socket.inet_ntoa(fcntl.ioctl(s, 0x891b, req)[20:24])
+            except OSError:
+                log(4, f"card {name} has no address to share")
+                continue
+            out.append(str(ipaddress.ip_network((ip, mask), strict=False)))
+    return out
+
+
+def wanted(settings):
+    routes = networks(settings.get("cards", "")) if settings.get("reach_lan") == "true" else []
+    return routes, settings.get("reach_internet") == "true"
+
+
+def sign_in(routes, exit_node):
+    # --reset: what is not named here goes back to Tailscale's own default. The
+    # firewall keeps its own name servers.
+    args = ["up", "--reset", "--accept-dns=false", "--advertise-routes=" + ",".join(routes),
+            "--advertise-exit-node=" + ("true" if exit_node else "false")]
+    return subprocess.Popen(CLI + args)
+
+
+def status():
+    r = subprocess.run(CLI + ["status", "--json"], capture_output=True, text=True, timeout=20)
+    return json.loads(r.stdout) if r.stdout.startswith("{") else {}
+
+
+def page(state, routes, st, exit_node):
+    me = st.get("Self") or {}
+    user = (st.get("User") or {}).get(str(me.get("UserID")), {}).get("LoginName", "-")
+    addresses = st.get("TailscaleIPs") or []
+    blocks = [{"type": "stats", "items": [{"label": "State", "value": state}, {"label": "Address", "value": addresses[0] if addresses else "-"},
+                                          {"label": "Account", "value": user}, {"label": "Shared networks", "value": ", ".join(routes) or "-"}]}]
+    url = st.get("AuthURL") or ""
+    if state == "Waiting for sign-in" and url.startswith("https://"):
+        blocks += [{"type": "text", "text": "Open the link, sign in, and this firewall joins your Tailscale network."},
+                   {"type": "link", "text": "Sign in to Tailscale", "url": url}]
+    if state == "Connected":
+        if routes or exit_node:
+            blocks.append({"type": "text", "text": "Approve the shared networks and the exit node in the Tailscale admin console, or nothing is reached through this firewall."})
+        if me.get("KeyExpiry"):
+            blocks.append({"type": "notice", "text": "Turn off key expiry for this machine in the admin console (Disable key expiry), or it must sign in again after some months and remote access stops."})
+        peers = sorted((st.get("Peer") or {}).values(), key=lambda p: p.get("HostName", ""))[:200]
+        blocks += [{"type": "link", "text": "Open the Tailscale admin console", "url": "https://login.tailscale.com/admin/machines"},
+                   {"type": "heading", "text": "Devices"},
+                   {"type": "table", "columns": ["Name", "Address", "Online"],
+                    "rows": [[p.get("HostName", "?"), (p.get("TailscaleIPs") or ["-"])[0], "Yes" if p.get("Online") else "No"] for p in peers]}]
+    call("PUT", "/v1/page", {"blocks": blocks})
+
+
+def main():
+    routes, exit_node = wanted(call("GET", "/v1/settings"))
+    daemon = subprocess.Popen(["tailscaled", "--statedir=" + DATA, "--socket=" + SOCK, "--tun=tailscale0", "--port=41641"])
+    up = None
+
+    def stop(*_):
+        daemon.terminate()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, stop)
+    while daemon.poll() is None:
+        try:
+            st = status()
+            backend = st.get("BackendState", "")
+            # Asked once, and again when the link that was given has run out.
+            if backend in ("NeedsLogin", "Stopped") and (up is None or up.poll() is not None):
+                up = sign_in(routes, exit_node)
+            elif backend == "Running" and up is None:
+                up = sign_in(routes, exit_node)  # settings may have changed
+            state = {"Running": "Connected", "NeedsLogin": "Waiting for sign-in", "NeedsMachineAuth": "Waiting for approval", "Stopped": "Stopped"}.get(backend, "Starting")
+            page(state, routes, st, exit_node)
+        except (OSError, ValueError, subprocess.SubprocessError) as why:
+            log(4, f"cannot read the state: {why}")
+        time.sleep(5)
+    log(3, f"tailscaled ended with {daemon.returncode}")
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

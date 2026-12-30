@@ -2,6 +2,52 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
+## 0.22.4 (30 December 2026)
+
+**Security**
+- A certificate or key of OpenVPN that closes its tag is refused; from a crafted backup or imported file it could have added settings that run as root.
+
+**Added**
+- Rules and NAT show what AiSense opens, closes and redirects by itself, read only: no door is open that you cannot see.
+- Sign-ins over SSH and commands run as root are also written to a file of their own, forced to disk at once.
+- Devices that send no name when they get an address (many TVs) are asked for it on the local network, and shown by it.
+- Backups take along device names and kinds, blocks and the settings of Sites and apps (not the counts).
+- Sites and apps leaves name servers out.
+- A device with private DNS is recognised too, from the site name its HTTPS connections say (nothing is decrypted).
+- A block is for a chosen time (1 hour unless said otherwise) and ends by itself.
+- The bell (and email or Telegram) warns when a device sends unusually much or talks to very many addresses without a name.
+- A device that talks to bare addresses shows them in the list.
+- Sites and apps gathers more of the brands' domains, cdn-apple.com among them.
+- Devices are told by their maker too (from the table Ubuntu carries), so Tuya and the like no longer show as wlan0.
+- A device can be given a name (whose it is) from the device map or list.
+- The device map and list show what each device is (computer, phone, TV, smart device); it can be corrected.
+- Sites and apps shows the first and last time and a chart by hour of the day, and can block a site or app for one device at chosen times.
+- Sites and apps shows, for each site of a device, the names and IP addresses it talked to.
+- Sites and apps lists the brands with a mark first.
+- Sites and apps shows well known brands by their marks.
+- The device map and table list the busiest devices first.
+- New tab Status, Monitoring, Sites and apps: how much data and time each device spends on which sites and apps. Off until you turn it on; only daily sums are kept, for the days you choose.
+- Monitoring has a Devices tab: a moving map of who is using the line now, the connected devices with their speed and today's total, and the past 31 days of each.
+- Before the first question each user reads what the AI assistant sends and can do, and agrees; it can be read again from the assistant page. Addresses that hold a token are no longer sent.
+- Monitoring shows what the disk holds, part by part, and can delete downloaded update packages.
+- The SSH page lists every key found in the accounts of Ubuntu. You accept them by hand, one at a time; from then on only keys in the AiSense list are accepted, and a key added behind its back is shown as refused.
+- A warning (bell, Overview, notifications) tells of SSH keys that AiSense does not manage, and each can be removed from Ubuntu on the SSH page.
+
+**Changed**
+- SSH is greeted once in ten minutes instead of every half minute to see that it answers: each greeting was written to disk.
+- SSH is now a tab of General settings instead of a menu item of its own.
+- The log of DNS and DHCP is kept in memory and saved to disk once an hour and at shutdown: much less writing to the SSD.
+- Device map: a line moves from 1 Kbit/s on (before: 8 Kbit/s).
+- Sites and apps: a clearer list for each device (names and addresses only under Details); the browser tab names the page in full.
+- Device map: a turning blue globe and a firewall with a live flame that stay in the middle of the screen; its wall blinks red while the bell rings.
+
+**Fixed**
+- Tapping a minute of the attack chart shows which addresses were blocked in it, why, and what kind of packets were stopped.
+- "Clear all logs" and deleting downloaded packages say what is lost before doing it.
+- Updating Ubuntu from the page no longer leaves the downloaded packages on the disk.
+- "Clear all logs" also empties the text logs in /var/log, crash reports and AiSense's own log files, not only the journal and the firewall log.
+- With SSH turned off the SSH page no longer hides the box that turns it on again.
+
 ## 0.22.3 (29 December 2026)
 
 **Added**
@@ -40,7 +86,6 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 - The DHCP range follows a LAN to its new address, and the page says where to open it to keep the change.
 - Before an address changes, AiSense refuses a network another interface uses and an address another device already has.
 - The source of a rule stays "this interface's network" when another interface is chosen.
-- Link to the Reddit community on the About page.
 - Giving a role to a port that carries a VLAN no longer renames the port, which took the WAN down.
 
 **Changed**
