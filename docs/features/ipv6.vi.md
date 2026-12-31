@@ -8,5 +8,5 @@
 - LAN: theo prefix của WAN, hoặc tĩnh.
 - Router Advertisement cho từng LAN: Router Only, Unmanaged, Stateless, Assisted, Managed.
 - DHCPv6 server bật riêng, và DHCPv6 relay.
-- Luật tường lửa cho IPv4, IPv6 hoặc cả hai. Chống tấn công và chặn theo danh sách gồm cả IPv6.
+- Quy tắc tường lửa cho IPv4, IPv6 hoặc cả hai. Chống tấn công và chặn theo danh sách gồm cả IPv6.
 - NAT66 khi nhà mạng không cấp prefix; chưa chạy trên PPPoE.

@@ -55,6 +55,10 @@ said() { grep -q "$1" "$R/var/lib/aisense/update-result.json"; }
 apply() { sh "$SCRIPT" apply "$W/pkg" --yes; }
 
 echo "-- updates"
+machine ""; mkdir -p "$R/var/lib/aisense/update"; cp -r "$W/pkg" "$R/var/lib/aisense/update/p"
+ok "a downloaded package goes after use"  sh -c "sh $SCRIPT apply $R/var/lib/aisense/update/p --yes && [ ! -e $R/var/lib/aisense/update ]"
+machine ""
+ok "one unpacked by hand stays"           sh -c "sh $SCRIPT apply $W/pkg --yes && [ -f $W/pkg/install.sh ]"
 links() { grep -c 'try-restart aisense-pppoe' "$W/calls" 2>/dev/null; }
 linked() { printf '#!/bin/sh\ncase "$1$2" in version) echo %s;; version--pppoe) echo pppoe:%s;; esac\n' "$2" "$3" >"$1"; chmod +x "$1"; }
 machine ""; linked "$R/usr/local/sbin/aisense" 1.0.0 aaa; linked "$W/pkg/aisense" 2.0.0 aaa

@@ -3,7 +3,9 @@
   --bg: light-dark(#f2f5f4, #0f1413);
   --panel: light-dark(#fff, #161d1c);
   --raise: light-dark(#f7f9f8, #1d2624);
-  --line: light-dark(#dde4e1, #27312f);
+  /* See-through: an edge or a line stays visible on any tint it crosses. */
+  --line: color-mix(in srgb, light-dark(#586762, #93a39f) 32%, transparent);
+  --edge: color-mix(in srgb, light-dark(#586762, #93a39f) 50%, transparent); /* of what can be pressed or typed in */
   --text: light-dark(#15201d, #e6edeb);
   --dim: light-dark(#586762, #93a39f);
   --accent: light-dark(#0b6b5d, #4fc3ae);
@@ -85,10 +87,10 @@ div.block > .size::after { content: ''; position: absolute; right: 4px; bottom: 
 div.block > .size:hover::after, .block > .size:focus-visible::after { border-color: var(--dim); }
 /* Sizes, and one line for each value, where there is room for blocks side by side. */
 @media (min-width: 901px) {
-  .b-traffic { grid-column: span 8; }
-  .b-status { grid-column: span 4; }
-  .b-system { grid-column: span 8; }
-  .b-meters { grid-column: span 8; } /* one row under the graph */
+  div.block.b-traffic { grid-column: span 8; }
+  div.block.b-status { grid-column: span 4; }
+  div.block.b-system { grid-column: span 8; }
+  div.block.b-meters { grid-column: span 8; } /* one row under the graph */
   div.block.sized { grid-column: span var(--span); }
   div.block.tall { height: var(--h); }
   div.block > :not(.grip, .size) { overflow: auto; }
@@ -124,7 +126,7 @@ div.block > .size:hover::after, .block > .size:focus-visible::after { border-col
 
 /* Controls */
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button { cursor: pointer; border: 1px solid var(--edge); background: var(--panel); border-radius: 8px; padding: 7px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 button:hover { border-color: var(--accent); }
 button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -132,12 +134,15 @@ button.primary:hover { filter: brightness(1.08); }
 button.danger { color: var(--block); }
 button.danger:hover { border-color: var(--block); }
 button.small { padding: 3px 10px; font-size: 13px; white-space: nowrap; }
+/* A name to press in a list: it must not sink into a striped row. */
+td button.small:not(.danger):not(.primary) { color: var(--accent); font-weight: 600; border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 13%, var(--panel)); }
+td button.small.danger { border-color: color-mix(in srgb, var(--block) 55%, transparent); }
 button.icon-only { padding: 5px; border-color: transparent; background: none; color: var(--dim); }
 button.icon-only:hover:not(:disabled), button.icon-only:focus-visible { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 button.icon-only.danger:hover:not(:disabled), button.icon-only.danger:focus-visible { background: var(--block-soft); color: var(--block); border-color: var(--block); }
 button.icon-only svg { width: 17px; height: 17px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input, select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+input, select, textarea { background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; width: 100%; }
 input:not([type=checkbox]):not([type=radio]), select { height: 39px; }
 .pick input { margin-top: 6px; }
 [hidden] { display: none !important; }
@@ -302,8 +307,16 @@ stop.down { stop-color: var(--down); } stop.up { stop-color: var(--up); } stop.o
   .cards, .cards tbody { display: block; }
   .cards tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .cards tbody tr:last-child { border-bottom: 0; padding-bottom: 0; }
-  .cards td { display: flex; gap: 14px; justify-content: space-between; align-items: baseline; border: 0; padding: 4px 0; text-align: right; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
-  .cards td::before { content: attr(data-label); color: var(--dim); text-align: left; flex: none; font-family: system-ui, sans-serif; }
+  /* Two columns that stay put: the headings down the left, the values beside
+     them, so that long and double values never run under a heading. */
+  .cards td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 2px 12px; align-items: baseline; justify-items: start; border: 0; padding: 5px 0; text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .cards td::before { content: attr(data-label); color: var(--dim); font-family: system-ui, sans-serif; }
+  /* A cell with no heading (buttons, a level) starts at the edge of the card. */
+  .cards td:not([data-label]) { display: block; }
+  /* The first says which entry this is: it stands alone at the head of the card. */
+  .cards td:first-child { display: block; font-weight: 600; font-size: 16px; padding-bottom: 8px; }
+  .cards td:first-child::before { display: none; }
+  .cards td:first-child .dim { font-weight: 400; font-size: 14px; }
   .cards td:empty { display: none; }
   .cards td.msg { display: block; text-align: left; }
   .cards td.msg::before { display: none; }
@@ -407,7 +420,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); tex
 dialog.one .form .check { min-height: 0; }
 .setting .control textarea, .setting .control .tools { flex-basis: 100%; }
 .setting .control textarea[spellcheck="false"] { font-size: 13px; }
-a.button { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; color: inherit; text-decoration: none; }
+a.button { display: inline-flex; align-items: center; border: 1px solid var(--edge); border-radius: 8px; padding: 8px 14px; color: inherit; text-decoration: none; }
 a.button:hover { border-color: var(--accent); }
 .help a, .checks a { color: var(--accent); text-underline-offset: 2px; }
 details.plugin > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; cursor: pointer; }
@@ -520,7 +533,7 @@ dialog details.fold > summary { cursor: pointer; font-weight: 600; margin: 4px 0
 @keyframes flow { from { stroke-dashoffset: 56; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .netmap .flow { animation: none; } }
 .site { margin: 10px 0; }
-.meter { height: 8px; border-radius: 4px; background: #2aa18b; margin-top: 4px; }
+.site .meter { height: 8px; border-radius: 4px; background: #2aa18b; margin-top: 4px; }
 select.fit { width: auto; }
 .netmap .device rect.hit { fill: transparent; stroke: none; }
 /* On a phone a device takes two lines: its name, and what it is doing now. */

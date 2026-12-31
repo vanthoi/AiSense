@@ -2065,8 +2065,10 @@ function gatewaysTab(only) {
     box.replaceChildren(table(heads, wans.map(w => {
       const s = v.wans.find(x => x.id === w.id), lines = s ? [s.v4, s.v6].filter((l, n) => !n || l.state !== 'none') : [], each = f => lines.map(l => h('div', {}, f(l)));
       const family = l => h('span', { class: 'dim' }, l === s.v4 ? 'IPv4: ' : 'IPv6: ');
+      // With both families every line says which one it is, not the address alone.
+      const tagged = f => each(l => [lines.length > 1 ? family(l) : null, f(l)]);
       return h('tr', {}, td([h('button', { type: 'button', class: 'link', onclick: () => go('iface:' + w.id) }, w.name), s?.active ? h('div', { class: 'dim' }, t('in use')) : null]), td(each(l => [family(l), l.gateway || '–']), 'mono'),
-        td(s ? each(l => [lineBadge(l), l.state === 'down' ? h('div', { class: 'dim' }, ts(l.why)) : null]) : h('span', { class: 'dim' }, t('Not in effect yet. Press Apply.'))), td(each(l => l.pinged && l.delay ? l.delay.toFixed(1) + ' ms' : '–')), td(each(l => l.pinged ? l.loss + '%' : '–')),
+        td(s ? tagged(l => [lineBadge(l), l.state === 'down' ? h('div', { class: 'dim' }, ts(l.why)) : null]) : h('span', { class: 'dim' }, t('Not in effect yet. Press Apply.'))), td(tagged(l => l.pinged && l.delay ? l.delay.toFixed(1) + ' ms' : '–')), td(tagged(l => l.pinged ? l.loss + '%' : '–')),
         td(w.health?.off ? t('Not monitored') : w.health?.monitor?.join(', ') || t('Automatic')), td(h('span', { class: 'row tools' }, tool('edit', t('Edit'), () => gatewayDialog(w)))));
     })));
     log.replaceChildren(...(v.events.length ? [h('section', { class: 'panel' }, h('h3', {}, t('Recent changes')), table([t('Time'), t('Name'), t('State')], v.events.slice(0, 15).map(e => h('tr', {}, td(when(e.time)), td(e.name), td(e.up ? badge('pass', t('Online')) : [badge('block', t('Offline')), h('div', { class: 'dim' }, ts(e.why))])))))] : []));

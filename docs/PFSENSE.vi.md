@@ -7,9 +7,9 @@
 | pfSense | Nhập được | Phần bỏ lại hoặc khác |
 |---|---|---|
 | Interface: IP tĩnh, DHCP, PPPoE, IPv6 | Có | Kiểu IPv6 mà AiSense không có |
-| VLAN, bridge, LAGG, GRE, GIF | Có | Rule trên từng cổng của bridge |
+| VLAN, bridge, LAGG, GRE, GIF | Có | Quy tắc trên từng cổng của bridge |
 | Alias | Một phần | Alias tự tải danh sách: dùng mục Chặn theo danh sách |
-| Rule, floating rule | Một phần (gồm giới hạn số kết nối và chọn gateway theo rule) | "Tất cả trừ", lọc theo cổng nguồn hoặc từng loại ICMP, floating rule không có "quick" |
+| Quy tắc, floating quy tắc | Một phần (gồm giới hạn số kết nối và chọn gateway theo quy tắc) | "Tất cả trừ", lọc theo cổng nguồn hoặc từng loại ICMP, floating quy tắc không có "quick" |
 | Lịch | Một phần | Lịch theo ngày tháng, hoặc mỗi ngày một giờ khác nhau |
 | Port forward | Một phần | "Không chuyển tiếp", cổng nguồn, vài kiểu dải cổng. Mục đáng ngờ được nhập ở trạng thái tắt |
 | Outbound NAT, NAT 1:1 | Một phần | NAT 1:1 chỉ cho một đích |

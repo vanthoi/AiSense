@@ -59,7 +59,7 @@
    "Choose the cards to watch in the settings of this plugin.": "Hãy chọn card mạng cần theo dõi trong phần cài đặt của plugin.",
    "The browser warns about the certificate, which this machine made for itself.": "Trình duyệt sẽ cảnh báo chứng chỉ vì máy này tự tạo ra nó.",
    "ntopng does not start. Its messages are under Logs.": "ntopng không chạy được. Xem thông báo của nó trong Nhật ký.",
-   "If the page does not open, allow TCP port 3001 to this firewall in the rules of the card you come from.": "Nếu trang không mở, hãy thêm rule cho phép TCP cổng 3001 đến chính tường lửa này ở card bạn đang truy cập từ đó."
+   "If the page does not open, allow TCP port 3001 to this firewall in the rules of the card you come from.": "Nếu trang không mở, hãy thêm quy tắc cho phép TCP cổng 3001 đến chính tường lửa này ở card bạn đang truy cập từ đó."
   }
  }
 }

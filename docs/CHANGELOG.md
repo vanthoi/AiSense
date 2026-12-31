@@ -11,6 +11,9 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 **Fixed**
 - The HaGeZi block lists (Pro, Threat Intelligence) could not be downloaded since GitHub suspended the author's account. They now come from the author's GitLab mirror; addresses already saved are moved by themselves.
 - An update of AiSense no longer restarts PPPoE (the line drops for a moment) when the PPPoE code is unchanged. The first update to this version still restarts it once.
+- After an update from the web page the downloaded package is deleted (about 50 MB of disk).
+- On a phone, tables are cards with two aligned columns; the Gateways page says which line is IPv4 and which IPv6.
+- The overview on a wide screen is in columns again; the CPU, memory and disk bars no longer look full.
 
 ## 0.22.5 (31 December 2026)
 

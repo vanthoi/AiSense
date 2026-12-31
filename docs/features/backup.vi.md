@@ -9,4 +9,4 @@
 - **Sao lưu tự động** phần cấu hình lõi (không gồm plugin) khi có thay đổi. File cấu hình hỏng do mất điện được khôi phục lúc khởi động.
 - **Bản sao nơi khác:** sau mỗi thay đổi hoặc mỗi ngày, tới SFTP hoặc WebDAV (NAS, Nextcloud), thư mục chia sẻ Windows, FTP/FTPS, Google Drive, OneDrive, Dropbox, S3 (qua `rclone`) hoặc email.
 - **Nhập từ pfSense:** [nhập được gì](../PFSENSE.vi.md).
-- **Đặt lại luật và dịch vụ** như mới cài; giữ card, người dùng, SSH và VPN.
+- **Đặt lại quy tắc và dịch vụ** như mới cài; giữ card, người dùng, SSH và VPN.

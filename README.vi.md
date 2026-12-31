@@ -14,7 +14,7 @@ Modem nhà mạng được làm ra để đưa Internet vào nhà: thường ít
 
 ## Có gì
 
-- **Tường lửa:** rule, NAT, alias, lịch, chặn quảng cáo và trang độc hại, chống tấn công, giới hạn băng thông
+- **Tường lửa:** quy tắc, NAT, alias, lịch, chặn quảng cáo và trang độc hại, chống tấn công, giới hạn băng thông
 - **Mạng:** nhiều WAN, PPPoE, VLAN, IPv6, Wi-Fi, DHCP, DNS
 - **VPN:** WireGuard, OpenVPN, IPsec
 - **Giám sát:** sơ đồ thiết bị, mỗi máy dùng web và ứng dụng nào (mặc định tắt), chặn theo giờ, cảnh báo máy bất thường
@@ -23,7 +23,7 @@ Modem nhà mạng được làm ra để đưa Internet vào nhà: thường ít
 
 Đầy đủ: [danh sách tính năng](docs/FEATURES.vi.md).
 
-Bạn chỉ nói muốn gì; luật, NAT và phần đi kèm do chương trình tự sinh theo quy tắc cố định (không phải AI), và hiện đủ để bạn kiểm tra: [AiSense làm sẵn phần khó](docs/features/automatic.vi.md).
+Bạn chỉ nói muốn gì; quy tắc, NAT và phần đi kèm do chương trình tự sinh theo quy tắc cố định (không phải AI), và hiện đủ để bạn kiểm tra: [AiSense làm sẵn phần khó](docs/features/automatic.vi.md).
 
 ## Cài đặt
 

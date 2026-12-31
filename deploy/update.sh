@@ -181,6 +181,9 @@ apply() {
     say "step 4: trying $new for at least $STEADY seconds"
     if check "$new"; then
         rm -f "$KEEP/pending"
+        # What was downloaded for this update has done its work; a package
+        # unpacked by hand elsewhere is left alone.
+        case $dir in "$STATE/update"/*) rm -rf "$STATE/update" ;; esac
         result true "$old" "$new" ""
         say "$new works"
         return 0

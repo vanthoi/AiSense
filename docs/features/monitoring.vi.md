@@ -20,9 +20,9 @@
 
 ## Chẩn đoán
 - Ping, traceroute, tra DNS, thử cổng.
-- ARP/NDP, bảng route, kết nối, socket, tiến trình, rule đang chạy.
+- ARP/NDP, bảng route, kết nối, socket, tiến trình, quy tắc đang chạy.
 - Bắt gói tin (pcap), sức khỏe ổ đĩa (S.M.A.R.T.), khởi động lại và tắt máy.
-- Kiểm tra rule: xem [bảo mật](security.vi.md).
+- Kiểm tra quy tắc: xem [bảo mật](security.vi.md).
 - **Báo lỗi:** chọn phần bị lỗi; AiSense gom nhật ký thành một file, che IP công cộng, địa chỉ MAC, email, tên đăng nhập, để đính kèm vào issue trên GitHub.
 
 ## Thông báo

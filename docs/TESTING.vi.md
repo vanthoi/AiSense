@@ -8,7 +8,7 @@ Trang này ghi lại đã thử gì, thử ra sao, bài nào đạt và phần n
 
 | Mức | Làm gì | Cách chạy |
 |---|---|---|
-| Unit test | Cấu hình, sinh rule, giao thức, API web, kiểm soát truy cập (khoảng 210 hàm thử; vài bài cần máy chủ RADIUS hoặc LDAP thật) | `make test` |
+| Unit test | Cấu hình, sinh quy tắc, giao thức, API web, kiểm soát truy cập (khoảng 210 hàm thử; vài bài cần máy chủ RADIUS hoặc LDAP thật) | `make test` |
 | Thử mạng | Gói tin thật đi qua nftables, dnsmasq, WireGuard, OpenVPN, strongSwan thật trong network namespace tạm, không cần root | `make e2e` |
 | Thử trang web | Trình duyệt không màn hình thao tác các trang, cỡ máy tính và cỡ điện thoại | kịch bản chạy trên máy phát triển, chưa công khai |
 | Máy ảo | Ubuntu 26.04 trên VMware, gồm cả cặp hai tường lửa | bằng tay và bằng kịch bản |
@@ -59,9 +59,9 @@ Môi trường: Ubuntu 26.04.1 LTS, kernel 7.0, hai máy ảo VMware, mỗi máy
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Mặc định chỉ nhận quản trị từ bên trong; WAN không mở gì | Đạt (rule và quét cổng) |
-| Lúc khởi động không nạp được rule đã lưu | Theo thiết kế: chặn hết, chỉ còn quản trị từ bên trong (unit test) |
-| Đổi rule không bao giờ hở: bảng mới thay bảng cũ trong một bước | Theo thiết kế |
+| Mặc định chỉ nhận quản trị từ bên trong; WAN không mở gì | Đạt (quy tắc và quét cổng) |
+| Lúc khởi động không nạp được quy tắc đã lưu | Theo thiết kế: chặn hết, chỉ còn quản trị từ bên trong (unit test) |
+| Đổi quy tắc không bao giờ hở: bảng mới thay bảng cũ trong một bước | Theo thiết kế |
 | Trang web khác không gửi lệnh đổi cấu hình được; cookie phiên có HttpOnly, Secure, SameSite=Strict | Đạt |
 | Nhập sai mật khẩu nhiều lần thì địa chỉ bị chặn (web và SSH) | Đạt |
 | Nhét chuỗi cố thoát khỏi dòng hoặc dấu nháy vào 298 ô chữ trong cấu hình: không chuỗi nào lọt vào tệp sinh ra theo cách đó | Đạt (bài thử tự động) |

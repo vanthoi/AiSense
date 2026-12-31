@@ -4,7 +4,7 @@
 
 **Menu:** Hệ thống, Plugins.
 
-Giống Packages của pfSense: chọn trong [danh sách](https://github.com/vanthoi/AiSense-Plugins) rồi cài, hoặc đưa địa chỉ hay file của riêng bạn. Trước khi cài bạn thấy plugin cần gì và được làm gì. Plugin chạy cách ly, không tự đổi luật được, chỉ đề xuất.
+Giống Packages của pfSense: chọn trong [danh sách](https://github.com/vanthoi/AiSense-Plugins) rồi cài, hoặc đưa địa chỉ hay file của riêng bạn. Trước khi cài bạn thấy plugin cần gì và được làm gì. Plugin chạy cách ly, không tự đổi quy tắc được, chỉ đề xuất.
 
 | Plugin | Chức năng |
 |---|---|

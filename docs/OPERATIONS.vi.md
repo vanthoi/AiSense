@@ -64,7 +64,7 @@ Trước câu hỏi đầu tiên, mỗi người dùng được xem những đi�
 Mặc định là tiếng Anh. Đổi trên trang web ở ô chọn ngôn ngữ (mỗi trình duyệt tự nhớ). Dòng lệnh: `./install.sh --lang vi`, hoặc đặt biến ngay sau `sudo`: `sudo AISENSE_LANG=vi aisense nics`. Nhật ký trong máy luôn ghi tiếng Anh, trang web dịch khi hiển thị.
 
 ## Gỡ AiSense
-Có hai cách gỡ. Cả hai đều xóa chương trình, dịch vụ và luật tường lửa; khác nhau ở chỗ **cài đặt của bạn còn hay mất**.
+Có hai cách gỡ. Cả hai đều xóa chương trình, dịch vụ và quy tắc tường lửa; khác nhau ở chỗ **cài đặt của bạn còn hay mất**.
 |Bạn muốn|Dùng cách|
 |---|---|
 |Bỏ hẳn AiSense, trả máy lại cho Ubuntu, không để lại mật khẩu hay cấu hình|Gỡ sạch (`--purge`)|
@@ -125,7 +125,7 @@ sudo ./uninstall.sh --keep
 Những thứ được giữ:
 |Nơi|Gồm|
 |---|---|
-|`/etc/aisense`|Cấu hình (card, VLAN, luật, NAT, VPN, dịch vụ), tài khoản và mật khẩu, khóa mã hóa, chứng chỉ trang web|
+|`/etc/aisense`|Cấu hình (card, VLAN, quy tắc, NAT, VPN, dịch vụ), tài khoản và mật khẩu, khóa mã hóa, chứng chỉ trang web|
 |`/var/lib/aisense`|Lịch sử cấu hình, nhật ký của AiSense, số liệu đã thu|
 |`/var/lib/aisense-plugins` và các thư mục `/var/lib/aisense-*`|Plugin đã cài và dữ liệu của chúng|
 > Các thư mục này chứa mật khẩu và khóa. Máy định đem cho người khác thì gỡ sạch.
@@ -139,13 +139,13 @@ sudo ./install.sh --lang vi
 ```
 2. Trình cài hỏi **có dùng lại cài đặt cũ không**. Trả lời `y` (hoặc Enter) để dùng lại. Trả lời `n` thì bộ cũ được cất sang `/etc/aisense.old-<ngày>` và cài như máy mới.
 3. `sudo reboot`, rồi đăng nhập bằng địa chỉ và mật khẩu cũ.
-- Đủ các card mạng như trước thì giữ nguyên mọi thứ: card, VLAN, bridge, luật, dịch vụ, plugin, không hỏi gán card (từ bản 0.22.5).
-- Thiếu hoặc đã thay card: trình cài hỏi gán lại card. Luật, alias, DHCP và mật khẩu được giữ, nhưng **VLAN và bridge bị bỏ**, phải tạo lại; nếu còn luật trỏ tới interface đã mất thì trình cài báo lỗi và dừng. Khi đó trả lời `n` ở bước 2 (hoặc chạy lại và cài mới), rồi khôi phục từ file sao lưu.
+- Đủ các card mạng như trước thì giữ nguyên mọi thứ: card, VLAN, bridge, quy tắc, dịch vụ, plugin, không hỏi gán card (từ bản 0.22.5).
+- Thiếu hoặc đã thay card: trình cài hỏi gán lại card. Quy tắc, alias, DHCP và mật khẩu được giữ, nhưng **VLAN và bridge bị bỏ**, phải tạo lại; nếu còn quy tắc trỏ tới interface đã mất thì trình cài báo lỗi và dừng. Khi đó trả lời `n` ở bước 2 (hoặc chạy lại và cài mới), rồi khôi phục từ file sao lưu.
 
 ### Gỡ xong còn gì, mất gì
 |Phần|Sau khi gỡ (cả hai cách)|
 |---|---|
-|Dịch vụ, luật nftables, tài khoản hệ thống của AiSense|Gỡ hết|
+|Dịch vụ, quy tắc nftables, tài khoản hệ thống của AiSense|Gỡ hết|
 |Mạng|Trở về cấu hình netplan trước khi cài. Địa chỉ IP của máy có thể khác, LAN không còn được cấp DHCP và không còn ra Internet qua máy này|
 |SSH|Trở về như Ubuntu trước đó. Khóa đã chấp nhận trong AiSense được ghi lại vào `~/.ssh/authorized_keys`; tệp cũ giữ bên cạnh, đuôi `.before-uninstall` (từ bản 0.22.5)|
 |Gói Ubuntu đã cài thêm (dnsmasq, Suricata…)|Vẫn còn trên máy (dnsmasq, Suricata đã tắt)|

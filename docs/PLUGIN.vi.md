@@ -69,7 +69,7 @@ HTTP và JSON qua Unix socket ở biến môi trường `AISENSE_SOCKET`. Mở k
 | `GET /v1/settings` | không cần | Giá trị cài đặt, đều là chuỗi. Plugin được khởi động lại khi người dùng đổi |
 | `PUT /v1/page` | không cần | Thay nội dung trang của plugin |
 | `GET /v1/status` | `status` | CPU, RAM, card mạng, địa chỉ |
-| `GET /v1/config` | `config` | Interface, alias, rule, port forward đang chạy, không có mật khẩu |
+| `GET /v1/config` | `config` | Interface, alias, quy tắc, port forward đang chạy, không có mật khẩu |
 | `GET /v1/logs?minutes=60&action=block&src=&dst=&limit=200` | `logs` | Nhật ký tường lửa, mới nhất trước |
 | `POST /v1/proposals` | `propose` | Gửi đề xuất `{title, explanation, operations}` |
 | `GET /v1/proposals` | `propose` | Đề xuất của plugin này và trạng thái `open`, `approved`, `rejected` |

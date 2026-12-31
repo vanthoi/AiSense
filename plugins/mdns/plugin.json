@@ -19,6 +19,6 @@
   "Queries repeated": "Câu hỏi đã chuyển", "Answers repeated": "Trả lời đã chuyển",
   "Devices heard": "Máy đã nghe thấy", "Device": "Máy", "Card": "Card", "Last heard": "Lần cuối",
   "Choose at least two cards in the settings of this plugin.": "Hãy chọn ít nhất hai card trong cài đặt của plugin.",
-  "Finding a device is not reaching it: the firewall rules of each network still decide who may connect.": "Tìm thấy chưa phải là kết nối được: rule tường lửa của từng mạng vẫn quyết định ai được nối tới."
+  "Finding a device is not reaching it: the firewall rules of each network still decide who may connect.": "Tìm thấy chưa phải là kết nối được: quy tắc tường lửa của từng mạng vẫn quyết định ai được nối tới."
  }}
 }

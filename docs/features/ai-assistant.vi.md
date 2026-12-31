@@ -31,8 +31,8 @@ Trợ lý là phần **tùy chọn**. Không nhập API key thì không có gì 
 
 |AI có thể đọc|Gồm|
 |---|---|
-|Cấu hình|Card mạng và interface, alias, luật, NAT, DHCP, DNS, định tuyến, VPN và các cài đặt khác nó được phép đổi|
-|Trạng thái|Địa chỉ, CPU, RAM, số kết nối, kết quả kiểm tra rule, thay đổi từ ngoài|
+|Cấu hình|Card mạng và interface, alias, quy tắc, NAT, DHCP, DNS, định tuyến, VPN và các cài đặt khác nó được phép đổi|
+|Trạng thái|Địa chỉ, CPU, RAM, số kết nối, kết quả kiểm tra quy tắc, thay đổi từ ngoài|
 |Nhật ký tường lửa|Bảng tổng hợp, và dòng nhật ký khi cần (tối đa 200 dòng mỗi lần)|
 |Plugin|Tên, trạng thái và cài đặt, trừ ô mật khẩu|
 - AI chỉ đọc khi trả lời câu bạn gửi, và chỉ phần nó cần.
@@ -45,7 +45,7 @@ Trợ lý là phần **tùy chọn**. Không nhập API key thì không có gì 
 
 |Việc|AI|
 |---|---|
-|Soạn thay đổi về mạng, VLAN, Wi-Fi, DHCP, DNS, luật, NAT, VPN, nhiều WAN, giới hạn băng thông, chặn địa chỉ…|Chỉ đề xuất|
+|Soạn thay đổi về mạng, VLAN, Wi-Fi, DHCP, DNS, quy tắc, NAT, VPN, nhiều WAN, giới hạn băng thông, chặn địa chỉ…|Chỉ đề xuất|
 |Tự áp dụng hay tự giữ cấu hình|Không|
 |Chạy lệnh trên máy|Không|
 |Tài khoản quản trị, truy cập web, SSH, lệnh hẹn giờ, chứng chỉ, nguồn cập nhật|Không đổi được|

@@ -5,21 +5,26 @@
 ## 0.22.6 (31/12/2026)
 
 **Thêm**
-- Luật Chặn/Từ chối có ô **Cắt kết nối đang mở**: cắt ngay khi áp dụng, đúng nguồn, đích, giao thức, cổng của luật.
-- Danh sách luật báo luật **không bao giờ khớp** vì luật đứng trước đã bắt hết (hoặc thừa, nếu cùng hành động).
+- Quy tắc Chặn/Từ chối có ô **Cắt kết nối đang mở**: cắt ngay khi áp dụng, đúng nguồn, đích, giao thức, cổng của quy tắc.
+- Danh sách quy tắc báo quy tắc **không bao giờ khớp** vì quy tắc đứng trước đã bắt hết (hoặc thừa, nếu cùng hành động).
 
 **Sửa**
 - Danh sách chặn HaGeZi (Pro, Threat Intelligence) không tải được vì GitHub khóa tài khoản tác giả. Chuyển sang bản GitLab của tác giả; link đã lưu trên máy được đổi tự động.
 - Cập nhật AiSense không còn khởi động lại PPPoE (rớt mạng vài giây) khi mã PPPoE không đổi. Lần cập nhật đầu tiên lên bản này vẫn khởi động lại một lần.
+- Giao diện và tài liệu tiếng Việt dùng "quy tắc" thay cho "luật", "rule" (menu giữ tên Rules).
+- Đường kẻ ở các bảng tô sọc, và tên thiết bị trong danh sách, đã nhìn thấy rõ.
+- Cập nhật qua web xong thì xóa bản đã tải về (khoảng 50 MB trên đĩa).
+- Trên điện thoại, các bảng xếp lại thành thẻ hai cột thẳng hàng; trang Gateways ghi rõ dòng nào IPv4, dòng nào IPv6.
+- Trang Tổng quan trên máy tính xếp lại hai cột; thanh CPU, bộ nhớ, ổ đĩa không còn trông như đầy.
 
 ## 0.22.5 (31/12/2026)
 
 **Thêm**
 - Dấu **?** ở mỗi trang của web quản trị mở đúng mục hướng dẫn trên website.
 - Trang Cập nhật cho biết Ubuntu tự vá bảo mật, và có công tắc tự cài cả các cập nhật khác (mặc định tắt, không khuyến khích).
-- **Đồng bộ giữa các nơi**: một máy làm nguồn, các nơi khác lấy về những hạng mục đã chọn (luật đánh dấu dùng chung, alias, lịch, tên DNS, chặn danh sách, người dùng, mở cổng, băng thông, DHCP, địa chỉ LAN); mỗi hạng mục chọn tự động hoặc duyệt rồi mới áp dụng; mục riêng vẫn giữ; bạn chọn mạng nào ứng với mạng nào, và được hỏi khi có luật trùng.
+- **Đồng bộ giữa các nơi**: một máy làm nguồn, các nơi khác lấy về những hạng mục đã chọn (quy tắc đánh dấu dùng chung, alias, lịch, tên DNS, chặn danh sách, người dùng, mở cổng, băng thông, DHCP, địa chỉ LAN); mỗi hạng mục chọn tự động hoặc duyệt rồi mới áp dụng; mục riêng vẫn giữ; bạn chọn mạng nào ứng với mạng nào, và được hỏi khi có quy tắc trùng.
 - Cài đặt chung: **Chỉ các địa chỉ này được quản trị** (SSH và trang web); đổi lớp mạng LAN mà danh sách chưa có lớp mới thì được nhắc.
-- Luật tường lửa nhận địa chỉ MAC làm Nguồn.
+- Quy tắc tường lửa nhận địa chỉ MAC làm Nguồn.
 - Máy trong LAN/VLAN dò cổng tường lửa bị cấm đường vào tường lửa 15 phút (vẫn giữ DHCP, DNS, Internet).
 - Cổng có VLAN hiện lưu lượng của riêng interface, kèm tổng cả cổng.
 - Nhật ký tường lửa có ô lọc IP đích.
@@ -29,7 +34,7 @@
 - Dự phòng hai máy: máy phụ bị sửa thì máy chính dừng chép và báo, không ghi đè âm thầm; bản bị thay được lưu vào lịch sử.
 - Dự phòng hai máy: chọn chiều đồng bộ (mặc định một chiều, không lấy gì từ máy phụ); hai chiều thì được giữ của một bên hoặc gộp, chương trình hỏi những gì không tự quyết được.
 - Máy chỉ có một WAN ping địa chỉ theo dõi 5 giây một lần (trước: mỗi giây), báo đứt sau 30 giây. Từ 2 WAN vẫn như cũ.
-- Luật bị sửa từ ngoài được khôi phục sau khoảng một giây (trước: đến một phút), sự cố ghi rõ chương trình, PID, người dùng nếu còn chạy.
+- Quy tắc bị sửa từ ngoài được khôi phục sau khoảng một giây (trước: đến một phút), sự cố ghi rõ chương trình, PID, người dùng nếu còn chạy.
 - Sơ đồ thiết bị: hình Internet và tường lửa vẽ mới.
 - Tên kiểu cổng Quản lý nói rõ cổng đó được đăng nhập vào tường lửa.
 
@@ -53,7 +58,7 @@
 - Từ chối chứng chỉ, khóa OpenVPN có chứa thẻ đóng; một bản sao lưu hay tệp nhập giả mạo có thể chèn thêm cài đặt chạy bằng quyền root.
 
 **Thêm**
-- Trang Rules và NAT hiện những gì AiSense tự mở, chặn và chuyển hướng (chỉ xem): không còn cửa nào mở mà bạn không thấy.
+- Trang Quy tắc và NAT hiện những gì AiSense tự mở, chặn và chuyển hướng (chỉ xem): không còn cửa nào mở mà bạn không thấy.
 - Đăng nhập SSH và lệnh chạy quyền root được ghi thêm vào tệp riêng, ép xuống đĩa ngay.
 - Thiết bị không báo tên khi xin địa chỉ (nhiều TV) được hỏi tên trong mạng nội bộ và hiện theo tên đó.
 - Bản sao lưu gồm cả tên và loại thiết bị, lệnh chặn và cài đặt Web và ứng dụng (không gồm số liệu đã đếm).
@@ -105,7 +110,7 @@
 - OpenVPN chạy được IPv6 trong cùng một đường hầm, chọn theo từng người như WireGuard.
 - Mạng của VPN được điền sẵn một dải không trùng mạng nội bộ nào.
 - WireGuard có thêm địa chỉ kết nối qua IPv6, chọn theo từng thiết bị.
-- Mạng đã bật DHCP thì hỏi được DNS, và bật máy chủ giờ thì hỏi được giờ, không cần tự mở luật; luật chặn vẫn có hiệu lực.
+- Mạng đã bật DHCP thì hỏi được DNS, và bật máy chủ giờ thì hỏi được giờ, không cần tự mở quy tắc; quy tắc chặn vẫn có hiệu lực.
 - Dynamic DNS giữ được cả tên IPv6: tường lửa hoặc một máy chủ trong LAN, địa chỉ tự đổi theo dải của nhà mạng.
 - WireGuard chạy được IPv6: chỉ cần chọn địa chỉ tự tạo hoặc lấy từ dải của WAN; mỗi thiết bị chọn cả hai, chỉ IPv4 hoặc chỉ IPv6. Địa chỉ nhập từ pfSense được giữ nguyên.
 
@@ -118,19 +123,19 @@
 - Cấu hình WireGuard chỉ IPv6 làm điện thoại Android mất luôn IPv4.
 - WireGuard lấy địa chỉ từ WAN tưởng nhà mạng cấp /56; nay lấy đúng độ dài thật.
 - Dynamic DNS phải chờ tới 5 phút sau khi Áp dụng hoặc đổi IP; nay cập nhật trong vài giây.
-- Nhập từ pfSense: nhập lại cùng một file lần thứ hai bị mất interface và rule, rule floating bị nhân đôi; giới hạn kết nối của rule bị bỏ mà không báo.
+- Nhập từ pfSense: nhập lại cùng một file lần thứ hai bị mất interface và quy tắc, quy tắc floating bị nhân đôi; giới hạn kết nối của quy tắc bị bỏ mà không báo.
 - Biểu đồ và cảnh báo của Chống tấn công bị mất mỗi khi AiSense khởi động lại hoặc cập nhật.
 - Câu hỏi DNS của thiết bị dùng địa chỉ IPv6 nội bộ (fe80) vẫn bị ghi hết xuống đĩa; nay chỉ ghi tên bị chặn.
 - Nhập từ pfSense: cổng thành viên của bridge và LAGG được gợi ý card còn trống, đường hầm không còn bị gợi ý card, PPPoE trên VLAN của LAGG nhập được, đường hầm mang IPv6 được báo là không nhập.
 - Cổng đã tắt không còn hiện trên menu; bật lại ở mục Gán card mạng.
 - Cài không có Internet bị lỗi trên Ubuntu mới: gói kèm theo nay được cài thẳng.
 - Bản cài mới từ chối VLAN đặt trên card chưa có vai trò.
-- Nhập từ pfSense: hai VLAN trên một card, cổng cha không có IP, rule ping, "không phải" trong rule, NAT 1:1 thiếu IP ảo, LAN có router phía sau bị hiểu là WAN, tên gateway tự động của pfSense trong nhóm, tên phụ của máy trong DNS.
+- Nhập từ pfSense: hai VLAN trên một card, cổng cha không có IP, quy tắc ping, "không phải" trong quy tắc, NAT 1:1 thiếu IP ảo, LAN có router phía sau bị hiểu là WAN, tên gateway tự động của pfSense trong nhóm, tên phụ của máy trong DNS.
 - LAN tắt DHCP vẫn hỏi được DNS.
 - Gateway nhà mạng luôn bị báo không trả lời.
 - Dải DHCP đổi theo địa chỉ mới của LAN, và trang báo địa chỉ cần mở để giữ thay đổi.
 - Trước khi đổi địa chỉ, AiSense từ chối dải mạng cổng khác đang dùng và địa chỉ thiết bị khác đang giữ.
-- Nguồn của luật vẫn là "mạng của cổng này" khi chọn cổng khác.
+- Nguồn của quy tắc vẫn là "mạng của cổng này" khi chọn cổng khác.
 - Gán vai trò cho cổng đang chứa VLAN không còn đổi tên cổng (việc đó làm WAN rớt).
 
 **Thay đổi**
@@ -155,12 +160,12 @@
 - Card đang chở VLAN vẫn gán được cổng LAN không IP, ví dụ để theo dõi module SFP.
 - Danh sách máy đã nhận IP chặn được máy theo địa chỉ MAC hoặc theo IP.
 - Các khung ở trang Tổng quan kéo thả đổi chỗ được và tự giãn theo độ rộng.
-- Cổng đang tắt không còn hiện ở tab rule, DHCP và các danh sách chọn của rule, NAT.
+- Cổng đang tắt không còn hiện ở tab quy tắc, DHCP và các danh sách chọn của quy tắc, NAT.
 - Máy bị chặn bị cắt theo địa chỉ MAC chứ không chỉ không được cấp IP; mỗi LAN còn chặn được mọi máy chưa cố định IP, dù tự đặt IP nào.
-- Rule và port forward giới hạn được số kết nối: tổng, mỗi địa chỉ, và số mới mỗi phút; nhập được từ pfSense.
+- Quy tắc và port forward giới hạn được số kết nối: tổng, mỗi địa chỉ, và số mới mỗi phút; nhập được từ pfSense.
 - DHCP chặn được địa chỉ MAC chọn trước, hoặc chỉ cấp cho máy đã cố định IP; có nút ở danh sách máy đã nhận IP; nhập được từ pfSense.
 - Trang Cập nhật: nút nằm trên danh sách gói, danh sách cuộn được; mỗi nút Kiểm tra ngay chỉ làm mới ô của nó.
-- Rule chọn được "tất cả trừ" cho nguồn và đích.
+- Quy tắc chọn được "tất cả trừ" cho nguồn và đích.
 - Cổng đã bật thì hiện ra và có tín hiệu, có IP hay không cũng vậy.
 - VLAN mới đặt tên như pfSense: card.số (enp5s0f0.20).
 - Cổng giữ nguyên tên của máy (enp1s0, enp5s0f0…); WAN, LAN… chỉ là tên gọi đặt lên trên. Bản cài cũ cũng hiện các tên này.
@@ -190,7 +195,7 @@
 - Sửa nút Xóa bị tàng hình ở nhiều trang.
 - Cập nhật Ubuntu ngay trên trang Cập nhật, có nhật ký và hướng dẫn việc cần làm sau đó; trình cài hỏi có cập nhật Ubuntu trước không.
 - Nhập pfSense: thêm bridge, LAGG, đường hầm GRE/GIF và VLAN chưa gán; bạn chọn card cho từng cổng.
-- Outbound NAT: bốn chế độ hiện sẵn kèm mô tả, có nút Lưu riêng, và bảng "Luật tự động" cho biết máy đang đổi địa chỉ thế nào.
+- Outbound NAT: bốn chế độ hiện sẵn kèm mô tả, có nút Lưu riêng, và bảng "Quy tắc tự động" cho biết máy đang đổi địa chỉ thế nào.
 - Nhập pfSense: thêm IPsec, OpenVPN (máy chủ và kết nối đi ra) và WireGuard, giữ nguyên khóa nên máy cũ kết nối tiếp. Người dùng không được nhập.
 - Nhập pfSense: thêm Wake-on-LAN, UPnP, IGMP proxy, captive portal, máy chủ PPPoE và giới hạn băng thông. Trình nhập thấy cả card trống trong máy.
 - VPN WireGuard trên cặp HA: chỉ máy đang làm chủ chạy, nên kết nối không bị kéo sang máy kia.
@@ -209,7 +214,7 @@
 
 **Sửa**
 - Trợ lý AI tạo được mạng mới (VLAN, LAN, WAN, Wi-Fi), nhìn thấy card chưa dùng, dùng được lịch tạo trong cùng đề xuất; đề xuất đọc dễ hơn.
-- Nút **Xem** của cảnh báo rule bị sửa hoặc cấu hình hỏng mở nhầm trang Tổng quan thay vì trang Kiểm tra rule.
+- Nút **Xem** của cảnh báo quy tắc bị sửa hoặc cấu hình hỏng mở nhầm trang Tổng quan thay vì trang Kiểm tra quy tắc.
 - Việc xoay nhật ký hằng ngày không còn lỗi trên máy cài plugin OSPF & BGP mà không có `rsyslog`.
 - Chữ rõ hơn: LAGG dùng LACP là gộp băng thông; trang dự phòng gọi là tường lửa thay vì máy.
 - HA có địa chỉ chung ở WAN: máy phụ không còn mất Internet.
@@ -217,7 +222,7 @@
 - Cổng mạng chưa cấu hình không còn tự xin địa chỉ IP khi cắm dây.
 - Không còn báo nhầm "Kernel không có driver WireGuard/PPPoE".
 - Bật dịch vụ từ bản nháp (trợ lý, khôi phục, nhập pfSense): bấm Áp dụng sẽ hỏi cài gói còn thiếu; trước đây dịch vụ không chạy.
-- Luật chặn do trợ lý đề xuất được đặt lên đầu; trước đây nằm sau luật cho phép tất cả nên không có tác dụng.
+- Quy tắc chặn do trợ lý đề xuất được đặt lên đầu; trước đây nằm sau quy tắc cho phép tất cả nên không có tác dụng.
 - Không còn cho đặt hai interface trùng lớp mạng; cảnh báo khi WAN nhận địa chỉ trùng lớp mạng LAN.
 - Cập nhật danh sách chặn khởi động lại DHCP/DNS một lần thay vì nhiều lần.
 - Nhật ký bị giữ trong RAM sau khi ổ đầy nay tự ghi lại xuống đĩa.

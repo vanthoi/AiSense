@@ -25,7 +25,7 @@
   {"key": "bgp_password", "label": "BGP: password", "type": "password"}
  ],
  "translations": {"vi": {
-  "Exchange routes with other routers by OSPF or BGP, with FRR from Ubuntu. For networks with several routers or sites; a home with one router does not need it. Firewall rules still decide what may pass.": "Trao đổi đường đi với router khác bằng OSPF hoặc BGP, dùng FRR của Ubuntu. Dành cho mạng có nhiều router hoặc chi nhánh; nhà một router thì không cần. Rule tường lửa vẫn quyết định gói nào được qua.",
+  "Exchange routes with other routers by OSPF or BGP, with FRR from Ubuntu. For networks with several routers or sites; a home with one router does not need it. Firewall rules still decide what may pass.": "Trao đổi đường đi với router khác bằng OSPF hoặc BGP, dùng FRR của Ubuntu. Dành cho mạng có nhiều router hoặc chi nhánh; nhà một router thì không cần. Quy tắc tường lửa vẫn quyết định gói nào được qua.",
   "Router ID (empty: chosen by itself)": "Router ID (để trống: tự chọn)",
   "OSPF: networks to speak on": "OSPF: mạng tham gia", "OSPF: area": "OSPF: area", "OSPF: password (up to 16 characters)": "OSPF: mật khẩu (tối đa 16 ký tự)",
   "OSPF: also tell about other networks of this firewall": "OSPF: báo thêm các mạng khác của tường lửa này",

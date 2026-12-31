@@ -9,7 +9,7 @@
 | Nhiều WAN và định tuyến | [features/multi-wan.vi.md](features/multi-wan.vi.md) |
 | IPv6 | [features/ipv6.vi.md](features/ipv6.vi.md) |
 | Phát Wi-Fi | [features/wifi.vi.md](features/wifi.vi.md) |
-| Rule tường lửa, alias và lịch | [features/firewall-rules.vi.md](features/firewall-rules.vi.md) |
+| Quy tắc tường lửa, alias và lịch | [features/firewall-rules.vi.md](features/firewall-rules.vi.md) |
 | NAT và IP ảo | [features/nat.vi.md](features/nat.vi.md) |
 | Chặn theo danh sách | [features/block-lists.vi.md](features/block-lists.vi.md) |
 | Chống tấn công | [features/attack-protection.vi.md](features/attack-protection.vi.md) |
