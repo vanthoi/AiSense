@@ -3,7 +3,7 @@
 [All features](../FEATURES.md) · [Tiếng Việt](automatic.vi.md)
 
 ## Why so little setup is still safe
-With AiSense you usually say only **what you want** (turn on DHCP, open a port, add a VPN device). The rules, NAT and service settings that go with it are made by the program. This is **not an AI doing it for you**, and it is not leaving things loose to make them easy.
+With AiSense you just **turn on what you need** (DHCP, an open port, a VPN device). The firewall rules, NAT and service settings that go with it are made by **fixed rules** of the program, **all shown for you to see**, and taken away when you turn it off.
 
 - **Fixed rules in the code, no AI deciding.** The same configuration always gives the same nftables ruleset. No AI runs in the firewall; without an API key everything else works in full.
 - **Blocked by default.** Connections to the firewall and through it are dropped unless something allows them. A new install has one rule: the LAN may go anywhere. An interface added later has none, so it reaches nothing yet.
@@ -84,8 +84,10 @@ The block lists of attack protection come **first**, before port forwards and be
 - **Loaded in one piece:** the ruleset enters the kernel at once and is read back to see nothing is missing or left over.
 - **Not confirmed, it goes back** (60 seconds, 180 when addresses or PPPoE change).
 - **At boot** the rules load before the network. If none can be loaded, WAN is kept off and only the inside can administer.
-- **Every minute** the running rules and the boot file are compared; changes are undone and reported.
+- Rules changed from outside are undone and reported (from 0.22.5 almost at once, naming the program); the running rules and the boot file are also compared **every minute**.
 - **A failed update** (AiSense or Ubuntu) goes back.
 - **A settings file damaged by a power cut** is restored at start.
 - **A disk 90% full** is cleared of old logs and downloaded packages, never settings or backups.
 - **Passwords and keys** are encrypted on disk; the web server runs as a user without root.
+
+> **Note:** **Limits to know.** (1) Going back does not cut connections opened during the trial: if a rule opened too much, what came in by it stays until it closes; restart the machine to cut it at once. (2) If someone deletes the whole rule table, AiSense loads the rules again but the temporary blocks of that moment are lost; an address that attacks again is blocked again. (3) Someone with root on the machine can still stop AiSense: guard the password, SSH keys and sudo rights.

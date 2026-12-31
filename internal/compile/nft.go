@@ -240,9 +240,12 @@ func (g *gen) off(directions ...string) {
 
 func (g *gen) input() {
 	g.refuse()
+	g.probeChain()
 	g.p("\tchain input {\n\t\ttype filter hook input priority filter; policy drop;")
 	g.p("\t\tiifname \"lo\" accept")
 	g.off("iifname")
+	g.probeJump()
+	g.adminOnly()
 	g.p("\t\tct state established,related accept")
 	g.p("\t\tct state invalid counter drop")
 	g.p("\t\ticmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert, packet-too-big } accept")
@@ -577,6 +580,9 @@ func (g *gen) side(dir, e string, not bool, action string, fam int) []string {
 // slice means "cannot match in this family".
 func (g *gen) match(dir, e string, fam int) []string {
 	ip := map[int]string{config.V4: "ip ", config.V6: "ip6 "}[fam]
+	if macs, ok := config.ParseMACs(e); ok && dir == "saddr" {
+		return []string{"ether saddr { " + strings.Join(macs, ", ") + " }"}
+	}
 	switch {
 	case e == "any":
 		return []string{""}

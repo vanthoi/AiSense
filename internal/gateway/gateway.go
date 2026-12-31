@@ -23,6 +23,11 @@ import (
 const (
 	steady = 5 // seconds a WAN has to work before it is used again
 	recent = 50
+
+	// With one WAN there is no other way to move to: it is pinged less often,
+	// and needs as much longer without an answer to count as down.
+	aloneEvery = 5 * time.Second
+	aloneDown  = 30 // seconds, at least
 )
 
 var defaultMonitors = []netip.Addr{netip.MustParseAddr("1.1.1.1"), netip.MustParseAddr("8.8.8.8"), netip.MustParseAddr("2606:4700:4700::1111"), netip.MustParseAddr("2001:4860:4860::8888")}
@@ -68,6 +73,7 @@ type line struct {
 	up     bool
 	known  bool
 	good   int // seconds in a row
+	sent   time.Time
 	start  time.Time
 	since  time.Time
 	view   Line
@@ -310,6 +316,7 @@ func (m *Monitor) judge(c *config.Config, six, multi, ping bool, routes []route)
 			l.probe = nil
 		}
 		if wantProbe && l.probe == nil {
+			l.sent = time.Time{}
 			if l.probe, err = newProber(card, six); err != nil {
 				trace.Errorf("%s cannot be watched: %v", w.Name, err)
 				l.probe = nil
@@ -332,12 +339,18 @@ func (m *Monitor) judge(c *config.Config, six, multi, ping bool, routes []route)
 				why = "No address yet"
 			}
 		case l.probe != nil:
-			if ping {
+			// Half a second early counts: the ticks are not exact.
+			if ping && (multi || now.Sub(l.sent) > aloneEvery-time.Second/2) {
 				l.probe.send(targets)
+				l.sent = now
 			}
 			last, loss, delay := l.probe.result(now)
 			v.Pinged, v.Loss, v.Delay = true, loss, float64(delay.Microseconds())/1000
-			up, why = l.answers(w.Health, now, last, loss, delay)
+			h := w.Health
+			if !multi {
+				h.Down = max(h.EffectiveDown(), aloneDown)
+			}
+			up, why = l.answers(h, now, last, loss, delay)
 			if ping {
 				if up {
 					l.good++

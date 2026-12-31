@@ -125,6 +125,9 @@ type Web struct {
 	Port int `json:"port"`
 	// WANAdmin opens SSH and the web UI on WAN. Off by default.
 	WANAdmin bool `json:"wan_admin"`
+	// Allow lists the only addresses and networks that may use SSH and the web
+	// page, from any side. Empty: as the interfaces say.
+	Allow []string `json:"allow,omitempty"`
 	// Roam lets a session go on when its address changes.
 	Roam bool `json:"roam,omitempty"`
 }
@@ -708,6 +711,14 @@ func (c *Config) Validate() error {
 	if n := c.Watchdog.Seconds; n != 0 && (n < 10 || n > 3600) {
 		return fmt.Errorf("the time between service checks must be between 10 and 3600 seconds, not %d", n)
 	}
+	if len(c.Web.Allow) > 100 {
+		return errors.New("too many addresses that may administer: use networks")
+	}
+	for _, a := range c.Web.Allow {
+		if _, err := ParseAddress(a); err != nil {
+			return fmt.Errorf("addresses that may administer: %w", err)
+		}
+	}
 	if err := c.validateSSH(); err != nil {
 		return err
 	}
@@ -1060,7 +1071,15 @@ func (c *Config) validateRule(r Rule) error {
 	default:
 		return fmt.Errorf("invalid protocol %q", r.Proto)
 	}
-	for _, e := range []string{r.Src, r.Dst} {
+	ends := []string{r.Src, r.Dst}
+	if _, byMAC := ParseMACs(r.Src); byMAC {
+		// The address of a card is known only where its frames come in.
+		if r.Out || r.Interface == PPPoERules || c.isWAN(r.Interface) {
+			return errors.New("a source given by MAC address works only for traffic coming in from a local network")
+		}
+		ends = ends[1:]
+	}
+	for _, e := range ends {
 		if err := c.checkEndpoint(e); err != nil {
 			return err
 		}

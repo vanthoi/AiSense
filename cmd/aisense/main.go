@@ -72,6 +72,7 @@ const usage = `AiSense %s - a firewall for Ubuntu
   aisense log [-h]        Show the log of all parts, with the place in the source each line comes from
   aisense plugin check|pack <directory|file>   Check or package a plugin by the plugin standard
   aisense passwd          Reset the admin password
+  aisense admin-any       Let every address administer again (empties the list)
   aisense version
 
 Set AISENSE_LANG=vi for Vietnamese.
@@ -124,6 +125,8 @@ func main() {
 		err = ovpnAuthCommand(args)
 	case "passwd":
 		err = passwd()
+	case "admin-any": // at the screen of the machine, when the list shut everybody out
+		err = adminAny()
 	case "translate": // for the install scripts
 		fmt.Println(i18n.T(strings.Join(os.Args[2:], " ")))
 	case "health": // for update.sh
@@ -397,6 +400,25 @@ func passwd() error {
 	return nil
 }
 
+// adminAny empties the list of addresses that may administer.
+func adminAny() error {
+	p := engine.DefaultPaths()
+	b, err := os.ReadFile(p.Config)
+	if err != nil {
+		return err
+	}
+	c, err := config.Parse(b)
+	if err != nil {
+		return err
+	}
+	c.Web.Allow = nil
+	if err := writeJSON(p.Config, c); err != nil {
+		return err
+	}
+	sayln("Every address may administer again. Run: sudo systemctl restart aisense")
+	return nil
+}
+
 func serve(args []string) error {
 	p := engine.DefaultPaths()
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
@@ -468,6 +490,8 @@ func serve(args []string) error {
 	go watch.Loop(ctx)
 	go eng.NamesLoop(ctx)
 	go eng.HoldsLoop(ctx)
+	go eng.WatchRules(ctx)
+	sysinfo.OwnTraffic = eng.OwnTraffic
 	go eng.Lists.Loop(ctx, func() *config.Config { c, _ := eng.Live(); return c }) // after the rules are loaded
 	// The saved log of DNS and DHCP comes back first: the reports read it.
 	dnsLog := dnslog.New(p.State)

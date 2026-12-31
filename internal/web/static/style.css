@@ -504,12 +504,11 @@ dialog details.fold > summary { cursor: pointer; font-weight: 600; margin: 4px 0
 .netmap path.up { stroke: #8f5fe0; animation-direction: reverse; stroke-dashoffset: 7; }
 .netmap tspan.down { fill: #1c9fd0; }
 .netmap tspan.up { fill: #8f5fe0; }
-.netmap .hub { fill: #e3efec; }
-.netmap .mark path { fill: none; stroke: #0e6b5c; stroke-width: 1.7; stroke-linejoin: round; }
-.netmap .mark.globe path { stroke: #1273d6; }
-.netmap .mark.globe .meridian { transform-box: view-box; transform-origin: 12px 12px; animation: turn 3s cubic-bezier(.37, 0, .63, 1) infinite; }
+.netmap .device .earth circle, .netmap .device .earth ellipse, .netmap .device .earth path { fill: none; stroke: light-dark(#1273d6, #7ab8ff); stroke-width: 2.5; stroke-linecap: round; }
+.netmap .device .earth circle { fill: light-dark(#dcedfd, #161d1c); }
+.netmap .earth .meridian { transform-box: fill-box; transform-origin: center; animation: turn 4s cubic-bezier(.37, 0, .63, 1) infinite; }
 @keyframes turn { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
-@media (prefers-reduced-motion: reduce) { .netmap .mark.globe .meridian { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .netmap .earth .meridian { animation: none; } }
 .netmap .device { cursor: pointer; }
 .netmap .device rect { fill: #8884; stroke: #888a; }
 .netmap .name { font-weight: 600; font-size: 13px; }
@@ -581,25 +580,17 @@ dialog.alarm .alerts li { border: 1px solid var(--block); border-left-width: 6px
 dialog.alarm .alerts li > p:first-child { font-weight: 600; }
 dialog .hosts.all { margin: 10px 0 14px; }
 dialog .hosts.all .domain { white-space: normal; overflow-wrap: anywhere; }
-.netmap .device .fw rect.bricks { fill: #8f1a10; stroke: none; }
-.netmap .fw path.mortar { stroke: #f3ddd6; stroke-width: 1.2; }
-.netmap .fw path.edge { stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
-.netmap .fw path.shield { fill: #8f1a10; stroke: #f28c18; stroke-width: 2.4; stroke-linejoin: round; }
-.netmap .fw path.flame { fill: #f57c14; }
-.netmap .fw path.core { fill: #ffd23f; }
-/* While the bell rings. */
-.netmap .device .fw.ringing rect.bricks { stroke: #ff3b30; stroke-width: 4; animation: ring 1s ease-in-out infinite; }
+.netmap .device .fw rect.bricks { fill: light-dark(#c9542f, #2a1a12); stroke: light-dark(#9c3a1c, #e6834a); stroke-width: 3.5; }
+.netmap .fw path.mortar { stroke: light-dark(#fbe3d6, #e6834a); stroke-width: 3.5; stroke-linecap: round; }
+.netmap .fw path.flame { fill: light-dark(#f4661b, #f08a2c); stroke: light-dark(#f89b1c, #ffd36b); stroke-width: 3; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 100%; animation: flame 1.8s ease-in-out infinite alternate; }
+/* The yellow heart of the flame, on a light page only. */
+.netmap .fw path.flame.core { fill: light-dark(#ffd23f, transparent); stroke: none; }
+@keyframes flame { 0% { transform: scale(1, .94) skewX(-2deg); } 35% { transform: scale(.95, 1.1) skewX(3deg); } 65% { transform: scale(1.04, .97) skewX(-3deg); } 100% { transform: scale(.96, 1.08) skewX(2deg); } }
+.netmap .device .fw.ringing rect.bricks { stroke: #ff3b30; stroke-width: 6; animation: ring 1s ease-in-out infinite; }
 @keyframes ring { 50% { stroke-opacity: .1; } }
 @media (prefers-reduced-motion: reduce) { .netmap .device .fw.ringing rect.bricks { animation: none; } }
-.netmap .fw path.flame, .netmap .fw path.core { transform-box: view-box; transform-origin: 26px 36px; animation: flame 1.3s ease-in-out infinite; }
-.netmap .fw path.core { animation: core .9s ease-in-out infinite; }
-.netmap .fw path.shield { animation: glow 2.6s ease-in-out infinite; }
-@keyframes flame { 0%, 100% { transform: scale(1) skewX(0); } 25% { transform: scale(.94, 1.08) skewX(3deg); } 50% { transform: scale(1.04, .95) skewX(-2deg); } 75% { transform: scale(.97, 1.05) skewX(-3deg); } }
-@keyframes core { 0%, 100% { transform: scale(1); } 40% { transform: scale(.85, 1.18) skewX(-4deg); } 70% { transform: scale(1.08, .9) skewX(3deg); } }
-@keyframes glow { 50% { stroke: #ffc14d; } }
-.netmap .fw.ringing path.flame { animation-duration: .5s; }
-.netmap .fw.ringing path.core { animation-duration: .35s; }
-@media (prefers-reduced-motion: reduce) { .netmap .fw path.flame, .netmap .fw path.core, .netmap .fw path.shield { animation: none; } }
+.netmap .fw.ringing path.flame { animation-duration: .6s; }
+@media (prefers-reduced-motion: reduce) { .netmap .fw path.flame { animation: none; } }
 .maptip { position: fixed; z-index: 60; pointer-events: none; max-width: min(340px, calc(100vw - 16px)); padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); font-size: 13px; line-height: 1.45; }
 .maptip p { margin: 4px 0 0; }
 .maptip .count { color: var(--block); font-weight: 600; margin-top: 8px; }

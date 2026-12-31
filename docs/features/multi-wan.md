@@ -13,3 +13,6 @@
 - Several PPPoE connections, each dialled on its own.
 - Port forwards, the admin page and the VPN answer on every WAN.
 - For OSPF and BGP there is a plugin.
+
+- **How much it pings:** with **2 or more WANs** one packet a second to each address, to change over quickly. With **one WAN** one every 5 seconds, since there is no other way to move to (from 0.22.5). Each WAN asks 2 addresses, 2 more with IPv6. These are tiny ICMP pings, not DNS queries. No answer at all for **6 seconds** (one WAN: **30 seconds**) counts as down; it is used again after **5 seconds** of working. On a line paid by volume, or when the provider blocks ping, choose **Do not monitor** on the Gateway tab; PPPoE on demand is never pinged.
+- **Two WANs and worried that a public DNS stops answering ping?** On the **Gateway** tab set **Monitor IP** to an address you trust, such as a server of your company on the Internet. Give **at least 2**: with only one, its being off makes every WAN look down. It must answer ping, be reachable through every WAN and lie beyond the provider (not their router, which answers while the Internet behind it is gone).

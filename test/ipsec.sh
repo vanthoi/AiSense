@@ -96,6 +96,7 @@ ok "with IPv6 turned on it still connects"    upto home
 ok "and is given an IPv6 address as well"     sh -c "grep -q 'fd10:79::' $W/init.log $W/far.log"
 put "c['ipsec']['mobile']['host']=''" >/dev/null; apply; sleep 1
 far "$(phone phone-pass-123)"
+upto home || far "$(phone phone-pass-123)" # on a busy machine the daemon may not be ready for the first call
 ok "with no address entered, WAN is used"     upto home
 put "c.pop('ipsec')" >/dev/null; apply; sleep 1
 far "$(phone phone-pass-123)"

@@ -32,7 +32,7 @@ func (g *gen) quarantine() {
 	g.p("\tchain quarantine {\n\t\ttype filter hook forward priority filter - 10; policy accept;\n\t\toifname { %s } ether saddr @%s counter drop\n\t}", g.wans(), Quarantine)
 }
 
-var BanSets = []string{BanScan, BanLogin, BanHand, BanAdmin, BanFound}
+var BanSets = []string{BanScan, BanLogin, BanHand, BanAdmin, BanFound, BanProbe}
 
 var guardCounters = []string{"g_c_blocked", "g_c_banned", "g_c_scan", "g_c_login", "g_c_nat", "g_c_flood"}
 
@@ -131,6 +131,7 @@ func (g *gen) guard() {
 		// Not this machine itself: the service watchdog asks its own SSH server.
 		g.p("\t\tiifname != { \"lo\", %s } tcp dport %d ct state new fib daddr type local add @g_login%s { %s limit rate over %d/minute burst %d packets } counter name \"g_c_login\" drop", g.wans(), port, f[0], f[1], max(20, p.Logins), max(20, p.Logins))
 	}
+	g.probeDrop()
 	g.p("\t\tiifname != { %s } return", g.wans())
 	// IPv6 does not work without these, whoever sends them.
 	g.p("\t\ticmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } return")

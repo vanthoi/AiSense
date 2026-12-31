@@ -1416,16 +1416,6 @@ func (im *importer) system() {
 func (im *importer) leftOut() {
 	root := im.f.root
 	var out []string
-	for _, x := range []struct {
-		name string
-		has  bool
-	}{
-		{"SNMP", root.has("snmpd/enable")},
-	} {
-		if x.has {
-			out = append(out, x.name)
-		}
-	}
 	for _, p := range root.all("installedpackages/package") {
 		out = append(out, p.get("name"))
 	}

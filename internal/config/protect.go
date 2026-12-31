@@ -24,7 +24,8 @@ type Protect struct {
 	Ban2Minutes int      `json:"ban2_minutes,omitempty"`
 	Ban3Minutes int      `json:"ban3_minutes,omitempty"`
 	Ban4Minutes int      `json:"ban4_minutes,omitempty"`
-	Trusted     []string `json:"trusted,omitempty"` // never blocked or limited
+	NoInside    bool     `json:"no_inside,omitempty"` // machines inside that probe the firewall are not shut out
+	Trusted     []string `json:"trusted,omitempty"`   // never blocked or limited
 }
 
 // WithDefaults fills in what is not set.

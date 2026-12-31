@@ -25,3 +25,20 @@ Save puts the change in a draft. **Apply** tries it; if you do not press **Keep 
 
 ## Advanced
 System, General settings, Advanced: open connections, connection timeouts, static route filtering, TFTP proxy, Don't-Fragment, random IP ID, card offloading.
+
+## Your rules and the automatic ones
+
+You cannot edit the automatic rules, but your **block** rules usually come before them. Rules are read from the top; the first match decides.
+
+|To block|Possible|How|
+|---|---|---|
+|LAN to a VLAN or another LAN|Yes|On the LAN tab add a Block rule to that network, **above** the rule that allows everything|
+|One machine reaching one on **another network**|Yes|The same, with the two addresses as source and destination|
+|Machines using the firewall's DNS or time|Yes|A Block rule on that interface|
+|VPN users, or inside machines using an opened port (NAT reflection)|Yes, with **Floating**|A rule on an interface tab does not beat these automatic pass rules|
+|LAN machines reaching the admin page and SSH|Yes|A rule on the LAN tab does not beat the anti-lockout rule. Use **Blocked machines** (DHCP Server), or from 0.22.5 the list **Only these addresses may administer** (General settings)|
+|Two machines on the **same network** seeing each other|No|They talk through the switch or Wi-Fi, not through the firewall. Separate them by VLAN, or use port isolation on the switch and client isolation on the access point|
+
+> A new block rule does not cut open connections. Test with a new connection, or restart the blocked machine.
+
+- **A source by MAC address** (from 0.22.5): in Source, pick the machine under "Machines by MAC address" or type its MAC (several with commas). The rule still catches it after it takes another IP, for example to keep one machine out of the accounting VLAN while it reaches the Internet. Only for machines directly on a LAN or VLAN of the firewall: behind a router or layer 3 switch only that device's MAC is seen, and a MAC can be faked. To shut a machine out quickly, use **Block** under Status › DHCP leases.

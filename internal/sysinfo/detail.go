@@ -24,26 +24,27 @@ import (
 
 // Detail is everything known about one interface, for the status page.
 type Detail struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Device    string    `json:"device"`
-	Mode      string    `json:"mode"`
-	Up        bool      `json:"up"` // has a cable and an address
-	Link      bool      `json:"link"`
-	Problem   string    `json:"problem"`
-	MAC       string    `json:"mac"`
-	MTU       int       `json:"mtu"`
-	Speed     int       `json:"speed"` // Mbit/s, 0 when unknown
-	Duplex    string    `json:"duplex"`
-	Addresses []string  `json:"addresses"`
-	Gateway   string    `json:"gateway"`
-	Gateway6  string    `json:"gateway6"`
-	Mode6     string    `json:"mode6"`
-	Lease     int64     `json:"lease"` // seconds left of a DHCP address, 0 when it does not expire
-	Since     time.Time `json:"since"` // start of the PPPoE connection
-	In        Counters  `json:"in"`
-	Out       Counters  `json:"out"`
-	LinkLost  int       `json:"link_changes"` // cable state changes since boot
+	Port      *[2]uint64 `json:"port,omitempty"` // bytes in and out of a port with VLANs, all of it
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	Device    string     `json:"device"`
+	Mode      string     `json:"mode"`
+	Up        bool       `json:"up"` // has a cable and an address
+	Link      bool       `json:"link"`
+	Problem   string     `json:"problem"`
+	MAC       string     `json:"mac"`
+	MTU       int        `json:"mtu"`
+	Speed     int        `json:"speed"` // Mbit/s, 0 when unknown
+	Duplex    string     `json:"duplex"`
+	Addresses []string   `json:"addresses"`
+	Gateway   string     `json:"gateway"`
+	Gateway6  string     `json:"gateway6"`
+	Mode6     string     `json:"mode6"`
+	Lease     int64      `json:"lease"` // seconds left of a DHCP address, 0 when it does not expire
+	Since     time.Time  `json:"since"` // start of the PPPoE connection
+	In        Counters   `json:"in"`
+	Out       Counters   `json:"out"`
+	LinkLost  int        `json:"link_changes"` // cable state changes since boot
 }
 
 type Counters struct {
@@ -97,7 +98,7 @@ func Details(c *config.Config) []Detail {
 }
 
 func details(c *config.Config, sys string, addrs []addrJSON, routes []routeJSON, since map[string]time.Time) []Detail {
-	out := []Detail{}
+	out, own := []Detail{}, OwnTraffic()
 	for _, i := range c.Interfaces {
 		dir := sys + "/" + i.Device + "/"
 		text := func(f string) string { b, _ := os.ReadFile(dir + f); return strings.TrimSpace(string(b)) }
@@ -117,6 +118,10 @@ func details(c *config.Config, sys string, addrs []addrJSON, routes []routeJSON,
 		d.LinkLost = int(num("carrier_changes"))
 		d.In = Counters{num("statistics/rx_bytes"), num("statistics/rx_packets"), num("statistics/rx_errors"), num("statistics/rx_dropped")}
 		d.Out = Counters{num("statistics/tx_bytes"), num("statistics/tx_packets"), num("statistics/tx_errors"), num("statistics/tx_dropped")}
+		if o, ok := own[i.Device]; ok {
+			d.Port = &[2]uint64{d.In.Bytes, d.Out.Bytes}
+			d.In.Bytes, d.In.Packets, d.Out.Bytes, d.Out.Packets = o.RxBytes, o.RxPackets, o.TxBytes, o.TxPackets
+		}
 		usable := false
 		for _, a := range addrs {
 			if a.Ifname == i.Device && d.MTU == 0 || a.Ifname == i.L3() {

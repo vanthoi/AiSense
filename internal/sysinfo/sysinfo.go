@@ -23,8 +23,12 @@ type Iface struct {
 	Up        bool     `json:"up"`
 	Addresses []string `json:"addresses"`
 	RxBytes   uint64   `json:"rx_bytes"`
-	TxBytes   uint64   `json:"tx_bytes"`
-	Problem   string   `json:"problem"`
+	// Set for a port that carries VLANs: all of the port, while the numbers
+	// above are of this interface alone.
+	PortRxBytes uint64 `json:"port_rx_bytes,omitempty"`
+	PortTxBytes uint64 `json:"port_tx_bytes,omitempty"`
+	TxBytes     uint64 `json:"tx_bytes"`
+	Problem     string `json:"problem"`
 }
 
 type Status struct {
@@ -143,6 +147,7 @@ func Read(c *config.Config) Status {
 	s.States = readInt("/proc/sys/net/netfilter/nf_conntrack_count")
 	s.StatesMax = readInt("/proc/sys/net/netfilter/nf_conntrack_max")
 	s.Forwarding = readInt("/proc/sys/net/ipv4/ip_forward") == 1
+	own := OwnTraffic()
 	for _, i := range c.Interfaces {
 		x := Iface{ID: i.ID, Name: i.Name, Device: i.Device, Addresses: []string{}}
 		if d, err := net.InterfaceByName(i.Device); err != nil {
@@ -173,6 +178,10 @@ func Read(c *config.Config) Status {
 				return n
 			}
 			x.RxBytes, x.TxBytes = stat("rx_bytes"), stat("tx_bytes")
+			if o, ok := own[i.Device]; ok {
+				x.PortRxBytes, x.PortTxBytes = x.RxBytes, x.TxBytes
+				x.RxBytes, x.TxBytes = o.RxBytes, o.TxBytes
+			}
 			if i.Disabled {
 				x.Problem = "Turned off"
 			}
@@ -207,3 +216,9 @@ func Leases(path string) []Lease {
 	}
 	return out
 }
+
+// Own is what the interface on a port with VLANs moved by itself.
+type Own struct{ RxBytes, RxPackets, TxBytes, TxPackets uint64 }
+
+// OwnTraffic is set by the service, which counts it.
+var OwnTraffic = func() map[string]Own { return nil }

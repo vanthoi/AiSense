@@ -9,12 +9,12 @@
 | Interface: IP tĩnh, DHCP, PPPoE, IPv6 | Có | Kiểu IPv6 mà AiSense không có |
 | VLAN, bridge, LAGG, GRE, GIF | Có | Rule trên từng cổng của bridge |
 | Alias | Một phần | Alias tự tải danh sách: dùng mục Chặn theo danh sách |
-| Rule, floating rule | Một phần | "Tất cả trừ", lọc theo cổng nguồn hoặc từng loại ICMP, floating rule không có "quick" |
+| Rule, floating rule | Một phần (gồm giới hạn số kết nối và chọn gateway theo rule) | "Tất cả trừ", lọc theo cổng nguồn hoặc từng loại ICMP, floating rule không có "quick" |
 | Lịch | Một phần | Lịch theo ngày tháng, hoặc mỗi ngày một giờ khác nhau |
 | Port forward | Một phần | "Không chuyển tiếp", cổng nguồn, vài kiểu dải cổng. Mục đáng ngờ được nhập ở trạng thái tắt |
 | Outbound NAT, NAT 1:1 | Một phần | NAT 1:1 chỉ cho một đích |
 | Virtual IP, nhóm gateway, route tĩnh | Một phần | Loại virtual IP mà AiSense không có |
-| DHCP và địa chỉ giữ riêng | Một phần | DNS, gateway riêng hoặc dải thứ hai của từng mạng; mục giữ riêng không có địa chỉ cố định |
+| DHCP và địa chỉ giữ riêng | Một phần (gồm chặn theo MAC, chỉ cấp cho máy đã cố định IP) | DNS, gateway riêng hoặc dải thứ hai của từng mạng; mục giữ riêng không có địa chỉ cố định |
 | DNS | Một phần | Máy chủ DNS, resolver và DNSSEC, ghi đè tên máy và tên miền. Không lấy tùy chọn tự viết, bí danh tên máy, danh sách truy cập |
 | Dynamic DNS | Một phần | Nhà cung cấp mà AiSense không có |
 | Wake-on-LAN, UPnP, IGMP proxy | Có | |

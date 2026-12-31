@@ -1,7 +1,7 @@
 'use strict';
 // All text goes through textContent via h(), so log and config data cannot inject HTML.
 const app = document.getElementById('app');
-let S = null, page = 'home', main = null, aiView = null, prevTraffic = null, logFilter = { minutes: '60', action: '', src: '', port: '' };
+let S = null, page = 'home', main = null, aiView = null, prevTraffic = null, logFilter = { minutes: '60', action: '', src: '', dst: '', port: '' };
 
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -57,7 +57,13 @@ async function api(method, path, body, poll) {
   if (ui && build && build !== ui && !typing()) { location.reload(); return new Promise(() => {}); } // AiSense was updated
   ui ||= build;
   const v = await r.json();
-  if (r.status === 401 && path !== 'login') { S = null; document.querySelectorAll('dialog').forEach(d => d.close()); login(); }
+  if (r.status === 401 && path !== 'login') {
+    S = null;
+    // Signed out: nothing is drawn any more. A sign-in form that stands stays,
+    // with what has been typed into it, however many requests still come back.
+    clearInterval(trafficTimer); clearInterval(deviceTimer); mapFollow = undefined;
+    if (!document.querySelector('.login')) { document.querySelectorAll('dialog').forEach(d => d.close()); login(); }
+  }
   if (!r.ok) {
     const said = ts(v.error) || r.statusText;
     // What Go says when there is no way out means nothing to most people.
@@ -655,7 +661,7 @@ function home() {
       stat(t('Open connections'), s.states.toLocaleString(locale), t('at most {0}', s.states_max.toLocaleString(locale)), states)),
     alerts: () => h('section', { class: 'panel' }, h('h3', {}, t('Needs attention')), alerts.map(notice)),
     cards: () => h('section', { class: 'panel' }, h('h3', {}, t('Interface statistics')), table([t('Name'), t('Device'), t('Address'), t('Receiving'), t('Sending'), t('Total received'), t('Total sent')], ports.map(i => h('tr', {},
-      td(i.name), td(devName(i.device), 'mono'), td(i.addresses.map(a => h('div', { class: 'mono' }, a))), td(rates[i.id] ? bits(rates[i.id][0]) : '', 'num'), td(rates[i.id] ? bits(rates[i.id][1]) : '', 'num'), td(bytes(i.rx_bytes), 'num'), td(bytes(i.tx_bytes), 'num')))))
+      td(i.name), td(devName(i.device), 'mono'), td(i.addresses.map(a => h('div', { class: 'mono' }, a))), td(rates[i.id] ? bits(rates[i.id][0]) : '', 'num'), td(rates[i.id] ? bits(rates[i.id][1]) : '', 'num'), td(withPort(i.rx_bytes, i.port_rx_bytes), 'num'), td(withPort(i.tx_bytes, i.port_tx_bytes), 'num')))))
   };
   packer.disconnect();
   const there = k => k === 'alerts' ? alerts.length > 0 : show(k);
@@ -860,7 +866,16 @@ const limitPick = { get groups() { const [, nets, , , known, aliases] = places()
 const services = [['80', 'Web HTTP (80)'], ['443', 'Web HTTPS (443)'], ['80,443', t('Web HTTP and HTTPS (80, 443)')], ['22', 'SSH (22)'], ['3389', 'Remote Desktop (3389)'], ['53', 'DNS (53)'], ['25', t('Sending mail SMTP (25)')], ['587', t('Sending mail, encrypted (587)')], ['993', t('Receiving mail IMAP (993)')], ['21', 'FTP (21)'], ['445', t('Windows file sharing (445)')], ['5900', 'VNC (5900)'], ['3306', 'MySQL (3306)'], ['5432', 'PostgreSQL (5432)'], ['123', t('Time NTP (123)')]];
 const portPick = { get groups() { return [['', [['', t('Any port')]]], [t('Common services'), services], [t('Port groups (alias)'), S.config.aliases.filter(a => a.type === 'port').map(a => ['@' + a.name, a.name + (a.description ? `: ${a.description}` : '')])]]; }, other: t('Enter another port…'), hint: t('8080, or 80,443, or 8000-8100') };
 const single = services.filter(([v]) => !v.includes(','));
-const placeName = v => places().flatMap(([, l]) => l).find(([k]) => k === v)?.[1] || v;
+const placeName = v => [...places(), ...byMAC()].flatMap(([, l]) => l).find(([k]) => k === v)?.[1] || v;
+// A source may also be a machine by the address of its network card: it stays
+// that machine when it takes another IP.
+const isMAC = v => /^[0-9a-f]{2}([:-][0-9a-f]{2}){5}(\s*,\s*[0-9a-f]{2}([:-][0-9a-f]{2}){5})*$/i.test((v || '').trim());
+function byMAC() {
+  const m = new Map(leases.filter(l => l.mac).map(l => [l.mac.toLowerCase(), machine(l)]));
+  for (const i of S.config.interfaces) for (const l of i.dhcp.static) m.set(l.mac.toLowerCase(), l.name || l.ip || l.mac);
+  return [[t('Machines by MAC address (stays when the IP changes)'), [...m].map(([k, n]) => [k, `${n} · ${k}`])]];
+}
+const srcPick = { get groups() { const all = places(); return [...all.slice(0, 5), ...byMAC(), ...all.slice(5)]; }, get other() { return t('Enter another IP, network or MAC address…'); }, get hint() { return t('10.0.0.5, 10.0.0.0/24 or 00:11:22:33:44:55'); } };
 const portName = v => v ? portPick.groups.flatMap(([, l]) => l).find(([k]) => k === v)?.[1] || v : t('Any port');
 const protoName = v => protoOpts.find(([k]) => k === v)?.[1] || v;
 const butMark = not => not ? h('span', { class: 'dim' }, t('everything but') + ' ') : null;
@@ -877,7 +892,7 @@ function ruleDialog(r, index, iface) {
     ['action', t('Action'), 'select', Object.entries(actionName), t('Allow lets the connection through. Block drops it silently, best toward the Internet. Reject refuses it at once, so programs in your LAN do not wait.')], ['interface', t('Coming in from'), 'select', [...ifaceOpts(), ...dialIn(), ...(S.config.groups || []).map(g => [g.id, t('Group {0}', g.name)]), ['float', t('Floating (several interfaces)')]], t('The interface where the connection starts. To limit what LAN machines may reach, choose LAN, not WAN.')],
     ['ifaces', t('Interfaces'), 'checks', ifaceOpts(), t('None ticked: every interface.')], ['direction', t('Direction'), 'select', [['', t('Coming in')], ['out', t('Going out')]], t('Going out also stops what this firewall sends itself.')],
     ['family', t('IP version'), 'select', [['', t('IPv4 and IPv6')], ['4', 'IPv4'], ['6', 'IPv6']], t('With "IPv4 and IPv6", a rule for any address or a whole network opens or blocks both.')],
-    ['proto', t('Protocol'), 'select', protoOpts, t('Web pages use TCP, names (DNS) and many games use UDP, ping uses ICMP. Ports exist only for TCP and UDP.')], ['src', t('Source: who sends'), 'pick', placePick, t('The machine or network that opens the connection. Replies are allowed automatically.')], ['dst', t('Destination: sent to where'), 'pick', placePick, t('Where the connection goes: any place, one machine, a network or an alias.')],
+    ['proto', t('Protocol'), 'select', protoOpts, t('Web pages use TCP, names (DNS) and many games use UDP, ping uses ICMP. Ports exist only for TCP and UDP.')], ['src', t('Source: who sends'), 'pick', srcPick, t('The machine or network that opens the connection. Replies are allowed automatically. A MAC address works for machines directly on a LAN or VLAN of this firewall, not behind another router.')], ['dst', t('Destination: sent to where'), 'pick', placePick, t('Where the connection goes: any place, one machine, a network or an alias.')],
     ['src_not', t('Everyone but this source'), 'check', undefined, t('The rule counts for every sender except the source chosen above.')], ['dst_not', t('Everything but this destination'), 'check', undefined, t('The rule counts for every destination except the one chosen above. For example: guests may go anywhere but the internal network.')],
     ['dst_port', t('Destination port: which service'), 'pick', portPick, t('The service being used, for example 443 for secure web pages. This is the port you normally want.')], ['src_port', t('Source port (usually any)'), 'pick', portPick, t('Chosen at random by the sender, so leave it at any port in nearly every case.')],
     ...(multiWAN() ? [['gateway', t('Gateway'), 'select', [['', t('Default')], ...wansOf(S.config).map(w => [w.id, w.name]), ...(S.config.routing?.groups || []).map(g => [g.id, t('Group {0}', g.name)])], t('Which way to the Internet this traffic takes. Default follows System, Routing. Use it for example to send games by the line with the lowest delay and downloads by the other. Networks behind this firewall stay reachable whatever you choose.')],
@@ -903,7 +918,8 @@ function followSource(boxes) {
 // What a rule really counts for: an address given as such settles it.
 const familyName = r => {
   if (r.family) return 'IPv' + r.family;
-  const of = e => /^\d+\.\d+\.\d+\.\d+(\/\d+)?$/.test(e) ? 'IPv4' : /^[0-9a-f]*:[0-9a-f:]*(\/\d+)?$/i.test(e) ? 'IPv6' : '';
+  if (isMAC(r.src) && r.dst === 'any') return 'IPv4+6';
+  const of = e => isMAC(e) ? '' : /^\d+\.\d+\.\d+\.\d+(\/\d+)?$/.test(e) ? 'IPv4' : /^[0-9a-f]*:[0-9a-f:]*(\/\d+)?$/i.test(e) ? 'IPv6' : '';
   return of(r.src) || of(r.dst) || 'IPv4+6';
 };
 const wayFor = v => v.action === 'pass' && v.interface !== 'float' && v.interface !== PPPOE_RULES && S.config.interfaces.find(i => i.id === v.interface)?.type !== 'wan';
@@ -915,9 +931,11 @@ const leasesFor = p => loadLeases().then(() => { if (page === p && !typing() && 
 let ruleTab = '';
 // What AiSense opens, closes and redirects by itself. Shown with the rules of
 // the person, so that no door is open that they cannot see; not to be edited.
+// A port with VLANs: the number of the interface alone, and below it the whole port.
+const withPort = (own, all) => all ? [h('div', {}, bytes(own)), h('div', { class: 'dim' }, t('whole port {0}', bytes(all)))] : bytes(own);
 const autoWhy = () => ({ admin: t('Anti-lockout: the web page and SSH'), dns: t('DNS: names for the devices of this network'), dhcp: t('DHCP: devices asking for an address'),
   provider: t('DHCP on WAN: the address from the provider'), time: t('NTP: the time service'), upnp: t('UPnP: devices asking to have a port opened'), forward: t('Port forwarding: opened for it'),
-  ipv6: t('IPv6: it needs these to work'), vpn: 'WireGuard', openvpn: 'OpenVPN', ipsec: 'IPsec', vpnonly: t('VPN: blocked when the tunnel is down'), snmp: 'SNMP',
+  ipv6: t('IPv6: it needs these to work'), vpn: 'WireGuard', openvpn: 'OpenVPN', ipsec: 'IPsec', adminonly: t('Only the listed addresses may administer'), vpnonly: t('VPN: blocked when the tunnel is down'), snmp: 'SNMP',
   ha: t('High availability: the other firewall'), tunnel: t('Tunnel'), same: t('Devices of the same network'), off: t('Interface turned off'), redirect: t('Redirected by a function that is on'), other: t('A function that is on') });
 const anyWord = () => t('Anything');
 function autoPanel(title, about, pick) {
@@ -1127,7 +1145,10 @@ function ifacePage(id) {
       ['block_bogons', t('Block bogon networks'), 'check', t('Block sources that do not exist on the Internet'), t('Bogons are addresses kept for documentation, tests or no use at all, so real traffic never comes from them. Use it on WAN only; on a LAN it can block needed traffic.')]]],
   ], { ...i, enabled: !i.disabled, user: i.pppoe?.user, service: i.pppoe?.service, retry: String(i.pppoe?.retry || 5), mtu: i.mtu ? String(i.mtu) : '', ppp_mtu: pppMTU, mss: i.mss ? String(i.mss) : '', clone_mac: i.clone_mac || '',
     mode6: v6.mode || '', address6: v6.address || '', gateway6: v6.gateway || '', prefix_size: String(v6.prefix_size || 56), prefix_only: v6.prefix_only, hint6: !v6.no_hint, now6: !v6.wait_ra, subnet: v6.subnet || '', parent6: v6.from || 'wan', nat6: v6.nat },
-  v => edit(x => {
+  v => {
+    const stale = i.type !== 'wan' && v.mode === 'static' && leftOut(i.address, v.address);
+    if (stale && !confirm(t('The administering addresses ({0}) have none in the new network {1}. After Apply, machines there cannot open SSH or this page. Add the new network under General settings first. Save anyway?', stale, v.address))) throw new Error(t('Nothing was changed.'));
+    return edit(x => {
     const n = x.interfaces[k], ppp = v.mode === 'pppoe';
     Object.assign(n, { disabled: !v.enabled, name: v.name, mode: v.mode, address: v.mode === 'static' ? v.address : '', gateway: v.mode === 'static' && i.type === 'wan' ? v.gateway : '', block_private: v.block_private, block_bogons: v.block_bogons,
       mss: Number(v.mss) || 0, mtu: ppp || v.mode === 'external' ? 0 : Number(v.mtu) || 0, clone_mac: v.mode === 'external' ? '' : v.clone_mac });
@@ -1137,9 +1158,9 @@ function ifacePage(id) {
     // A LAN that gets IPv6 for the first time serves it, or its machines would see nothing of it.
     n.ipv6 = !m ? {} : { mode: m, ...(m === 'static' && { address: v.address6, gateway: i.type === 'wan' ? v.gateway6 : '' }), ...(m === 'dhcp' && i.type === 'wan' && { prefix_size: +v.prefix_size, prefix_only: v.prefix_only, no_hint: !v.hint6, wait_ra: !v.now6 }), ...(m === 'track' && { subnet: v.subnet.toLowerCase() }), ...(i.type === 'lan' && { from: m === 'track' && v.parent6 !== 'wan' && v.parent6 || '' }),
       ...(i.type === 'wan' && { nat: v.nat6 }), ...(i.type === 'lan' && { ra: old.mode ? old.ra : { mode: !relayed6(S.config, i.id) ? 'stateless' : m === 'track' ? 'assisted' : 'managed' }, server: old.server, start: old.start, end: old.end, lease: old.lease }) };
-  }), usable, t('Saved to the draft. Press Apply to put it into effect.'))));
+  }); }, usable, t('Saved to the draft. Press Apply to put it into effect.'))));
   loadLeases().catch(() => {}).then(draw); // their machines are offered in the MAC list
-  return [head(ifaceTitle(i), i.type === 'wan' ? t('Connection to the Internet') : i.type === 'mgmt' ? t('Management network, only for reaching this firewall') : t('Local network')), modulePanel(i.id), box];
+  return [head(ifaceTitle(i), i.type === 'wan' ? t('Connection to the Internet') : i.type === 'mgmt' ? t('Management network: its devices may sign in to this firewall') : t('Local network')), modulePanel(i.id), box];
 }
 // What the SFP module of an interface measures, read again every 5 seconds
 // while its page shows. The panel stays hidden when there is no module.
@@ -1273,7 +1294,7 @@ function assignTable(all) {
   const add = () => {
     const mgmt = !c.interfaces.some(i => i.type === 'mgmt');
     dialog(t('Add an interface'), [
-      ['type', t('Purpose'), 'select', [['lan', t('Local network (LAN)')], ['wan', t('Internet (another WAN)')], ...(mgmt ? [['mgmt', t('Management, only for reaching this firewall')]] : [])], t('A new local network has no rules yet, so its machines reach nothing until you add some under Rules. That is how pfSense does it too. Another WAN takes over when the first one fails; share the load or choose the way under System, Routing.')],
+      ['type', t('Purpose'), 'select', [['lan', t('Local network (LAN)')], ['wan', t('Internet (another WAN)')], ...(mgmt ? [['mgmt', t('Management: this port may sign in to the firewall')]] : [])], t('A new local network has no rules yet, so its machines reach nothing until you add some under Rules. That is how pfSense does it too. Another WAN takes over when the first one fails; share the load or choose the way under System, Routing.')],
       ['name', t('Name'), 'text', 'LAN2', t('For example Guests, Cameras or the name of the second provider.')]], { type: 'lan', name: '' },
       v => edit(x => { const n = v.type === 'mgmt' ? { id: 'mgmt', name: v.name || 'Management', device: 'mgmt0', type: 'mgmt', mode: 'dhcp' } : v.type === 'wan' ? newWAN(x, v.name) : newLAN(x, v.name); setPort(n, spare.value); x.interfaces.push(n); }));
   };
@@ -1543,6 +1564,20 @@ function moveDHCP(d, from, to) {
     }
   }
   return out;
+}
+// Whether two IPv4 networks share an address. An address alone is a /32.
+function overlap(a, b) {
+  const read = x => { const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)(?:\/(\d+))?$/.exec((x || '').trim()); return m && [m.slice(1, 5).reduce((n, o) => n * 256 + +o, 0), m[5] === undefined ? 32 : +m[5]]; };
+  const p = read(a), q = read(b);
+  if (!p || !q) return false;
+  const size = 2 ** (32 - Math.min(p[1], q[1]));
+  return Math.floor(p[0] / size) === Math.floor(q[0] / size);
+}
+// The list of administering addresses, when a change of this network would
+// leave it behind: some were in the old network and none is in the new one.
+function leftOut(from, to) {
+  const list = S.config.web?.allow || [];
+  return list.some(x => overlap(x, from)) && !list.some(x => overlap(x, to)) ? list.join(', ') : '';
 }
 // A new address of the network this page is reached through: the page has to be
 // opened there to keep the change, or it is undone.
@@ -1951,7 +1986,7 @@ function ifaceStatus() {
         block(t('Network card'), [[t('Cable'), i.link ? t('Plugged in') + (i.speed ? `, ${n(i.speed)} Mbit/s` : '') + (i.duplex ? `, ${i.duplex}-duplex` : '') : t('No cable')], ['MAC', mono(i.mac)], ['MTU', i.mtu && String(i.mtu)], [t('Cable changes'), i.mac && n(i.link_changes)]]),
         i.mac && (modules[i.id] ||= modulePanel(i.id, true)),
       i.mac && h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, [t('Status'), t('Received'), t('Sent')].map(x => h('th', {}, x)))), h('tbody', {}, [
-        [t('Now'), rates[i.id] ? bits(rates[i.id][0]) : '…', rates[i.id] ? bits(rates[i.id][1]) : '…'], [t('Data'), bytes(i.in.bytes), bytes(i.out.bytes)], [t('Packets'), n(i.in.packets), n(i.out.packets)],
+        [t('Now'), rates[i.id] ? bits(rates[i.id][0]) : '…', rates[i.id] ? bits(rates[i.id][1]) : '…'], [t('Data'), withPort(i.in.bytes, i.port?.[0]), withPort(i.out.bytes, i.port?.[1])], [t('Packets'), n(i.in.packets), n(i.out.packets)],
         [t('Errors'), n(i.in.errors), n(i.out.errors)], [t('Dropped'), n(i.in.dropped), n(i.out.dropped)]].map(r => h('tr', {}, r.map((x, k) => td(x, k ? 'num' : '')))))))));
   };
   const load = async () => { try { // As on pfSense only ports in use are listed: not the ones switched off or never set up.
@@ -1989,7 +2024,7 @@ const lineBadge = l => badge(l.state === 'up' ? 'pass' : l.state === 'down' ? 'b
 function gatewayDialog(w) {
   const g = w.health || {}, auto = (v, d) => v ? String(v) : d;
   dialog(t('Gateway of {0}', w.name), [
-    ['monitor', t('Monitor IP'), 'rows', { add: t('Add an address'), hint: '1.1.1.1' }, t('AiSense pings these addresses once a second through this WAN. It works as long as one of them answers. Empty: 1.1.1.1 and 8.8.8.8, and their IPv6 addresses. Your provider\'s own router is a poor choice: it still answers when the Internet behind it is gone.')],
+    ['monitor', t('Monitor IP'), 'rows', { add: t('Add an address'), hint: '1.1.1.1' }, t('AiSense pings these addresses through this WAN: once a second when there are several WANs, every 5 seconds when there is only one. It works as long as one of them answers. Empty: 1.1.1.1 and 8.8.8.8, and their IPv6 addresses. Your provider\'s own router is a poor choice: it still answers when the Internet behind it is gone.')],
     ['off', t('Do not monitor'), 'check', undefined, t('No pings. Only a pulled cable or a lost address then counts as a failure. For lines paid by volume, or providers that block ping. Never needed for PPPoE that connects on demand: that is not pinged anyway.')],
     ['force_down', t('Mark as down'), 'check', undefined, t('Treats this WAN as if it did not work, for example during repairs. Its interface stays on.')],
     ['down', t('Fails after (seconds)'), 'pick', { groups: [['', [['3', t('Fast: 3 seconds')], ['', t('Balanced: 6 seconds')], ['12', t('Slow: 12 seconds')]]]], other: t('Another number of seconds…'), hint: '20', blank: true }, t('How long no address may answer before another WAN takes over. Less reacts faster, but a short hiccup is then enough to interrupt games and calls. It is used again once it has worked for 5 seconds.')],
@@ -2177,7 +2212,7 @@ function firewallLog() {
   load();
   const field = (k, label, opts) => { const i = opts ? h('select', {}, opts.map(([v, t]) => h('option', { value: v }, t))) : h('input', {}); i.value = f[k]; i.addEventListener('change', () => { f[k] = i.value.trim(); load(); }); return h('label', {}, h('span', {}, label), i); };
   return [h('p', { class: 'lead gap' }, t('Connections blocked by default, and rules with logging on.')),
-    h('div', { class: 'form four' }, field('minutes', t('Time span'), spans), field('action', t('Action'), [['', t('All')], ...Object.entries(actionName)]), field('src', t('Source IP')), field('port', t('Destination port'))),
+    h('div', { class: 'form four' }, field('minutes', t('Time span'), spans), field('action', t('Action'), [['', t('All')], ...Object.entries(actionName)]), field('src', t('Source IP')), field('dst', t('Destination IP')), field('port', t('Destination port'))),
     out];
 }
 
@@ -2354,10 +2389,10 @@ function advancedTab() {
 function machineTab() {
   const web = S.config.web;
   return [
-    h('div', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, t('General settings')), btn(t('Edit'), () => dialog(t('General settings'), [['hostname', t('Machine name'), 'text', '', t('The name of this firewall on the network. Letters, digits and hyphens.')], ['log', t('Log connections blocked by default'), 'check', undefined, t('Shows connections that matched no rule under Status, System Logs. Helps to find out why something does not work.')], ['wan', t('Open SSH and the admin page on WAN'), 'check', undefined, t('Dangerous: the whole Internet can then try to sign in. Leave off unless you have no other way in.')], ['count', t('Anonymous statistics'), 'check', t('Send the author a sign of life once a day'), t('Helps the author see how many machines run AiSense. Only a random number and the version are sent; the server notes the country and keeps no IP address.')], ['roam', t('Stay signed in when my address changes'), 'check', undefined, t('Normally a session ends when it is used from another address, so a copied session is worthless on another machine. Turn on only if you are signed out often because your phone or laptop keeps changing networks.')], ['powersave', t('Save power'), 'check', '', t('The processor rests between packets; traffic is not slowed. Untick only if this machine stutters or answers late when it is quiet. It then draws more power and runs warmer.')]],
-      { powersave: !S.config.no_cpu_sleep, count: !S.config.no_count, roam: !!web.roam, hostname: S.config.hostname, log: S.config.log_default_deny, wan: web.wan_admin },
-      v => edit(c => { c.hostname = v.hostname; c.log_default_deny = v.log; c.web.wan_admin = v.wan; c.web.roam = v.roam; c.no_count = !v.count; c.no_cpu_sleep = !v.powersave; })))),
-    h('dl', { class: 'facts' }, [[t('Host name'), S.config.hostname], [t('Administration on WAN'), web.wan_admin ? t('open') : t('closed')], [t('Web port'), String(web.port)], [t('Anonymous statistics'), S.config.no_count ? t('Off') : t('On')]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
+    h('div', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, t('General settings')), btn(t('Edit'), () => dialog(t('General settings'), [['hostname', t('Machine name'), 'text', '', t('The name of this firewall on the network. Letters, digits and hyphens.')], ['log', t('Log connections blocked by default'), 'check', undefined, t('Shows connections that matched no rule under Status, System Logs. Helps to find out why something does not work.')], ['wan', t('Open SSH and the admin page on WAN'), 'check', undefined, t('Dangerous: the whole Internet can then try to sign in. Leave off unless you have no other way in.')], ['allow', t('Only these addresses may administer'), 'text', '', t('Addresses or networks, separated by commas, for example 192.168.1.10, 192.168.5.0/24. Everyone else gets neither SSH nor this page, from any side. Empty: as before.')], ['count', t('Anonymous statistics'), 'check', t('Send the author a sign of life once a day'), t('Helps the author see how many machines run AiSense. Only a random number and the version are sent; the server notes the country and keeps no IP address.')], ['roam', t('Stay signed in when my address changes'), 'check', undefined, t('Normally a session ends when it is used from another address, so a copied session is worthless on another machine. Turn on only if you are signed out often because your phone or laptop keeps changing networks.')], ['powersave', t('Save power'), 'check', '', t('The processor rests between packets; traffic is not slowed. Untick only if this machine stutters or answers late when it is quiet. It then draws more power and runs warmer.')]],
+      { powersave: !S.config.no_cpu_sleep, count: !S.config.no_count, roam: !!web.roam, allow: (web.allow || []).join(', '), hostname: S.config.hostname, log: S.config.log_default_deny, wan: web.wan_admin },
+      v => edit(c => { c.hostname = v.hostname; c.log_default_deny = v.log; c.web.wan_admin = v.wan; c.web.roam = v.roam; c.web.allow = v.allow.split(/[\s,;]+/).filter(Boolean); c.no_count = !v.count; c.no_cpu_sleep = !v.powersave; })))),
+    h('dl', { class: 'facts' }, [[t('Host name'), S.config.hostname], [t('Administration on WAN'), web.wan_admin ? t('open') : t('closed')], [t('Web port'), String(web.port)], [t('May administer'), (web.allow || []).join(', ') || t('Every address of the administration interfaces')], [t('Anonymous statistics'), S.config.no_count ? t('Off') : t('On')]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
       h('p', { class: 'dim' }, t('Once a day a random number and the version are sent to the author, to see how many machines run AiSense. The server notes the country and keeps no IP address. Nothing about your network, settings or traffic is sent. Press Edit to turn it off.')))];
 }
 
@@ -3042,16 +3077,18 @@ function devicesView() {
     texts.push([d.key, down, up]);
     return [svg('text', { x, y, class: 'name', 'text-anchor': at }, name), svg('text', { x, y: y + 14, class: 'speed', 'text-anchor': at }, down, up)];
   };
-  const hub = (x, y, mark) => [svg('circle', { cx: x, cy: y, r: 22, class: 'hub' }), svg('svg', { class: 'mark', x: x - 13, y: y - 13, width: 26, height: 26, viewBox: '0 0 24 24' }, svg('path', { d: mark }))];
-  // The firewall: a wall of bricks, a shield before it and a flame on that.
-  // The flame burns by the clock, so that drawing the map again does not show.
-  const burning = (path, every) => { path.style.animationDelay = `-${(performance.now() / 1000) % every}s`; return path; };
-  const firewall = (x, y) => svg('svg', { class: 'fw', x: x - 26, y: y - 22, width: 52, height: 44, viewBox: '0 0 52 44', overflow: 'visible' },
-    svg('rect', { class: 'bricks', x: 1, y: 1, width: 50, height: 42, rx: 3 }),
-    svg('path', { class: 'mortar', d: 'M1 11.5h50M1 22h50M1 32.5h50M13 1v10.5M27 1v10.5M41 1v10.5M7 11.5v10.5M45 11.5v10.5M11 22v10.5M42 22v10.5M13 32.5v10.5M39 32.5v10.5' }),
-    ...['edge', 'shield'].map(c => svg('path', { class: c, d: 'M26 7l13 5v11c0 9-6 14-13 18c-7-4-13-9-13-18V12z' })),
-    burning(svg('path', { class: 'flame', d: 'M27 14c0 5 7 8 7 15c0 4.500-3.500 7.500-8 7.500s-8-3-8-7.500c0-3.500 2-5 3.500-7.500c.3 2 1 3.3 2.500 4c-.8-4.500.5-8.500 3-11.500z' }), 1.3),
-    burning(svg('path', { class: 'core', d: 'M26 24c1 3 4 4.500 4 8c0 2.500-1.800 4-4 4s-4-1.500-4-4c0-2 1-3 2-4.500c.3 1 .8 1.700 1.500 2c-.3-2 0-4 .5-5.500z' }), 0.9));
+  // The Internet, a globe whose lines of longitude turn, and the firewall, a
+  // wall with a fire on it, drawn as on the web site. Both run by the clock, so
+  // that drawing the map again does not start them over.
+  const running = (el, every, shift = 0) => { el.style.animationDelay = `-${(performance.now() / 1000 + shift) % every}s`; return el; };
+  const globe = (x, y, r) => svg('svg', { class: 'earth', x: x - r - 1, y: y - r - 1, width: 2 * r + 2, height: 2 * r + 2, viewBox: '354 16 92 92' },
+    svg('circle', { cx: 400, cy: 62, r: 44 }), ...[0, 1, 2].map(n => running(svg('ellipse', { class: 'meridian', cx: 400, cy: 62, rx: 44, ry: 44, 'vector-effect': 'non-scaling-stroke' }), 4, n * 4 / 3)),
+    svg('path', { d: 'M356 62h88M362 40h76M362 84h76' }));
+  const firewall = (x, y, w) => svg('svg', { class: 'fw', x: x - w / 2, y: y - w * .82, width: w, height: w * 1.14, viewBox: '350 138 100 114', overflow: 'visible' },
+    running(svg('path', { class: 'flame', d: 'M400 140c16 18 26 26 26 42a26 22 0 0 1-52 0c0-10 6-15 10-22c3 7 6 9 9 10c-4-12 2-20 7-30z' }), 1.8),
+    running(svg('path', { class: 'flame core', d: 'M401 162c9 11 14 17 14 27a15 14 0 0 1-30 0c0-7 4-10 6-14c2 4 4 5 6 6c-2-7 1-12 4-19z' }), 1.8, .6),
+    svg('rect', { class: 'bricks', x: 352, y: 190, width: 96, height: 60, rx: 4 }),
+    svg('path', { class: 'mortar', d: 'M352 206h96M352 222h96M352 238h96M376 190v16M424 190v16M360 206v16M400 206v16M440 206v16M376 222v16M424 222v16M360 238v12M400 238v12M440 238v12' }));
   const picture = (shown, all) => {
     texts = [];
     const n = Math.max(shown.length, 1), W = narrow ? 390 : 1000, H = narrow ? 190 + n * 54 : Math.max(180, n * 52 + 30), mid = H / 2 - 20;
@@ -3066,22 +3103,13 @@ function devicesView() {
       box.addEventListener('click', () => history(d));
       parts.push(box);
     });
-    const at = narrow ? [[40, 40, 80, 36, 'start'], [40, 130, 80, 126, 'start']] : [[90, mid, 90, mid + 50, 'middle'], [300, mid, 300, mid + 50, 'middle']];
-    for (const [i, [name, mark]] of [['Internet', 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18'], ['AiSense', '']].entries()) {
+    const at = narrow ? [[40, 40, 80, 36, 'start'], [40, 130, 80, 126, 'start']] : [[90, mid, 90, mid + 52, 'middle'], [300, mid, 300, mid + 52, 'middle']];
+    for (const [i, name] of ['Internet', 'AiSense'].entries()) {
       const [cx, cy, x, y, anchor] = at[i];
-      const [ring, sign] = i ? [null, firewall(cx, cy)] : hub(cx, cy, mark);
-      if (!i) sign.classList.add('globe');
-      // The earth turns about its axis: lines of longitude cross its face one
-      // after another. By the clock, so that drawing the map again does not
-      // start them over.
-      if (!i) for (let n = 0; n < 3; n++) {
-        const line = svg('path', { d: 'M12 3a9 9 0 0 1 0 18', class: 'meridian', 'vector-effect': 'non-scaling-stroke' });
-        line.style.animationDelay = `-${(performance.now() / 1000 + n) % 3}s`;
-        sign.append(line);
-      }
+      const sign = i ? firewall(cx, cy, narrow ? 48 : 68) : globe(cx, cy, narrow ? 24 : 32);
       if (i && S.alerts?.length) sign.classList.add('ringing'); // as the bell does
       // What it is, on pointing at it or tapping it (see mapTip).
-      const one = svg('g', { class: 'device', 'aria-label': i ? t('Firewall') : 'Internet' }, ...[ring, sign].filter(Boolean));
+      const one = svg('g', { class: 'device', 'aria-label': i ? t('Firewall') : 'Internet' }, sign);
       one.tip = i ? firewallTip : internetTip;
       one.addEventListener('click', () => { if (i && S.alerts?.length) { hideTip(); showAlerts(); } });
       middle.push(one, ...label(x, y, all, name, anchor));
@@ -3252,6 +3280,8 @@ const brandMarks = {
   "Baidu": ['baidu.com', '#2932E1', 'M9.154 0C7.71 0 6.54 1.658 6.54 3.707c0 2.051 1.171 3.71 2.615 3.71 1.446 0 2.614-1.659 2.614-3.71C11.768 1.658 10.6 0 9.154 0zm7.025.594C14.86.58 13.347 2.589 13.2 3.927c-.187 1.745.25 3.487 2.179 3.735 1.933.25 3.175-1.806 3.422-3.364.252-1.555-.995-3.364-2.362-3.674a1.218 1.218 0 0 0-.261-.03zM3.582 5.535a2.811 2.811 0 0 0-.156.008c-2.118.19-2.428 3.24-2.428 3.24-.287 1.41.686 4.425 3.297 3.864 2.617-.561 2.262-3.68 2.183-4.362-.125-1.018-1.292-2.773-2.896-2.75zm16.534 1.753c-2.308 0-2.617 2.119-2.617 3.616 0 1.43.121 3.425 2.988 3.362 2.867-.063 2.553-3.238 2.553-3.988 0-.745-.62-2.99-2.924-2.99zm-8.264 2.478c-1.424.014-2.708.925-3.323 1.947-1.118 1.868-2.863 3.05-3.112 3.363-.25.309-3.61 2.116-2.864 5.42.746 3.301 3.365 3.237 3.365 3.237s1.93.19 4.171-.31c2.24-.495 4.17.123 4.17.123s5.233 1.748 6.665-1.616c1.43-3.364-.808-5.109-.808-5.109s-2.99-2.306-4.736-4.798c-1.072-1.665-2.348-2.268-3.528-2.257zm-2.234 3.84l1.542.024v8.197H7.758c-1.47-.291-2.055-1.292-2.13-1.462-.072-.173-.488-.976-.268-2.343.635-2.049 2.447-2.196 2.447-2.196h1.81zm3.964 2.39v3.881c.096.413.612.488.612.488h1.614v-4.343h1.689v5.782h-3.915c-1.517-.39-1.59-1.465-1.59-1.465v-4.317zm-5.458 1.147c-.66.197-.978.708-1.05.928-.076.22-.247.78-.1 1.269.294 1.095 1.248 1.144 1.248 1.144h1.37v-3.34z'],
   "Alibaba": ['alibaba.com', '#FF6A00', 'M14.391 16.22c-.963.044-.865-.459-.302-1.234 1.32-1.768 3.82-4.236 3.906-5.982.151-2.283-2.143-3.026-4.501-3.004-1.645.022-3.344.492-4.501.906C5 8.315 2.489 10.576.909 13.076-.768 15.554-.216 17.923 3.322 18c2.716-.109 4.48-.862 6.32-1.802.01 0-5.086 1.453-6.958.383l-.008-.002c-.193-.11-.404-.264-.457-.683-.012-.885 1.46-1.802 2.283-2.097v-1.533a5.374 5.374 0 0 0 1.955.366 5.378 5.378 0 0 0 3.472-1.265c.037.13.056.278.044.447h.371c.048-.394-.172-.706-.172-.706-.333-.529-.915-.52-.915-.52s.315.137.529.466a4.953 4.953 0 0 1-4.665.932l1.21-1.2-.336-.874c2.435-.852 4.48-1.507 7.812-2.085l-.746-.624.389-.24c2.01.568 3.325.985 3.253 2.051a2.672 2.672 0 0 1-.202.611c-.584 1.158-2.326 3.09-3.029 3.898-.465.535-.92 1.06-1.245 1.562-.335.503-.54.971-.551 1.42.043 3.504 10.334-1.64 12.324-3.003-2.943 1.266-6.113 2.489-9.609 2.718Z'],
   "AliExpress": ['aliexpress.com', '#FF4747', 'M5.166 9.096a.022.022 0 0 0-.022.021c0 .396-.32.717-.713.717a.021.021 0 0 0-.021.022c0 .012.01.021.021.021.394 0 .713.322.713.718 0 .012.01.021.022.021.011 0 .021-.01.021-.021A.717.717 0 0 1 5.9 9.88a.021.021 0 0 0 0-.043.716.716 0 0 1-.713-.718v-.002a.021.021 0 0 0-.006-.015.022.022 0 0 0-.015-.006zm-3.693.526L0 13.462h.48l.355-.922h1.782l.354.922h.481L1.98 9.622zm2.264.002v3.838h.491V9.624zm2.375 0v3.838h2.413v-.502H6.613v-1.19H8.19v-.477H6.613v-1.166h1.773v-.502zm-4.386.592l.698 1.82H1.028zm14.689.402a1.466 1.466 0 0 0-.966.366V10.7h-.491v2.763h.49c.002-.477 0-.955.002-1.433a.969.969 0 0 1 .965-.918zm4.18.007c-.053 0-.105.003-.158.01-.315.031-.606.175-.753.377a.689.689 0 0 0-.14.465c.007.2.066.357.233.496.184.147.42.2.657.259.311.067.426.095.546.186.08.07.133.127.136.27 0 .25-.221.372-.42.41a.89.89 0 0 1-.894-.344l-.371.288c.33.382.777.505 1.09.5.54-.01.891-.217 1.029-.534.066-.153.063-.309.063-.38a.677.677 0 0 0-.267-.545c-.228-.177-.583-.228-.636-.242-.437-.078-.658-.196-.697-.341-.043-.192.102-.35.297-.411a.76.76 0 0 1 .857.277l.367-.247a1.166 1.166 0 0 0-.939-.494zm2.387 0c-.052 0-.105.003-.157.01-.316.031-.607.175-.753.377a.689.689 0 0 0-.14.465c.006.2.065.357.233.496.183.147.42.2.657.259.31.067.426.095.545.186.081.07.134.127.136.27.001.25-.221.372-.42.41a.89.89 0 0 1-.894-.344l-.371.288c.33.382.777.505 1.09.5.541-.01.891-.217 1.03-.534.065-.153.062-.309.062-.38a.677.677 0 0 0-.267-.545c-.227-.177-.583-.228-.636-.242-.437-.078-.658-.196-.696-.341-.043-.192.101-.35.297-.411a.76.76 0 0 1 .857.277l.367-.247a1.167 1.167 0 0 0-.94-.494zm-9.84.002a1.461 1.461 0 0 0-1.42 1.117 1.305 1.305 0 0 0-.041.327v2.833h.491v-1.813c.17.18.487.42.96.454a1.447 1.447 0 0 0 1.208-.627 1.457 1.457 0 0 0-1.199-2.292zm4.804 0a1.448 1.448 0 0 0-1.288 2.08c.255.53.811.87 1.412.833a1.452 1.452 0 0 0 1.012-.51l-.363-.291a.968.968 0 0 1-1.106.273 1.01 1.01 0 0 1-.602-.69h2.239l.002-.427a1.295 1.295 0 0 0-1.306-1.268zm-9.2.08l1.062 1.377-1.062 1.378h.581l.779-1.01.778 1.01h.581l-1.062-1.378 1.062-1.378h-.581l-.778 1.01-.779-1.01zm-3.825.015v2.74h.49v-2.74zm8.233.37a.96.96 0 0 1 .95.993.963.963 0 0 1-.863.998.962.962 0 0 1-1.034-.739c-.074-.382 0-.746.307-1.019a.959.959 0 0 1 .64-.233zm4.79.015a.823.823 0 0 1 .819.755h-1.76a.964.964 0 0 1 .94-.755z'],
+  // Not in Simple Icons: its name in its colour, drawn here.
+  "Tuya": ['tuya.com', '#FF4800', 'M.6 6.2h1.9v2.3h1.7v1.7H2.5v4.4c0 .7.4 1 1.1 1h.6V17H3C1.5 17 .6 16.100.6 14.600zM5.200 8.500h1.800v5.300c0 1 .5 1.600 1.300 1.600s1.400-.6 1.400-1.600V8.500h1.800V17H9.800v-1c-.4.7-1.100 1.200-2.100 1.200-1.600 0-2.500-1.200-2.500-3zM11.400 8.500h1.900l1.500 5.400 1.500-5.400h1.800l-2.900 9.600c-.5 1.700-1.400 2.300-3 2.100v-1.6c.9.1 1.300-.2 1.500-.9l.1-.4zM20.700 8.300c.9 0 1.600.4 1.900 1v-.8h1.700V17h-1.7v-.9c-.3.700-1 1.100-1.900 1.100-1.900 0-3.100-1.800-3.100-4.450S18.800 8.300 20.700 8.300zM21 10c-1 0-1.700 1.100-1.700 2.750S20 15.500 21 15.500s1.700-1.100 1.700-2.750S22 10 21 10z'],
 };
 // By domain too: what was counted before an app was known went by its domain.
 const markOf = name => brandMarks[name] || Object.values(brandMarks).find(b => b[0] === name);
@@ -4296,7 +4326,7 @@ function protection() {
   return [head(t('Attack protection'), t('Notices attacks from the Internet, blocks the attacker for a while and tells you.'), btn(t('Block an address'), () => block(''), 'primary')), live,
     settingsForm([['main', t('Settings'), [
       ['enabled', t('Enable'), 'check', t('Protect against attacks from the Internet'), t('Watches WAN for scans and floods, and every network for password guessing, over IPv4 and IPv6. A machine in your LAN never loses its Internet.')],
-      ['alerts', t('Alerts'), 'check', t('Show unusual events on the Overview page'), t('For floods, many logins, and a sudden rise of connections or blocked packets. Ordinary port scans are only counted here, because every Internet address sees them all day.')],
+      ['inside', t('Shut out machines inside that probe the firewall'), 'check', undefined, t('A machine of your network that tries many ports of this firewall loses its way to it for a while. DHCP, names and the Internet keep working. Trusted addresses and management ports are left alone.')], ['alerts', t('Alerts'), 'check', t('Show unusual events on the Overview page'), t('For floods, many logins, and a sudden rise of connections or blocked packets. Ordinary port scans are only counted here, because every Internet address sees them all day.')],
       ['ban_minutes', t('Block attackers for'), 'pick', { groups: [['', durations.map(([v, n]) => [String(v), n])]], other: t('Enter another value…'), hint: '120' }, t('In minutes when you enter your own value. One hour is enough to make scanning useless, and short enough if an address is blocked by mistake.')],
       ['escalate', t('Repeat offenders'), 'check', t('Block them longer each time'), t('An address of the Internet that comes back within a week is blocked longer, as set below. 7 days at most: addresses change hands.')],
       ...[['ban2_minutes', t('Second time')], ['ban3_minutes', t('Third time')], ['ban4_minutes', t('Fourth time and later')]].map(([k, n]) => [k, n, 'pick', { groups: [['', durations.map(([v, l]) => [String(v), l])]], other: t('Enter another value…'), hint: '120' }]),
@@ -4310,8 +4340,8 @@ function protection() {
       ['conn_rate', t('New connections per address'), 'pick', pick([60, 300, 1000, 3000], n => t('{0} per minute', n)), t('More than this is dropped, the rest goes on. Opening a web page takes 5 to 30. Raise it if many people reach you from one address, such as an office.')],
       ['conn_max', t('Open connections per address'), 'pick', pick([50, 200, 500, 2000], String), t('Stops one address from using up your server by holding connections open.')],
       ['flood', t('New connections altogether'), 'pick', pick([100, 300, 1000, 5000], n => t('{0} per second', n)), t('Protects the machine behind the port when many addresses attack at once. Visitors may be refused during such an attack. A flood that fills your whole line can only be stopped by your provider.')]]]],
-    { enabled: !p.disabled, alerts: !p.no_alerts, trusted: p.trusted || [], scan_ports: num('scan_ports', 10), ban_minutes: num('ban_minutes', 60), logins: num('logins', 6), admin_tries: num('admin_tries', 5), admin_minutes: num('admin_minutes', 15), conn_rate: num('conn_rate', 300), conn_max: num('conn_max', 200), flood: num('flood', 300), escalate: !p.no_escalate, ban2_minutes: num('ban2_minutes', 360), ban3_minutes: num('ban3_minutes', 1440), ban4_minutes: num('ban4_minutes', 10080) },
-    v => edit(c => { c.protect = { disabled: !v.enabled, no_alerts: !v.alerts, trusted: v.trusted, no_escalate: !v.escalate }; for (const k of keys) { if (!/^\d+$/.test(v[k])) throw new Error(t('Enter whole numbers only.')); c.protect[k] = +v[k]; } }),
+    { enabled: !p.disabled, inside: !p.no_inside, alerts: !p.no_alerts, trusted: p.trusted || [], scan_ports: num('scan_ports', 10), ban_minutes: num('ban_minutes', 60), logins: num('logins', 6), admin_tries: num('admin_tries', 5), admin_minutes: num('admin_minutes', 15), conn_rate: num('conn_rate', 300), conn_max: num('conn_max', 200), flood: num('flood', 300), escalate: !p.no_escalate, ban2_minutes: num('ban2_minutes', 360), ban3_minutes: num('ban3_minutes', 1440), ban4_minutes: num('ban4_minutes', 10080) },
+    v => edit(c => { c.protect = { disabled: !v.enabled, no_inside: !v.inside, no_alerts: !v.alerts, trusted: v.trusted, no_escalate: !v.escalate }; for (const k of keys) { if (!/^\d+$/.test(v[k])) throw new Error(t('Enter whole numbers only.')); c.protect[k] = +v[k]; } }),
     (k, v) => k === 'main' || k === 'enabled' || v.enabled, t('Saved to the draft. Press Apply to put it into effect.'))];
 }
 

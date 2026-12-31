@@ -53,3 +53,19 @@ Before their first question each user is shown what follows and has to agree; th
 ## Languages
 
 English is the default. Pick another language on the web page; each browser remembers its own. On the command line use `--lang vi` with the installer or put the variable after `sudo`: `sudo AISENSE_LANG=vi aisense nics`. Logs on the machine are always in English and are translated when the page shows them.
+
+## Removing AiSense
+
+Removing AiSense: in the unpacked package folder (download the same version again if it is gone) run `sudo ./uninstall.sh`. It asks whether to delete the settings too. `--purge` deletes everything, `--keep` keeps them for a later install. Restart the machine afterwards.
+
+## What stays and what goes
+
+|Part|After removing|
+|---|---|
+|Services, nftables rules and system accounts of AiSense|All removed|
+|Network|Back to the netplan files from before. **The address of the machine may differ**, the LAN gets no DHCP and no Internet through it|
+|SSH|As Ubuntu had it. Keys accepted in AiSense are written back to `~/.ssh/authorized_keys`; the old file stays beside it, ending `.before-uninstall` (from 0.22.5)|
+|Settings, accounts, logs|Kept in `/etc/aisense` and `/var/lib/aisense`, unless you choose to delete them|
+|Ubuntu packages that were added (dnsmasq, chrony, Suricata…)|**Stay** on the machine (dnsmasq and Suricata turned off). To remove: `sudo apt remove name`|
+
+> Before removing: have a screen and keyboard or a console at hand, and download a backup if you may come back. If it is the firewall of your network, put the replacement in first.

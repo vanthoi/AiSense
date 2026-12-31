@@ -107,11 +107,17 @@ ok "undo restores the DNS servers"           grep -q '^server=203.0.113.9$' $W/d
 
 echo "-- fallback rules"
 sed -n '/^const lockdown = `/,/^`/p' internal/engine/protect.go | sed 's/^const lockdown = `//; s/^`$//; s/%[ds]/22, 8443/' > "$W/lockdown.nft"
+pkill -STOP -f "^nft monitor" # or AiSense puts its rules back before we have looked
+sleep 6 # a check it had already set for its own last change runs out
 ok "they load"                               nft -f "$W/lockdown.nft"
 no "nothing passes through"                  $L $C http://203.0.113.9/
 ok "LAN still reaches the admin page"        $L $C https://192.168.1.1:8443/
 no "Internet does not"                       $I $C https://203.0.113.2:8443/
 api POST audit >/dev/null; ok "AiSense puts its own rules back" $L $C http://203.0.113.9/
+pkill -CONT -f "^nft monitor"; sleep 6
+nft insert rule inet aisense forward drop
+sleep 3; ok "a change from outside is undone at once" $L $C http://203.0.113.9/
+ok "and names the program that made it"      grep -q 'changed by program nft' "$W/state/incidents.json"
 
 echo "-- DHCP"
 leased() { for _ in 1 2 3 4 5; do $L python3 test/dhcp_probe.py eth0 192.168.1.100 192.168.1.200 && return 0; sleep 1; done; return 1; } # dnsmasq may be slow on a busy machine

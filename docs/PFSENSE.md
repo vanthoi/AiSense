@@ -9,12 +9,12 @@ Under Backup & restore, choose the pfSense backup file (`config.xml`). You say w
 | Interfaces: static, DHCP, PPPoE, IPv6 | Yes | IPv6 types AiSense does not have |
 | VLAN, bridge, LAGG, GRE, GIF | Yes | Rules on single ports of a bridge |
 | Aliases | Partly | Aliases that download their list: use Block lists |
-| Rules, floating rules | Partly | "Everything but", choosing by source port or single ICMP types, floating rules without "quick" |
+| Rules, floating rules | Partly (with connection limits and the gateway of a rule) | "Everything but", choosing by source port or single ICMP types, floating rules without "quick" |
 | Schedules | Partly | Dates, and different hours on different days |
 | Port forward | Partly | "Do not forward", source port, some port ranges. Doubtful ones are imported switched off |
 | Outbound NAT, 1:1 NAT | Partly | 1:1 limited to one destination |
 | Virtual IP, gateway groups, static routes | Partly | Types of virtual IP AiSense does not have |
-| DHCP and reservations | Partly | Own DNS server, gateway or second range per network; reservations without a fixed address |
+| DHCP and reservations | Partly (with MAC addresses refused, only-reserved) | Own DNS server, gateway or second range per network; reservations without a fixed address |
 | DNS | Partly | Upstream servers, resolver and DNSSEC, host and domain overrides. No custom options, host aliases or access lists |
 | Dynamic DNS | Partly | Providers AiSense does not have |
 | Wake-on-LAN, UPnP, IGMP proxy | Yes | |

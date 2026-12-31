@@ -26,3 +26,20 @@ Tabs on the assignment page:
 - **Bridges:** several cards as one LAN.
 - **LAGGs:** several cables to one switch as a single link: failover, LACP (combined bandwidth) or load balance.
 - **GREs / GIFs:** tunnels to another router. They do not encrypt.
+
+## Choosing the type of a port
+
+|Connected to the port|Type|DHCP Server|Rules|
+|---|---|---|---|
+|The Internet line|WAN|No|Nothing to add|
+|People's machines, your Wi-Fi|LAN or VLAN|On|Pass what is needed|
+|Guests, cameras, devices you do not trust|A LAN or VLAN of their own|On|Internet only, block the other networks|
+|SFP module, provider modem (only to see its page)|LAN, a fixed address in the device's network|**No**|**None**|
+|The administrator's own machine|Management|As needed|Devices here may sign in to the firewall and are not shut out for probing|
+- A new LAN without rules says on its tab that every new connection from it is blocked. For an SFP module or modem, leave it so. The automatic **icmpv6** line stays because IPv6 needs it.
+- Apply, try the Internet, then press **Keep**, above all when the port also carries the VLAN of the WAN.
+
+## A port to an SFP module or provider modem
+
+- The in/out numbers of a port count **every frame**, also those of a WAN VLAN on that port and packets that are then dropped. Moving numbers do not mean the device sends to the Internet.
+- Firewall rules cannot control what a module sends by itself into the provider's fibre: that never passes the firewall.

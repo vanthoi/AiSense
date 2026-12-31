@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 
@@ -64,6 +65,12 @@ func (e *Engine) BlockOutside(ip string, d time.Duration) error {
 	}
 	if d < time.Minute || d > 24*time.Hour {
 		return errors.New("the blocking time must be between 1 minute and 1 day")
+	}
+	// A block that lasts longer already stays: banning again replaces it, and a
+	// detector also sees what the firewall dropped from a blocked address.
+	until := time.Now().Add(d)
+	if l, err := e.Bans(); err == nil && slices.ContainsFunc(l, func(b Ban) bool { return b.Set != compile.BanAdmin && b.covers(a) && b.Until.After(until) }) {
+		return nil
 	}
 	return e.Ban(a.String(), compile.BanFound, d)
 }

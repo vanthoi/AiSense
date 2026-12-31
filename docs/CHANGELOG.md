@@ -2,6 +2,29 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
+## 0.22.5 (31 December 2026)
+
+**Added**
+- General settings: **Only these addresses may administer** (SSH and the web page); changing a LAN network that the list does not have is asked about.
+- A firewall rule takes a MAC address as its source.
+- A LAN/VLAN machine probing the firewall is shut out of it for 15 minutes (DHCP, DNS and the Internet go on).
+- A port with VLANs shows the traffic of its own interface, with the whole port below.
+- The firewall log can be filtered by destination IP.
+
+**Changed**
+- With one WAN the monitored addresses are pinged every 5 seconds (was every second), down after 30 seconds. With 2 or more WANs as before.
+- Rules changed from outside are put back after about a second (was up to a minute); the incident names the program, PID and user if still running.
+- Device map: new pictures of the Internet and the firewall.
+- The name of the Management type says that its devices may sign in to the firewall.
+
+**Fixed**
+- Signed out on a page with a graph, the sign-in form flickered and no password could be typed.
+- The intrusion detection plugin (Suricata) with blocking on could shorten a block that stood (for example 7 days to 15 minutes).
+- Removing AiSense left its SSH settings in force (even with everything deleted), plugin data and a file of Unbound.
+- Import from pfSense: the report no longer lists SNMP as not imported when it was.
+- Removing AiSense stopped halfway on a machine that had had SNMP on.
+- Sites and apps shows a mark for Tuya.
+
 ## 0.22.4 (30 December 2026)
 
 **Security**

@@ -12,6 +12,7 @@ import (
 	"aisense/internal/rescue"
 	"aisense/internal/secret"
 	"aisense/internal/sshd"
+	"aisense/internal/sysinfo"
 	"aisense/internal/trace"
 	"bytes"
 	"context"
@@ -108,6 +109,12 @@ var (
 )
 
 type Engine struct {
+	ownMu    sync.Mutex // what ports with VLANs move by themselves, see own.go
+	counting string
+	ownDevs  []string
+	own      map[string]sysinfo.Own
+	ownAt    time.Time
+	changer  atomic.Pointer[string] // who last changed our table, for Audit
 	// LeaseFile is where dnsmasq keeps the addresses it gave out.
 	LeaseFile string
 	wanLost   bool // the other machine of the pair reaches more WANs
@@ -313,6 +320,7 @@ func (e *Engine) Refresh() {
 	e.blocklists(cur, false) // the addresses of WAN, which are never blocked, may have changed
 	ended := e.schedules(cur)
 	e.shape(cur)
+	e.countPorts(cur)
 	rs, err := e.ruleset(cur)
 	if err != nil {
 		trace.Detail("the rules cannot be made for the present addresses: %v", err)

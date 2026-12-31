@@ -58,3 +58,19 @@ Trước câu hỏi đầu tiên, mỗi người dùng được xem những đi�
 ## Ngôn ngữ
 
 Mặc định là tiếng Anh. Đổi trên trang web ở ô chọn ngôn ngữ (mỗi trình duyệt tự nhớ). Dòng lệnh: `./install.sh --lang vi`, hoặc đặt biến ngay sau `sudo`: `sudo AISENSE_LANG=vi aisense nics`. Nhật ký trong máy luôn ghi tiếng Anh, trang web dịch khi hiển thị.
+
+## Gỡ AiSense
+
+Gỡ AiSense: vào thư mục gói đã giải nén (không còn thì tải lại đúng bản) rồi chạy `sudo ./uninstall.sh`. Nó hỏi có xóa luôn cài đặt không. `--purge` xóa hết, `--keep` giữ lại để cài lại sau. Gỡ xong khởi động lại máy.
+
+## Gỡ xong còn gì, mất gì
+
+|Phần|Sau khi gỡ|
+|---|---|
+|Dịch vụ, luật nftables, tài khoản hệ thống của AiSense|Gỡ hết|
+|Mạng|Trở về cấu hình netplan trước khi cài. **Địa chỉ IP của máy có thể khác**, LAN không còn được cấp DHCP và không còn ra Internet qua máy này|
+|SSH|Trở về như Ubuntu trước đó. Khóa đã chấp nhận trong AiSense được ghi lại vào `~/.ssh/authorized_keys`; tệp cũ giữ bên cạnh, đuôi `.before-uninstall` (từ bản 0.22.5)|
+|Cài đặt, tài khoản, nhật ký|Giữ trong `/etc/aisense`, `/var/lib/aisense`, trừ khi chọn xóa|
+|Gói Ubuntu đã cài thêm (dnsmasq, chrony, Suricata…)|**Vẫn còn** trên máy (dnsmasq, Suricata đã tắt). Muốn bỏ thì dùng `sudo apt remove tên-gói`|
+
+> Trước khi gỡ: chuẩn bị đường vào máy bằng màn hình, bàn phím hoặc console, và tải một bản sao lưu nếu có thể còn dùng lại. Đang là tường lửa của cả mạng thì cắm thiết bị thay thế trước.

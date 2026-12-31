@@ -14,3 +14,4 @@
 - Có cả IPv6: kẻ tấn công bị khóa cả dải /64.
 - Phát hiện xâm nhập (IDS) là plugin Suricata: cảnh báo, và chặn địa chỉ tấn công nếu bạn bật. Phải chọn card cần theo dõi trong cài đặt plugin. Khác với Chống tấn công (xét hành vi kết nối từ WAN), Suricata đọc nội dung gói và thấy cả máy trong mạng gọi ra ngoài; nó không thay được Chống tấn công.
 - Tấn công làm nghẽn cả đường truyền thì chỉ nhà mạng chặn được.
+- **Máy trong LAN hoặc VLAN dò cổng tường lửa** (từ bản 0.22.5): thử quá ngưỡng số cổng trong một phút thì mất đường vào tường lửa 15 phút, vẫn giữ DHCP, DNS và Internet. Cổng Quản lý, địa chỉ tin cậy và địa chỉ được quản trị không bị cấm. Tắt được ở cài đặt Chống tấn công.

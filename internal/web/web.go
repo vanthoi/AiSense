@@ -641,7 +641,23 @@ func (s *Server) putConfig(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := allowsMe(c, clientIP(r)); err != nil {
+		return nil, err
+	}
 	return true, s.Eng.SetDraft(c, rev)
+}
+
+func allowsMe(c *config.Config, me string) error {
+	a, err := netip.ParseAddr(me)
+	if len(c.Web.Allow) == 0 || err != nil || a.Unmap().IsLoopback() {
+		return nil
+	}
+	for _, x := range c.Web.Allow {
+		if p, err := config.ParseAddress(x); err == nil && p.Contains(a.Unmap().WithZone("")) {
+			return nil
+		}
+	}
+	return fmt.Errorf("your own address %s is not among those that may administer: add it, or you would be shut out", me)
 }
 
 func (s *Server) logs(r *http.Request) (any, error) {

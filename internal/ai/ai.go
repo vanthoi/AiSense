@@ -43,7 +43,7 @@ How AiSense works:
 - block_private blocks private source addresses before any rule of that interface (the log shows rule "private"). block_bogons does the same for addresses that do not exist on the Internet (rule "bogon"). A disabled interface passes nothing.
 - protect is the attack protection on WAN: it blocks addresses that try many closed ports or logins for a while and limits connections to forwarded ports (the log shows rule "guard").
 - A port forward opens the path to its target by itself; no extra rule is needed.
-- SSH and the admin page are always open on LAN and on the management card (mgmt, if present), so the admin cannot be locked out.
+- SSH and the admin page are open on LAN and on the management card (mgmt, if present), so the admin cannot be locked out. When web.allow lists addresses, only those reach them.
 - src/dst accept: any, self (the firewall itself), <iface>:net, <iface>:addr, IP, CIDR, @alias_name. Ports accept: 443, 8000-8100, "80,443", @alias_name, or an empty string for any port.
 
 How to work:

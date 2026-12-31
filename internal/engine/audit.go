@@ -142,6 +142,9 @@ func (e *Engine) Audit() AuditState {
 		if err != nil {
 			what, detail = "The AiSense rule table is missing or unreadable", err.Error()
 		}
+		if who := e.changer.Load(); who != nil {
+			detail = "changed by " + *who + "\n" + detail // read before loading, which is a change too
+		}
 		err := e.load(e.loaded)
 		ok = err == nil
 		e.incident(what, detail, err)
@@ -168,7 +171,7 @@ func (e *Engine) Audit() AuditState {
 	e.audit.Foreign = []string{}
 	if ts, err := e.kernel.Tables(); err == nil {
 		for _, t := range ts {
-			if t != compile.Table && t != compile.BlockTable {
+			if t != compile.Table && t != compile.BlockTable && t != countTable {
 				e.audit.Foreign = append(e.audit.Foreign, t)
 			}
 		}

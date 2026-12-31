@@ -1,9 +1,11 @@
 package engine
 
 import (
+	"aisense/internal/compile"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -157,11 +159,11 @@ func TestClockGoesBack(t *testing.T) {
 	}
 }
 
-type fakeKernel struct{}
+type fakeKernel struct{ bans []Ban }
 
 func (*fakeKernel) Table() (string, error)    { return "", nil }
 func (*fakeKernel) Tables() ([]string, error) { return nil, nil }
-func (*fakeKernel) Bans() ([]Ban, error)      { return nil, nil }
+func (k *fakeKernel) Bans() ([]Ban, error)    { return slices.Clone(k.bans), nil }
 
 func TestBackupInterval(t *testing.T) {
 	e, _, _ := start(t)
@@ -202,5 +204,37 @@ func TestBackupInterval(t *testing.T) {
 	c = c.Clone()
 	if c.AutoBackup.Minutes = 1; c.Validate() == nil {
 		t.Error("1 minute accepted")
+	}
+}
+
+func TestDetectorNeverShortensABlock(t *testing.T) {
+	e, _, _ := start(t)
+	week := time.Now().Add(7 * 24 * time.Hour)
+	k := &fakeKernel{[]Ban{{IP: "203.0.113.9", Set: compile.BanHand, Until: week}, {IP: "2001:db8:1:2::", Net: true, Set: compile.BanScan, Until: week}}}
+	e.kernel = k
+	var ran []string
+	e.run = func(input, name string, args ...string) error {
+		ran = append(ran, input+strings.Join(args, " "))
+		return nil
+	}
+	added := func(ip string) bool {
+		t.Helper()
+		ran = nil
+		if err := e.BlockOutside(ip, time.Hour); err != nil {
+			t.Fatal(ip, err)
+		}
+		return strings.Contains(strings.Join(ran, "\n"), compile.BanFound)
+	}
+	for _, ip := range []string{"203.0.113.9", "2001:db8:1:2::77"} {
+		if added(ip) || len(ran) != 0 {
+			t.Error(ip, "was blocked for longer already, but was touched", ran)
+		}
+	}
+	if !added("203.0.113.10") {
+		t.Error("an address not blocked yet must be")
+	}
+	k.bans[0].Until = time.Now().Add(time.Minute)
+	if !added("203.0.113.9") {
+		t.Error("a block about to end must be made longer")
 	}
 }

@@ -22,7 +22,7 @@ type Ban struct {
 	Until  time.Time `json:"until"`
 }
 
-var banReason = map[string]string{compile.BanScan: "Tried many closed ports", compile.BanLogin: "Tried many logins", compile.BanHand: "Blocked by hand", compile.BanAdmin: "Guessed passwords: may not sign in", compile.BanFound: "Reported as attacking by intrusion detection"}
+var banReason = map[string]string{compile.BanScan: "Tried many closed ports", compile.BanLogin: "Tried many logins", compile.BanHand: "Blocked by hand", compile.BanAdmin: "Guessed passwords: may not sign in", compile.BanFound: "Reported as attacking by intrusion detection", compile.BanProbe: "A machine inside tried many ports of the firewall"}
 
 type nftList struct {
 	Nftables []struct {

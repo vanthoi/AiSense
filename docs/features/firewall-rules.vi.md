@@ -26,3 +26,20 @@ Lưu đưa thay đổi vào bản nháp. **Áp dụng** cho chạy thử; không
 
 ## Nâng cao
 Hệ thống, Cài đặt chung, Nâng cao: số kết nối tối đa, thời gian giữ kết nối, lọc route tĩnh, TFTP proxy, Don't-Fragment, IP ID ngẫu nhiên, offload của card.
+
+## Luật của bạn so với luật tự sinh
+
+Bạn không sửa được luật tự sinh, nhưng luật **chặn** của bạn thường đứng trước nó. Luật xét từ trên xuống, trúng cái đầu tiên là dừng.
+
+|Muốn chặn|Được không|Cách làm|
+|---|---|---|
+|LAN sang VLAN hay LAN khác|Được|Ở tab LAN, thêm luật Chặn tới mạng kia, đặt **trên** luật cho đi mọi nơi|
+|Một máy sang một máy ở **mạng khác**|Được|Như trên, nguồn và đích là địa chỉ hai máy|
+|Máy trong mạng dùng DNS hay giờ của tường lửa|Được|Luật Chặn ở interface đó|
+|Người dùng VPN, hoặc máy trong mạng đi vào cổng đã mở (NAT reflection)|Được, bằng **Floating**|Luật ở tab interface không thắng được phần cho qua tự sinh này|
+|Máy trong LAN vào trang quản trị, SSH|Được|Luật ở tab LAN không thắng được luật chống tự khóa. Dùng **Máy bị chặn** (DHCP Server), hoặc từ bản 0.22.5 danh sách **Chỉ các địa chỉ này được quản trị** (Cài đặt chung)|
+|Hai máy **cùng một mạng** thấy nhau|Không|Chúng nói chuyện qua switch hoặc Wi-Fi, không qua tường lửa. Tách VLAN, hoặc bật cách ly cổng trên switch, cách ly máy khách trên AP|
+
+> Luật chặn mới không cắt kết nối đã mở. Thử lại bằng kết nối mới, hoặc khởi động lại máy bị chặn.
+
+- **Nguồn theo địa chỉ MAC** (từ bản 0.22.5): trong ô Nguồn, chọn máy ở nhóm "Máy theo địa chỉ MAC" hoặc gõ MAC (nhiều MAC cách nhau dấu phẩy). Máy đổi IP vẫn bị luật bắt. Ví dụ chặn một máy sang VLAN kế toán mà vẫn ra Internet. Chỉ đúng với máy nối thẳng vào LAN hoặc VLAN của tường lửa: sau router hay switch L3 thì tường lửa chỉ thấy MAC của thiết bị đó; MAC cũng giả được. Muốn chặn hẳn một máy cho nhanh thì dùng nút **Chặn** ở Trạng thái › DHCP leases.

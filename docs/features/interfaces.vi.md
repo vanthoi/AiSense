@@ -27,3 +27,20 @@ Các thẻ trên trang gán card:
 - **Bridges:** gộp nhiều card thành một LAN.
 - **LAGGs:** nhiều dây tới một switch thành một đường: dự phòng, LACP (gộp băng thông) hoặc chia tải.
 - **GREs / GIFs:** đường hầm tới router khác. Không mã hóa.
+
+## Chọn kiểu cổng cho hợp lý
+
+|Nối vào cổng|Kiểu nên chọn|DHCP Server|Luật|
+|---|---|---|---|
+|Đường Internet|WAN|Không|Không cần thêm|
+|Máy người dùng, Wi-Fi nội bộ|LAN hoặc VLAN|Bật|Cho đi những nơi cần|
+|Khách, camera, thiết bị không tin|LAN hoặc VLAN riêng|Bật|Chỉ cho ra Internet, chặn sang mạng khác|
+|Module SFP, modem nhà mạng (chỉ để xem trang của nó)|LAN, IP tĩnh cùng dải với thiết bị|**Không**|**Không thêm**|
+|Máy riêng của người quản trị|Quản lý|Tùy|Thiết bị ở đây được đăng nhập vào tường lửa và không bị tự cấm khi dò cổng|
+- Cổng LAN mới chưa có luật thì tab của nó ghi "Chưa có rule: mọi kết nối mới từ interface này bị chặn". Với module SFP hay modem, để nguyên như vậy là đúng. Dòng tự động **icmpv6** vẫn có vì IPv6 cần nó.
+- Thêm xong, Áp dụng, thử Internet rồi mới bấm **Giữ cấu hình**, nhất là khi cổng đó còn chở VLAN của WAN.
+
+## Cổng nối module SFP, modem nhà mạng
+
+- Số liệu in/out của cổng đếm **mọi khung dữ liệu**, gồm cả WAN VLAN chạy trên cổng đó và cả gói sẽ bị chặn. Số vẫn nhảy không có nghĩa là thiết bị đang gửi ra Internet.
+- Luật tường lửa không quản được thứ module tự gửi về phía đường quang của nhà mạng, vì gói đó không đi qua tường lửa.

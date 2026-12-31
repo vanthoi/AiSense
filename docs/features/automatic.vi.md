@@ -3,7 +3,7 @@
 [Mọi tính năng](../FEATURES.vi.md) · [English](automatic.md)
 
 ## Vì sao cấu hình ít mà vẫn an toàn
-Với AiSense bạn thường chỉ cần nói **muốn gì** (bật DHCP, mở cổng, thêm thiết bị VPN). Các luật, NAT và cài đặt dịch vụ đi kèm được chương trình tự sinh ra. Đây **không phải AI làm thay** và cũng không phải mở lỏng cho dễ.
+Với AiSense, bạn chỉ cần **bật chức năng mình cần** (DHCP, mở cổng, thêm thiết bị VPN). Luật tường lửa, NAT và cài đặt dịch vụ đi kèm được tạo theo **quy tắc cố định** của chương trình, **hiện đầy đủ để bạn xem**, và tự gỡ khi bạn tắt chức năng.
 
 - **Luật cố định trong mã, không phải AI quyết định.** Cùng một cấu hình luôn sinh ra đúng một bộ luật nftables. Không có AI nào chạy trong tường lửa; không nhập API key thì mọi thứ vẫn hoạt động đầy đủ.
 - **Mặc định là chặn.** Kết nối vào tường lửa và đi xuyên qua đều bị chặn nếu không có gì cho phép. Bản cài mới chỉ có một luật: LAN được đi ra mọi nơi. Interface thêm sau chưa có luật nào nên chưa đi đâu được.
@@ -84,8 +84,10 @@ Danh sách cấm đứng **đầu tiên**, trước port forward và trước m�
 - **Nạp nguyên khối:** bộ luật vào kernel một lần, rồi được đọc lại để chắc không thiếu, không thừa luật.
 - **Không xác nhận thì quay về** (60 giây, 180 giây khi đổi địa chỉ hoặc PPPoE).
 - **Khởi động:** luật được nạp trước khi mạng bật. Không nạp được bộ luật nào thì WAN bị giữ tắt, chỉ quản trị được từ bên trong.
-- **Mỗi phút** so lại luật đang chạy và tệp dùng lúc khởi động; bị sửa thì khôi phục và báo.
+- Luật bị sửa từ ngoài thì khôi phục và báo (từ bản 0.22.5 gần như ngay, kèm chương trình đã sửa); luật đang chạy và tệp dùng lúc khởi động còn được so lại **mỗi phút**.
 - **Cập nhật lỗi** (AiSense hoặc Ubuntu) thì quay về bản cũ.
 - **Cấu hình hỏng do mất điện** được khôi phục từ bản sao lúc khởi động.
 - **Ổ đĩa đầy từ 90%** thì tự dọn nhật ký cũ và gói đã tải, không đụng cấu hình và bản sao lưu.
 - **Mật khẩu, khóa** được mã hóa trên đĩa; trang web chạy bằng người dùng không có quyền root.
+
+> **Lưu ý:** **Giới hạn cần biết.** (1) Hoàn tác không cắt kết nối đã mở trong lúc thử: một luật lỡ mở quá rộng thì kết nối đã vào theo nó vẫn còn cho tới khi tự đóng; muốn cắt ngay thì khởi động lại máy. (2) Nếu có ai xóa cả bảng luật, AiSense nạp lại luật nhưng các lệnh cấm tạm lúc đó bị mất; địa chỉ tấn công lại sẽ bị cấm lại. (3) Người có quyền root trên máy vẫn tắt được AiSense: hãy giữ kỹ mật khẩu, khóa SSH và quyền sudo.

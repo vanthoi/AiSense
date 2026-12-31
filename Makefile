@@ -4,7 +4,7 @@ ifneq ($(wildcard $(RAM)),)
 export GOCACHE := $(RAM)
 endif
 export CGO_ENABLED := 0
-VERSION := 0.22.4
+VERSION := 0.22.5
 # One package for every processor, see install.sh. The name stays: installed
 # versions look for it.
 PKG := aisense-$(VERSION)-linux-amd64
@@ -45,7 +45,7 @@ i18n:
 # install by themselves what is signed with this key: keep a copy of it, and
 # never publish it.
 RELEASE_KEY ?= $(HOME)/.config/aisense/release.key
-release: package
+release: vuln package
 	@# A release without them cannot be installed where there is no Internet yet.
 	@ls dist/$(PKG)/packages/*.deb >/dev/null 2>&1 || { echo "packages/ is empty: not releasing"; exit 1; }
 	cd dist && sha256sum $(PKG).tar.gz > $(PKG).tar.gz.sha256
@@ -59,3 +59,7 @@ catalog: build
 	for p in plugins/*/; do (cd dist/catalog && ../aisense plugin pack ../../$$p >/dev/null) || exit 1; done
 	dist/aisense plugin catalog dist/catalog $(PLUGIN_URL)
 	cp plugins/README.md dist/catalog/
+
+# Known holes in Go and in what we build from; run before every release.
+vuln:
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...

@@ -87,13 +87,23 @@ sudo reboot</pre>
 </ol>
 <ul>
 <li>A third card as management card is recommended: SSH and the web page are always open on it, and it is never used to reach the Internet.</li>
-<li>To remove AiSense: <code>sudo ./uninstall.sh</code>.</li>
 </ul>
 <p class="self">AiSense does by itself</p><ul>
 <li class="s">Names the cards by MAC address and writes a first configuration: WAN asks for an address (a working static one is kept), the LAN gets its own network that does not overlap WAN, with DHCP on.</li>
 <li class="s">If the LAN already has another DHCP server, that of AiSense stays off.</li>
 <li class="s">Only WAN, LAN (and management) are set up; other ports stay off until you add them.</li>
+<li>Removing AiSense: in the unpacked package folder (download the same version again if it is gone) run <code>sudo ./uninstall.sh</code>. It asks whether to delete the settings too. <code>--purge</code> deletes everything, <code>--keep</code> keeps them for a later install. Restart the machine afterwards.</li>
 </ul>
+<h4>What stays and what goes</h4>
+<table>
+<tr><th>Part</th><th>After removing</th></tr>
+<tr><td>Services, nftables rules and system accounts of AiSense</td><td>All removed</td></tr>
+<tr><td>Network</td><td>Back to the netplan files from before. <b>The address of the machine may differ</b>, the LAN gets no DHCP and no Internet through it</td></tr>
+<tr><td>SSH</td><td>As Ubuntu had it. Keys accepted in AiSense are written back to <code>~/.ssh/authorized_keys</code>; the old file stays beside it, ending <code>.before-uninstall</code> (from 0.22.5)</td></tr>
+<tr><td>Settings, accounts, logs</td><td>Kept in <code>/etc/aisense</code> and <code>/var/lib/aisense</code>, unless you choose to delete them</td></tr>
+<tr><td>Ubuntu packages that were added (dnsmasq, chrony, Suricata…)</td><td><b>Stay</b> on the machine (dnsmasq and Suricata turned off). To remove: <code>sudo apt remove name</code></td></tr>
+</table>
+<p class="warn">Before removing: have a screen and keyboard or a console at hand, and download a backup if you may come back. If it is the firewall of your network, put the replacement in first.</p>
 </article>
 <article id="first-login"><h3><a href="#first-login">Sign in for the first time</a></h3>
 <ol start="1">
@@ -134,7 +144,7 @@ sudo reboot</pre>
 <h2 id="g2">AiSense does the hard part</h2>
 </article>
 <article id="why"><h3><a href="#why">Why so little setup is still safe</a></h3>
-<p>With AiSense you usually say only <b>what you want</b> (turn on DHCP, open a port, add a VPN device). The rules, NAT and service settings that go with it are made by the program. This is <b>not an AI doing it for you</b>, and it is not leaving things loose to make them easy.</p>
+<p>With AiSense you just <b>turn on what you need</b> (DHCP, an open port, a VPN device). The firewall rules, NAT and service settings that go with it are made by <b>fixed rules</b> of the program, <b>all shown for you to see</b>, and taken away when you turn it off.</p>
 <ul>
 <li><b>Fixed rules in the code, no AI deciding.</b> The same configuration always gives the same nftables ruleset. No AI runs in the firewall; without an API key everything else works in full.</li>
 <li><b>Blocked by default.</b> Connections to the firewall and through it are dropped unless something allows them. A new install has one rule: the LAN may go anywhere. An interface added later has none, so it reaches nothing yet.</li>
@@ -204,6 +214,8 @@ sudo reboot</pre>
 <article id="auto-wan"><h3><a href="#auto-wan">When one Internet line fails, it switches</a></h3>
 <ul>
 <li>AiSense does not only look at the cable: it <b>keeps pinging</b> monitor addresses through each WAN (by default 1.1.1.1, 8.8.8.8 and their IPv6 peers), so a line with link and address but no Internet is noticed.</li>
+<li><b>How much it pings:</b> with <b>2 or more WANs</b> one packet a second to each address, to change over quickly. With <b>one WAN</b> one every 5 seconds, since there is no other way to move to (from 0.22.5). Each WAN asks 2 addresses, 2 more with IPv6. These are tiny ICMP pings, not DNS queries. No answer at all for <b>6 seconds</b> (one WAN: <b>30 seconds</b>) counts as down; it is used again after <b>5 seconds</b> of working. On a line paid by volume, or when the provider blocks ping, choose <b>Do not monitor</b> on the Gateway tab; PPPoE on demand is never pinged.</li>
+<li><b>Two WANs and worried that a public DNS stops answering ping?</b> On the <b>Gateway</b> tab set <b>Monitor IP</b> to an address you trust, such as a server of your company on the Internet. Give <b>at least 2</b>: with only one, its being off makes every WAN look down. It must answer ping, be reachable through every WAN and lie beyond the provider (not their router, which answers while the Internet behind it is gone).</li>
 <li>By default 6 seconds without an answer means down; limits for packet loss and latency can drop a poor line too.</li>
 <li>When the line returns it is taken back, but only once clearly good, so it does not flap.</li>
 <li>If no line answers, one is still kept: perhaps only the monitor addresses are at fault.</li>
@@ -217,12 +229,13 @@ sudo reboot</pre>
 <li><b>Loaded in one piece:</b> the ruleset enters the kernel at once and is read back to see nothing is missing or left over.</li>
 <li><b>Not confirmed, it goes back</b> (60 seconds, 180 when addresses or PPPoE change).</li>
 <li><b>At boot</b> the rules load before the network. If none can be loaded, WAN is kept off and only the inside can administer.</li>
-<li><b>Every minute</b> the running rules and the boot file are compared; changes are undone and reported.</li>
+<li>Rules changed from outside are undone and reported (from 0.22.5 almost at once, naming the program); the running rules and the boot file are also compared <b>every minute</b>.</li>
 <li><b>A failed update</b> (AiSense or Ubuntu) goes back.</li>
 <li><b>A settings file damaged by a power cut</b> is restored at start.</li>
 <li><b>A disk 90% full</b> is cleared of old logs and downloaded packages, never settings or backups.</li>
 <li><b>Passwords and keys</b> are encrypted on disk; the web server runs as a user without root.</li>
 </ul>
+<p class="warn"><b>Limits to know.</b> (1) Going back does not cut connections opened during the trial: if a rule opened too much, what came in by it stays until it closes; restart the machine to cut it at once. (2) If someone deletes the whole rule table, AiSense loads the rules again but the temporary blocks of that moment are lost; an address that attacks again is blocked again. (3) Someone with root on the machine can still stop AiSense: guard the password, SSH keys and sudo rights.</p>
 </article>
 <h2 id="g3">Network</h2>
 </article>
@@ -240,6 +253,24 @@ sudo reboot</pre>
 </ul>
 <p class="self">AiSense does by itself</p><ul>
 <li class="s">Rules, NAT and DHCP hang on the interface (WAN, LAN), not on the card, so moving a role needs no rewriting.</li>
+</ul>
+<h4>Choosing the type of a port</h4>
+<table>
+<tr><th>Connected to the port</th><th>Type</th><th>DHCP Server</th><th>Rules</th></tr>
+<tr><td>The Internet line</td><td>WAN</td><td>No</td><td>Nothing to add</td></tr>
+<tr><td>People's machines, your Wi-Fi</td><td>LAN or VLAN</td><td>On</td><td>Pass what is needed</td></tr>
+<tr><td>Guests, cameras, devices you do not trust</td><td>A LAN or VLAN of their own</td><td>On</td><td>Internet only, block the other networks</td></tr>
+<tr><td>SFP module, provider modem (only to see its page)</td><td>LAN, a fixed address in the device's network</td><td><b>No</b></td><td><b>None</b></td></tr>
+<tr><td>The administrator's own machine</td><td>Management</td><td>As needed</td><td>Devices here may sign in to the firewall and are not shut out for probing</td></tr>
+</table>
+<ul>
+<li>A new LAN without rules says on its tab that every new connection from it is blocked. For an SFP module or modem, leave it so. The automatic <b>icmpv6</b> line stays because IPv6 needs it.</li>
+<li>Apply, try the Internet, then press <b>Keep</b>, above all when the port also carries the VLAN of the WAN.</li>
+</ul>
+<h4>A port to an SFP module or provider modem</h4>
+<ul>
+<li>The in/out numbers of a port count <b>every frame</b>, also those of a WAN VLAN on that port and packets that are then dropped. Moving numbers do not mean the device sends to the Internet.</li>
+<li>Firewall rules cannot control what a module sends by itself into the provider's fibre: that never passes the firewall.</li>
 </ul>
 </article>
 <article id="iface"><h3><a href="#iface">Set up WAN and LAN</a></h3>
@@ -340,6 +371,31 @@ sudo reboot</pre>
 <li class="s">No rules for the return direction.</li>
 <li class="s">A rule that names the LAN network follows a new address, and a new IPv6 prefix of the provider.</li>
 </ul>
+<h4>Your rules and the automatic ones</h4>
+<p>You cannot edit the automatic rules, but your <b>block</b> rules usually come before them. Rules are read from the top; the first match decides.</p>
+<table>
+<tr><th>To block</th><th>Possible</th><th>How</th></tr>
+<tr><td>LAN to a VLAN or another LAN</td><td>Yes</td><td>On the LAN tab add a Block rule to that network, <b>above</b> the rule that allows everything</td></tr>
+<tr><td>One machine reaching one on <b>another network</b></td><td>Yes</td><td>The same, with the two addresses as source and destination</td></tr>
+<tr><td>Machines using the firewall's DNS or time</td><td>Yes</td><td>A Block rule on that interface</td></tr>
+<tr><td>VPN users, or inside machines using an opened port (NAT reflection)</td><td>Yes, with <b>Floating</b></td><td>A rule on an interface tab does not beat these automatic pass rules</td></tr>
+<tr><td>LAN machines reaching the admin page and SSH</td><td>Yes</td><td>A rule on the LAN tab does not beat the anti-lockout rule. Use <b>Blocked machines</b> (DHCP Server), or from 0.22.5 the list <b>Only these addresses may administer</b> (General settings)</td></tr>
+<tr><td>Two machines on the <b>same network</b> seeing each other</td><td>No</td><td>They talk through the switch or Wi-Fi, not through the firewall. Separate them by VLAN, or use port isolation on the switch and client isolation on the access point</td></tr>
+</table>
+<p class="warn">A new block rule does not cut open connections. Test with a new connection, or restart the blocked machine.</p>
+<h4>Less for inside machines to reach</h4>
+<p>The rule "LAN to anywhere" includes the firewall itself. A company, or a network with guests, should close some:</p>
+<ol start="1">
+<li>General settings: fill <b>Only these addresses may administer</b> (from 0.22.5). Others cannot reach SSH or the web page.</li>
+<li>Firewall › Rules, LAN tab, add at the top: <b>Pass</b> to "this firewall" port 53 (DNS), then <b>Block</b> everything to "this firewall". DHCP keeps working.</li>
+<li>Let Ubuntu install security updates, restart for a new kernel, and update AiSense: fixes of the Go language come with a new AiSense.</li>
+</ol>
+<p class="warn">Closing things leaves less to try; it does not prove there is no hole. Put guests on a VLAN of their own.</p>
+<ul>
+<li><b>Only one LAN port?</b> No port of its own is needed: machines on the first LAN reach SSH and the web page, with a DHCP or a fixed address. With the list of administering addresses, give the administrator's machine a <b>fixed address</b> first (a leased one can change), or list the whole network. A second LAN or a VLAN needs a pass rule.</li>
+<li><b>Changing a LAN network with a list of administering addresses:</b> add the new network to the list first, then change the IP. The other way round the page asks when you save; if applied anyway, a machine in the new network cannot press Keep and the change is undone.</li>
+<li><b>A source by MAC address</b> (from 0.22.5): in Source, pick the machine under "Machines by MAC address" or type its MAC (several with commas). The rule still catches it after it takes another IP, for example to keep one machine out of the accounting VLAN while it reaches the Internet. Only for machines directly on a LAN or VLAN of the firewall: behind a router or layer 3 switch only that device's MAC is seen, and a MAC can be faked. To shut a machine out quickly, use <b>Block</b> under Status › DHCP leases.</li>
+</ul>
 </article>
 <article id="aliases"><h3><a href="#aliases">Aliases</a></h3>
 <p class="path">Menu: Firewall › Alias</p>
@@ -416,6 +472,9 @@ sudo reboot</pre>
 </ul>
 <p class="warn">An attack that fills the whole line can only be stopped by the provider.</p>
 <p class="warn">Cutting off stops only the way to the <b>Internet</b>. The device still reaches machines inside, other LANs and VLANs too if rules allow, so malware can still spread. To cut more: Status › DHCP leases › <b>Block</b> by MAC, then Apply (no Internet, no other networks, not even the firewall). Machines on the <b>same switch or Wi-Fi</b> talk directly, not through the firewall: unplug the cable, disconnect the Wi-Fi or shut the switch port.</p>
+<ul>
+<li><b>A LAN or VLAN machine probing the firewall</b> (from 0.22.5): more ports than the limit in a minute and it loses its way to the firewall for 15 minutes, keeping DHCP, DNS and the Internet. Management ports, trusted and administering addresses are left alone. Can be turned off in Attack protection.</li>
+</ul>
 </article>
 <article id="shaper"><h3><a href="#shaper">Bandwidth</a></h3>
 <p class="path">Menu: Firewall › Bandwidth</p>
@@ -680,6 +739,9 @@ sudo reboot</pre>
 <li><b>Settings</b> tab: days and space kept, <b>Disk write interval</b> (5 seconds by default), a log server, <b>Clear all logs</b>.</li>
 </ul>
 <p class="warn">What is still in memory is lost in a power cut.</p>
+<ul>
+<li>The firewall log filters by <b>source IP</b>, <b>destination IP</b> (from 0.22.5) and destination port. It holds only default-blocked connections and rules with logging; what the firewall itself sends is not there.</li>
+</ul>
 </article>
 <h2 id="g8">Diagnostics</h2>
 </article>
@@ -691,14 +753,46 @@ sudo reboot</pre>
 <li>Keep both safe; without the password the file cannot be opened.</li>
 </ol>
 <p><b>Restore</b>: choose the file, enter the password, <b>Load backup into draft</b>, review, <b>Apply</b>. On a new machine install AiSense first; WAN and LAN move to its cards.</p>
-<p><b>Import from pfSense</b>: choose <code>config.xml</code>, <b>Read the file</b>, give each interface a card, <b>Preview</b>, <b>Load into draft</b>, read what was left out, then Apply. Users and passwords are never imported. <a href="https://github.com/vanthoi/AiSense/blob/main/docs/PFSENSE.md">What is imported</a>.</p>
 <ul>
-<li>The backup also holds device names and kinds, blocks and the settings of Sites and apps.</li>
+<li>The backup also holds: the names and kinds you gave to devices, the blocks on each machine, and the settings of <b>Sites and apps</b> (the tab under Status › Monitoring that shows which machine uses which sites and apps). The counted figures are not backed up.</li>
+<li>On a new machine WAN and LAN move to its cards, and you are asked to install the programs of services that are on.</li>
 <li><b>Reset rules and services</b>: as newly installed, keeping cards, users, SSH and VPN.</li>
 </ul>
-<p class="self">AiSense does by itself</p><ul>
-<li class="s">On a new machine WAN and LAN move to its cards, and you are asked to install the programs of services that are on.</li>
-</ul>
+<h4>Import from pfSense</h4>
+<ol start="1">
+<li>Choose the <code>config.xml</code> of pfSense and click <b>Read the file</b>.</li>
+<li>Give each interface of pfSense a card.</li>
+<li>Click <b>Preview</b>: the page counts what was taken over of each kind and names every item left out, and why.</li>
+<li><b>Load into draft</b>, look through the pages, then Apply. Nothing changes before that.</li>
+</ol>
+<h4>What is imported</h4>
+<table>
+<tr><th> pfSense </th><th> Imported </th><th> What is left out or different </th></tr>
+<tr><td> Interfaces: static, DHCP, PPPoE, IPv6 </td><td> Yes </td><td> IPv6 types AiSense does not have </td></tr>
+<tr><td> VLAN, bridge, LAGG, GRE, GIF </td><td> Yes </td><td> Rules on single ports of a bridge </td></tr>
+<tr><td> Aliases </td><td> Partly </td><td> Aliases that download their list: use Block lists </td></tr>
+<tr><td> Rules, floating rules </td><td> Partly (with connection limits and the gateway of a rule) </td><td> "Everything but", choosing by source port or single ICMP types, floating rules without "quick" </td></tr>
+<tr><td> Schedules </td><td> Partly </td><td> Dates, and different hours on different days </td></tr>
+<tr><td> Port forward </td><td> Partly </td><td> "Do not forward", source port, some port ranges. Doubtful ones are imported switched off </td></tr>
+<tr><td> Outbound NAT, 1:1 NAT </td><td> Partly </td><td> 1:1 limited to one destination </td></tr>
+<tr><td> Virtual IP, gateway groups, static routes </td><td> Partly </td><td> Types of virtual IP AiSense does not have </td></tr>
+<tr><td> DHCP and reservations </td><td> Partly (with MAC addresses refused, only-reserved) </td><td> Own DNS server, gateway or second range per network; reservations without a fixed address </td></tr>
+<tr><td> DNS </td><td> Partly </td><td> Upstream servers, resolver and DNSSEC, host and domain overrides. No custom options, host aliases or access lists </td></tr>
+<tr><td> Dynamic DNS </td><td> Partly </td><td> Providers AiSense does not have </td></tr>
+<tr><td> Wake-on-LAN, UPnP, IGMP proxy </td><td> Yes </td><td> </td></tr>
+<tr><td> SNMP </td><td> Yes </td><td> As version 2c. A community of "public" is left switched off. No traps </td></tr>
+<tr><td> Traffic shaper </td><td> Partly </td><td> Only the speed of each line and limits; no queues or priorities </td></tr>
+<tr><td> Captive portal </td><td> Partly </td><td> One portal. Not the pfSense sign-in page, nor vouchers already handed out </td></tr>
+<tr><td> PPPoE server </td><td> Partly </td><td> One server, without its accounts </td></tr>
+<tr><td> IPsec </td><td> Partly </td><td> Sites with a pre-shared key, and phones with name and password (they need the certificate of AiSense once). No sites with certificates </td></tr>
+<tr><td> OpenVPN </td><td> Partly </td><td> One server, with certificates per device; outgoing connections with certificates. No password-only or shared-key servers </td></tr>
+<tr><td> WireGuard </td><td> Partly </td><td> One interface </td></tr>
+<tr><td> Host name, time zone, time servers </td><td> Yes </td><td> </td></tr>
+<tr><td> <b>Users and their passwords</b> </td><td> <b>No</b> </td><td> Never: create them by hand under Users. They are sensitive, and how pfSense stores them may change </td></tr>
+<tr><td> Admin password, web and SSH settings, management interface </td><td> <b>No</b> </td><td> This machine keeps its own </td></tr>
+<tr><td> Other packages, certificates no VPN uses </td><td> <b>No</b> </td><td> Set up by hand; plugins replace some packages </td></tr>
+</table>
+<p class="warn">Users and passwords are never imported. The config.xml holds keys and passwords: send it to nobody.</p>
 </article>
 <article id="tools"><h3><a href="#tools">Network tools, tables, packet capture</a></h3>
 <p class="path">Menu: Diagnostics</p>
@@ -717,7 +811,17 @@ sudo reboot</pre>
 </article>
 <article id="integrity"><h3><a href="#integrity">Rule check</a></h3>
 <p class="path">Menu: Diagnostics › Rule check</p>
-<p>AiSense compares the running rules every minute. A change from outside is undone and recorded for you to see. It cannot stop someone who already has root.</p>
+<p>AiSense watches the rules running in the kernel. A change from outside (a rule that opens a port, another policy, a deleted table) is loaded over with the right rules.</p>
+<ul>
+<li><b>When it is noticed:</b> from version 0.22.5, about a second after the change (several changes in a row: a few seconds); the rules are also compared every minute. Older versions only compare every minute.</li>
+<li><b>What is recorded:</b> the time and the lines added (+) or removed (-); from 0.22.5 also the program, its process number (PID), and the signed-in user if the program is still running.</li>
+<li><b>Who is told:</b> shown on the page; sent by email, Telegram or webhook if set up under System › General settings › Notifications.</li>
+<li>If the whole table is deleted, the temporary blocks of that moment are lost; an address that attacks again is blocked again.</li>
+</ul>
+<p class="warn">It cannot stop someone who already has root: they can stop AiSense itself.</p>
+<ul>
+<li>See also the limits of going back under [Safety nets](#auto-safety).</li>
+</ul>
 </article>
 <article id="report"><h3><a href="#report">Report a problem</a></h3>
 <p class="path">Menu: Diagnostics › Report a problem</p>
@@ -869,24 +973,114 @@ sudo reboot</pre>
 <p class="self">AiSense does by itself</p><ul>
 <li class="s">Copies the chosen settings, keeps open connections across a change-over, opens the sync ports on the link only.</li>
 </ul>
+<h4>Copying goes one way: primary → secondary</h4>
+<ul>
+<li>Only the parts ticked under <b>Settings to copy</b> are copied, and only from the primary to the secondary. The secondary <b>never</b> sends settings back.</li>
+<li>A change made on the secondary to a copied part is overwritten: within seconds while the primary runs, or as soon as it is back. The secondary keeps no copy of it.</li>
+<li>What is not copied (addresses, cards, name, admin account, HA settings) stays as each machine has it.</li>
+<li>If you had to change something on the secondary while the primary was down: <b>before starting the primary</b>, note the change (or download a backup on the secondary), then make it again on the primary.</li>
+</ul>
+<h4>How the traffic between the two is protected</h4>
+<table>
+<tr><th>Data</th><th>Protection</th></tr>
+<tr><td>Settings and accounts copied over</td><td>Encrypted with the shared password (AES-256) inside HTTPS; the password never crosses the wire; an old copy cannot be sent again</td></tr>
+<tr><td>Status questions, DHCP leases</td><td>Inside HTTPS, signed with the shared password; the two do not check each other's certificate</td></tr>
+<tr><td>Table of open connections (conntrackd, port 3780)</td><td><b>Not encrypted</b>: whoever can listen on the link sees addresses and ports in use</td></tr>
+<tr><td>Claim of the shared addresses (VRRP)</td><td><b>Not encrypted or authenticated</b>, sent on the networks that have a shared address; a stranger on those can forge it and disrupt</td></tr>
+</table>
+<p class="warn">Connect the two with a direct cable, not through a shared switch; use a long shared password.</p>
 </article>
 <article id="ai"><h3><a href="#ai">AI assistant</a></h3>
 <p class="path">Menu: System › AI assistant</p>
-<p>Needs your own API key of Claude, OpenAI or Gemini.</p>
+<p>The assistant is <b>optional</b>. Without an API key nothing is sent anywhere and the firewall has all its features. With a key, the AI still only <b>reads and drafts proposals</b>; the administrator applies them.</p>
+<h4>Turning it on</h4>
 <ol start="1">
-<li><b>Provider</b>: choose the company and paste the key (stored encrypted). <b>How to get an API key</b> helps.</li>
-<li>Read <b>What is sent to the AI?</b>, then <b>Agree and send</b>.</li>
-<li>Ask in plain words, such as "make a guest network that only reaches the Internet".</li>
-<li>Look at the proposal, <b>Preview</b>, take it into the draft, then Apply and Keep.</li>
+<li>Click <b>Provider</b>, choose Claude (Anthropic), ChatGPT (OpenAI) or Gemini (Google) and paste your API key. The page shows <b>How to get an API key</b> with the link of each company.</li>
+<li>Choose the model in the box beside Send (the list comes from the provider).</li>
+<li>Type your question in your own words and <b>Send</b>. The first time, each user has to read <b>What the assistant sees and can do</b> and click <b>Agree and send</b>. <b>What is sent to the AI?</b> shows it again at any time.</li>
 </ol>
 <ul>
-<li>It changes nothing by itself, runs no commands, and cannot change accounts, web access, SSH, cron, certificates, the update source or plugins.</li>
+<li>The key is stored encrypted, never shown again, and can be removed. Use a separate key for AiSense with a spending limit; the provider charges you.</li>
 </ul>
-<p class="warn">IP and MAC addresses and device names are sent to the provider; passwords and keys are not. Do not type passwords into the question box.</p>
+<h4>What to ask</h4>
+<ul>
+<li>"Why can't 192.168.1.50 reach port 8080?"</li>
+<li>"Did anyone scan ports from the Internet last night?"</li>
+<li>"Make a guest network that reaches only the Internet, not the inside."</li>
+<li>"Forward port 443 to 192.168.1.20, only for one address of our company."</li>
+</ul>
+<h4>From a question to a real change</h4>
+<ol start="1">
+<li>The AI reads what the question needs; the page shows what it is doing (reading the configuration, searching the logs…).</li>
+<li>It drafts a <b>proposal</b>: title, explanation and risks, each operation, and <b>What changes exactly</b> (old → new value, worked out by AiSense from the settings, not from what the AI says), with the warnings of AiSense.</li>
+<li>You click <b>Preview</b> (into the draft), <b>Ignore</b> or <b>Delete</b>. Passwords that are needed you type yourself; the AI never learns them.</li>
+<li>The matching page opens. Click <b>Apply</b>, try the network, and only then <b>Keep this configuration</b>. If you do not, the old one comes back.</li>
+</ol>
+<h4>What the AI can read</h4>
+<table>
+<tr><th>The AI can read</th><th>Which is</th></tr>
+<tr><td>Configuration</td><td>Cards and interfaces, aliases, rules, NAT, DHCP, DNS, routing, VPN and the other settings it may change</td></tr>
+<tr><td>State</td><td>Addresses, CPU, RAM, connection count, rule check results, changes made from outside</td></tr>
+<tr><td>Firewall log</td><td>Summaries, and single lines when needed (at most 200 at a time)</td></tr>
+<tr><td>Plugins</td><td>Name, state and settings, without password fields</td></tr>
+</table>
+<ul>
+<li>It reads only while answering what you sent, and only what it needs.</li>
+<li><b>Removed before sending:</b> passwords, the PPPoE account, API keys, tokens, private and shared keys of VPNs, DDNS update addresses.</li>
+<li><b>Still sent:</b> IP addresses (your public one too), MAC addresses, device names, domain names, user names and the descriptions you typed.</li>
+</ul>
+<p class="warn">The data goes straight from your firewall to the company you chose, under its terms; nothing goes to the author of AiSense or anyone else. Do not type passwords into the question. Where information must not leave the network, do not turn the assistant on.</p>
+<h4>What it can and cannot do</h4>
+<table>
+<tr><th>Task</th><th>AI</th></tr>
+<tr><td>Draft changes to networks, VLAN, Wi-Fi, DHCP, DNS, rules, NAT, VPN, several WANs, bandwidth limits, address blocking…</td><td>Proposes only</td></tr>
+<tr><td>Apply or keep a configuration by itself</td><td>No</td></tr>
+<tr><td>Run commands on the machine</td><td>No</td></tr>
+<tr><td>Administrator accounts, web access, SSH, scheduled commands, certificates, update source</td><td>Cannot change</td></tr>
+<tr><td>Plugins</td><td>Only says what to set</td></tr>
+</table>
+<ul>
+<li>Log lines and host names can be written by an attacker to mislead an AI. That is why it cannot act by itself; read <b>What changes exactly</b> before you apply.</li>
+<li>The AI can be wrong. Take a proposal as the opinion of a helper, not as a verdict.</li>
+</ul>
+<h4>The conversation</h4>
+<ul>
+<li>There is one conversation for the machine: other administrators see it, and view-only users can read it but not ask.</li>
+<li>It is not written to disk: restarting the service, <b>New conversation</b> or another provider ends it.</li>
+</ul>
 </article>
 <article id="about"><h3><a href="#about">About</a></h3>
 <p class="path">Menu: System › About</p>
-<p>The running version, help and community links, licence.</p>
+<p><b>AiSense</b> turns an ordinary computer running Ubuntu into a firewall and router for a home, a school or a company. Everything is done on its web page. Inspired by pfSense, AiSense is written entirely from scratch in Go and filters packets with nftables of the Linux kernel.</p>
+<h4>In short</h4>
+<table>
+<tr><th>Point</th><th>Which means</th></tr>
+<tr><td>Safe to change</td><td>A change that cuts you off undoes itself; an update that fails goes back to the version before</td></tr>
+<tr><td>The whole network protected</td><td>Attackers, harmful addresses and advertising are stopped for every device</td></tr>
+<tr><td>Never only one road</td><td>Several Internet lines that share the load or stand in for each other; a second machine ready to take over</td></tr>
+<tr><td>From anywhere</td><td>WireGuard, OpenVPN and IPsec for phones, laptops and other offices</td></tr>
+<tr><td>Yours to grow</td><td>More features with plugins; settings brought over from pfSense</td></tr>
+<tr><td>Optional AI assistant</td><td>Drafts settings from your words; nothing happens until you approve</td></tr>
+</table>
+<h4>Open about it</h4>
+<ul>
+<li><b>AI while writing it:</b> the code was written with the help of the AI assistant Claude. AiSense has had no independent security audit.</li>
+<li><b>AI while running:</b> the firewall uses no AI to decide what to block or let through; rules are made by fixed code. The assistant works only when you have entered a key and press Send.</li>
+<li><b>You can check:</b> the <a href="https://github.com/vanthoi/AiSense">source code</a> is public; the running rules are shown on the web page; releases are signed.</li>
+</ul>
+<h4>License and responsibility</h4>
+<ul>
+<li>Free for homes, schools and companies, commercial work included, on any number of machines.</li>
+<li>It <b>may not be bought, sold</b> or rented, a machine sold with it installed included. You may charge for installing, configuring and support if you make clear AiSense itself is free.</li>
+<li>The release packages may be shared unchanged and free of charge. No changing it and offering it under another name or as your own.</li>
+<li>It comes as it is, without warranty. You are responsible for your firewall: set it up with care, keep a backup, test before real use. Full text: the LICENSE that comes with it.</li>
+</ul>
+<h4>Help</h4>
+<ul>
+<li>The <b>Report a problem</b> button on this page, or <a href="https://github.com/vanthoi/AiSense">GitHub</a> and <a href="https://discord.gg/gE9pJ86jUd">Discord</a>.</li>
+<li>The page shows the running version; name it when you report.</li>
+<li>If AiSense is useful to you, you can support its author VanThoi with the address in the <b>Support AiSense</b> box on that page (entirely voluntary).</li>
+</ul>
 </article></div><p id="none" data-w="none" hidden>Nothing matches.</p></main>
 </div>
 <footer><div class="wrap"><a href="./" data-w="home">Home</a> · <a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a></div></footer>

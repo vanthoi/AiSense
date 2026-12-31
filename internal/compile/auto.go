@@ -125,6 +125,8 @@ func autoLine(line, where string) (Auto, bool) {
 	switch {
 	case comment == "ha" || strings.Contains(line, "vrrp"):
 		a.Why = "ha"
+	case comment == "admin only":
+		a.Why = "adminonly"
 	case comment == "anti-lockout":
 		a.Why = "admin"
 	case comment == "dns of dhcp":

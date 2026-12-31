@@ -274,6 +274,7 @@ var hints = map[string]string{
 	"protect.ban3_minutes":          `third time; 0 is 1440`,
 	"protect.ban4_minutes":          `fourth time and later; 0 is 10080`,
 	"protect.no_escalate":           `do not block longer when an address comes back`,
+	"protect.no_inside":             `true: a machine of a local network that tries many ports of the firewall keeps its way to it`,
 	"protect.logins":                `SSH connections one address may open per minute; 0 is 6`,
 	"protect.admin_tries":           `wrong passwords before blocking; 0 is 5`,
 	"protect.admin_minutes":         `how long a machine inside may then not sign in; 0 is 15, at most 60`,

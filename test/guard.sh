@@ -145,5 +145,48 @@ ok "guessing with changing addresses ends"   sh -c "$(declare -f guess6); L='$L'
 ok "IPv4 is left for the others"             sh -c "$(declare -f guess); L='$L'; guess e2e-password | grep -q true"
 b=$(n); api POST audit >/dev/null; ok "no false alarm from the lists" test "$(n)" = "$b"
 
+echo "-- a machine inside that probes the firewall"
+put "c['protect']={}" >/dev/null; api POST apply >/dev/null; api POST confirm >/dev/null
+$L ip addr add 192.168.1.90/24 dev eth0; $L ip addr add 192.168.1.91/24 dev eth0
+knock() { $L python3 -c "
+import socket,time; k=[]
+for p in range(4000,4000+$2):
+    s=socket.socket(); s.bind(('$1',0)); s.setblocking(False); s.connect_ex(('192.168.1.1',p)); k.append(s)
+time.sleep(0.5)"; }
+page() { $L curl -sk -m 4 -o /dev/null --interface "$1" https://192.168.1.1:8443/; }
+knock 192.168.1.91 8;                        ok "8 ports: still welcome"          page 192.168.1.91
+knock 192.168.1.90 30;                       no "a prober loses the admin page"   page 192.168.1.90
+ok "but keeps the Internet"                  $L $C --interface 192.168.1.90 http://203.0.113.9/
+asks() { $L python3 -c "
+import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('$1',0)); s.settimeout(3)
+q=b'\\x12\\x34\\x01\\x00\\x00\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x09localhost\\x00\\x00\\x01\\x00\\x01'
+s.sendto(q,('192.168.1.1',53)); s.recv(100)"; }
+echo "      (names answer the machine beside it: $(asks 192.168.1.91 >/dev/null 2>&1 && echo yes || echo no), dnsmasq runs: $(pgrep -c dnsmasq || true))"
+ok "and names of the firewall"               asks 192.168.1.90
+ok "others are not touched"                  page 192.168.1.91
+ok "it is listed"                            sh -c "curl -sk -b $W/jar https://127.0.0.1:8443/api/protection | grep -q 192.168.1.90"
+ok "and let in again by hand"                api DELETE bans/192.168.1.90
+ok "welcome again"                           page 192.168.1.90
+
+echo "-- only listed addresses may administer"
+put "c['web']['allow']=['192.168.1.91','127.0.0.1']" >/dev/null; api POST apply >/dev/null; api POST confirm >/dev/null
+ok "the listed address gets the page"        page 192.168.1.91
+no "another one of the LAN does not"         page 192.168.1.90
+ok "it still reaches the Internet"           $L $C --interface 192.168.1.90 http://203.0.113.9/
+put "c['web']['allow']=[]" >/dev/null; api POST apply >/dev/null; api POST confirm >/dev/null
+ok "empty list: as before"                   page 192.168.1.90
+
+echo "-- a rule by hardware address"
+mac=$($L cat /sys/class/net/eth0/address 2>/dev/null || $L ip -br link show eth0 | awk '{print $3}')
+rule() { put "c['rules']=[r for r in c['rules'] if r['id']!='m1']; c['rules'].insert(0, dict(id='m1',enabled=True,interface='lan',action='block',proto='any',src='$1',dst='any',description=''${2:-}))" >/dev/null; api POST apply >/dev/null; api POST confirm >/dev/null; }
+out() { $L $C --interface "$1" http://203.0.113.9/; }
+rule "$mac"
+no "the machine with that card is blocked"   out 192.168.1.90
+no "also when it takes another address"      out 192.168.1.91
+rule "02:00:00:00:00:99,02:00:00:00:00:98"
+ok "a rule for other cards leaves it alone"  out 192.168.1.90
+rule "$mac" ,src_not=True
+ok "everyone but that card: it goes on"      out 192.168.1.90
+
 [ $fails = 0 ] || { echo "$fails failed"; cat "$W/serve.log"; exit 1; }
 echo "All attack protection checks passed"
