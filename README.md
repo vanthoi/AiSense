@@ -56,6 +56,13 @@ The whole source is here: `make build` builds it with Go. The code was written w
 
 [Features](docs/FEATURES.md) · [Coming from pfSense](docs/PFSENSE.md) · [Operations](docs/OPERATIONS.md) · [Failover pair](docs/HA.md) · [Sync between places](docs/SITESYNC.md) · [Writing plugins](docs/PLUGIN.md) · [What was tested](docs/TESTING.md) · [Changes](docs/CHANGELOG.md)
 
+## Support AiSense
+
+If AiSense keeps your network safe and running smoothly, buy its author a coffee. Every gift, however small, helps the project stay cared for and keep growing. Thank you!
+
+- USDT on **BNB Smart Chain (BEP20)**: `0x2e9795d38ef3fdd8ad6debad3fddb0d2a61e6503`
+- Send only USDT over that network; money sent any other way is lost.
+
 ## License
 
 Free of charge for any lawful use, including at work. It may not be bought or sold. See [LICENSE](LICENSE).

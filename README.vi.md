@@ -56,6 +56,16 @@ Toàn bộ mã nguồn ở đây: `make build` để biên dịch bằng Go. Mã
 
 [Tính năng](docs/FEATURES.vi.md) · [Chuyển từ pfSense](docs/PFSENSE.vi.md) · [Vận hành](docs/OPERATIONS.vi.md) · [Hai máy dự phòng](docs/HA.vi.md) · [Đồng bộ giữa các nơi](docs/SITESYNC.vi.md) · [Viết plugin](docs/PLUGIN.vi.md) · [Đã kiểm thử gì](docs/TESTING.vi.md) · [Thay đổi](docs/CHANGELOG.vi.md)
 
+## Ủng hộ AiSense
+
+Nếu AiSense giúp mạng của bạn an toàn và chạy êm, hãy mời tác giả một ly cà phê. Mỗi đóng góp, dù nhỏ, giúp dự án được chăm sóc và phát triển tiếp. Cảm ơn bạn!
+
+- USDT, mạng **BNB Smart Chain (BEP20)**: `0x2e9795d38ef3fdd8ad6debad3fddb0d2a61e6503`
+- Chỉ gửi USDT qua mạng này; gửi loại khác hoặc qua mạng khác sẽ mất tiền.
+- Chuyển khoản tại Việt Nam, quét mã VietQR:
+
+<img src="docs/img/donate-vietqr.png" width="280" alt="VietQR">
+
 ## Giấy phép
 
 AiSense được sử dụng miễn phí, bạn được quyền dùng cho mục đích cá nhân hay cho công ty. Nhưng bạn không được quyền mua bán. Xem [LICENSE.vi.md](LICENSE.vi.md).
