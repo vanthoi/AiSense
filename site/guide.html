@@ -614,7 +614,16 @@ sudo ./install.sh</pre>
 <p class="path">Menu: Services › DNS Forwarder, DNS Resolver</p>
 <p>Turn on <b>one</b> of the two.</p>
 <ul>
-<li><b>Forwarder</b> asks servers you choose. Pick <b>Popular services</b> or enter others, turn on <b>Encrypt DNS</b> (DNS over TLS), <b>Test again</b> to see that they answer.</li>
+<li><b>Forwarder</b> asks servers you choose. Pick <b>Popular services</b> or enter others, <b>Test again</b> to see that they answer.</li>
+<li><b>Encrypt DNS</b> (DNS over TLS, port 853): your provider and others on the way cannot read or change which names you ask for. The DNS server you choose still sees them, and your provider still sees which addresses you connect to.</li>
+</ul>
+<p>  - Not on by default. Once a test shows that your connection supports it, the Overview and the DNS Forwarder page suggest it; the <b>i</b> button says what you gain and what it costs; <b>Do not remind me</b> hides the suggestion. Press <b>Apply</b> after turning it on.</p>
+<p>  - When a server does not answer over encryption, the Overview warns and your notification channels are told (group Internet). If one of two servers fails, the other still answers.</p>
+<p>  - When no server answers over encryption but plain DNS works, for one minute without a break, AiSense <b>asks in plain text for the time being</b> so that the network keeps working, and goes back by itself once the server answers steadily (after five minutes at the earliest). A break of some seconds changes nothing.</p>
+<p>  - Someone on the line can force this by blocking port 853. Tick <b>Never in plain text</b> if you need it strict: names are then not looked up until encryption works again.</p>
+<p>  - If no server answers, the message about it waits until names can be looked up.</p>
+<p>  - Pages that exist only inside your provider's network may not open: outside servers do not know those names.</p>
+<ul>
 <li><b>Resolver</b> looks names up from the root servers, with <b>DNSSEC</b>.</li>
 <li><b>More settings</b>: domain of the LAN, <b>Host names</b> (such as <code>nas.lan</code>), <b>Forwarded domains</b>, rebinding protection.</li>
 <li>The DNS and DHCP log stays in memory and is saved every hour, to spare the SSD.</li>
@@ -622,7 +631,7 @@ sudo ./install.sh</pre>
 </ul>
 <p class="self">AiSense does by itself</p><ul>
 <li class="s">LAN machines are given AiSense as DNS by DHCP.</li>
-<li class="s">With encrypted DNS there is no falling back to plain DNS, so nobody on the line can force it.</li>
+<li class="s">With encrypted DNS the servers are tested regularly; plain DNS is used for the time being when encryption fails (unless forbidden), and encryption comes back by itself.</li>
 </ul>
 </article>
 <article id="ddns"><h3><a href="#ddns">Dynamic DNS</a></h3>

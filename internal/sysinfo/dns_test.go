@@ -1,6 +1,8 @@
 package sysinfo
 
 import (
+	"aisense/internal/config"
+
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -56,5 +58,23 @@ func TestEncryptedLookup(t *testing.T) {
 	}
 	if lookup(ctx, &Probe{Target: "127.0.0.1", TLS: true, name: "dns.quad9.net"}) == nil {
 		t.Error("a certificate for another name was accepted")
+	}
+	if !Encryptable(ctx, &config.Config{DNS: config.DNS{Upstreams: []string{"127.0.0.1#example.com"}}}) {
+		t.Error("a server that answers over TLS was not suggested")
+	}
+}
+
+func TestEncryptable(t *testing.T) {
+	ctx := context.Background()
+	for _, d := range []config.DNS{
+		{},
+		{Upstreams: []string{"127.0.0.1#example.com"}, Encrypt: true},
+		{Upstreams: []string{"127.0.0.1#example.com"}, Recursive: true},
+		{Upstreams: []string{"127.0.0.1"}},             // no name to check the certificate against
+		{Upstreams: []string{"127.0.0.1#example.com"}}, // nothing listens on port 853 here
+	} {
+		if Encryptable(ctx, &config.Config{DNS: d}) {
+			t.Errorf("suggested for %+v", d)
+		}
 	}
 }

@@ -11,7 +11,8 @@ import (
 // or IP#name where name is the one on the server's certificate.
 type DNS struct {
 	Upstreams []string `json:"upstreams"`
-	Encrypt   bool     `json:"encrypt,omitempty"` // DNS over TLS only, never plain
+	Encrypt   bool     `json:"encrypt,omitempty"` // DNS over TLS
+	Strict    bool     `json:"strict,omitempty"`  // never plain, even when encryption stops answering
 	// Recursive looks names up from the root servers on, with unbound, instead
 	// of asking the servers above. DNSSEC refuses answers that were forged.
 	Recursive bool `json:"recursive,omitempty"`

@@ -334,6 +334,10 @@ func (s *Server) Handler() http.Handler {
 		c, _ := s.Eng.Live()
 		return sysinfo.Internet(r.Context(), c), nil
 	})
+	api("GET /api/dns/encryptable", func(r *http.Request) (any, error) {
+		c, _ := s.Eng.Live()
+		return sysinfo.Encryptable(r.Context(), c), nil
+	})
 	api("POST /api/interfaces/{id}/renew", s.renew)
 	api("GET /api/gateways", func(*http.Request) (any, error) { return s.gateways(), nil })
 	api("GET /api/services", s.listServices)
@@ -576,6 +580,9 @@ func (s *Server) trouble(st sysinfo.Status) (out []string) {
 	if s.Watch {
 		out = append(out, s.machineTrouble()...)
 		out = append(out, s.strangeKeys()...)
+	}
+	if s.Eng != nil {
+		out = append(out, s.Eng.DNSTrouble()...)
 	}
 	if st.MemTotal > 0 && st.MemUsed*100 >= st.MemTotal*95 {
 		out = append(out, "The memory is almost full. Programs may be stopped: turn off a service that needs much memory.")

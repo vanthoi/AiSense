@@ -322,6 +322,9 @@ new MutationObserver(() => {
   }
 }).observe(document.body, { childList: true, subtree: true });
 
+// Applying takes a few seconds. A second press in that time would be refused
+// as "an earlier change is still waiting", so the button is off until then.
+let applying = false;
 function drawBar() {
   const b = document.getElementById('bar');
   if (!b || !S) return;
@@ -334,11 +337,14 @@ function drawBar() {
   } else if (S.dirty) {
     out.push(h('div', { class: 'bar row between' }, h('span', {}, t('The draft has changes that are not applied yet.')),
       h('span', { class: 'row' }, btn(t('Discard changes'), () => act(() => api('POST', 'discard'), t('Changes discarded'))),
-        btn(t('Apply'), () => {
+        h('button', { type: 'button', class: 'primary', disabled: applying, onclick: () => {
           const next = movedAway();
           if (next && !confirm(t('The address of this firewall changes. After Apply, open {0}, sign in and press Keep this configuration, or the change is undone. Apply now?', next))) return;
-          act(async () => { await ensureNeeded(S.config); await api('POST', 'apply'); }, t('Applied, please confirm'));
-        }, 'primary'))));
+          if (applying) return;
+          applying = true;
+          drawBar();
+          act(async () => { try { await ensureNeeded(S.config); await api('POST', 'apply'); } finally { applying = false; } }, t('Applied, please confirm'));
+        } }, applying ? t('Applying…') : t('Apply')))));
   }
   if (!S.user.admin) out.push(h('p', { class: 'dim gap' }, t('You can view everything here but not change it.')));
   if (S.message) out.push(notice(ts(S.message)));
@@ -651,23 +657,56 @@ function movable(k, node) {
   });
   return block;
 }
+// Suggests encrypted DNS once it is known to work from here. It is never
+// turned on by itself: with it on, lookups stop when port 853 is closed.
+let dot = { key: '', ok: false, at: 0 };
+function dotPossible() {
+  const d = S.config.dns, key = (d.upstreams || []).join(' ');
+  if (d.encrypt || d.recursive || !key) return false;
+  if (dot.key !== key || Date.now() - dot.at > 600000) {
+    const asked = dot = { key, ok: false, at: Date.now() };
+    api('GET', 'dns/encryptable', undefined, true).then(ok => { asked.ok = ok; if (ok && dot === asked && S && !typing() && ['home', 'resolver', 'dns'].includes(page)) drawPage(); }, () => {});
+  }
+  return dot.ok;
+}
+const turnOnDot = () => act(() => edit(c => { c.dns.encrypt = true; c.dns.from_provider = false; }), t('Saved to the draft. Press Apply to put it into effect.'));
+// A window, not a hover box: it stays readable inside a narrow column, on a
+// phone, and while the overview redraws itself.
+function dotHelp() {
+  const show = () => {
+    const d = h('dialog', {}, h('form', { method: 'dialog' }, h('h3', {}, t('What does DNS encryption do?')), h('div', { class: 'help-text' },
+    h('p', {}, t('Before a device opens a page it asks a DNS server for the address of its name. Sent in the clear, your provider and anyone on the way can read every name your network asks for, and can change the answer, for example to lead you to a fake page.')),
+    h('p', {}, t('Encrypted (DNS over TLS, port 853), only the DNS service you chose can read the questions, and the answers cannot be changed on the way. Nothing has to be set on your devices, and downloads, games and calls are not slower.')),
+    h('ul', {},
+      h('li', {}, t('The DNS service you chose still sees the names, and your provider still sees which addresses you connect to. It is no virus scanner.')),
+      h('li', {}, t('If encryption stops working, AiSense asks in plain text for the time being, warns you, and goes back by itself. Someone on the line could force this by blocking port 853: tick "Never in plain text" under Services, DNS Forwarder if that matters more than staying online.')),
+      h('li', {}, t('The DNS servers of your provider cannot be used at the same time.')))), h('div', { class: 'row' }, h('button', { class: 'primary' }, t('Close')))));
+    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+  };
+  return h('button', { type: 'button', class: 'info', 'aria-label': t('What does DNS encryption do?'), onclick: show }, 'i');
+}
 function home() {
   const s = S.status, c = S.config, m = s.machine;
   const stat = (label, value, small, frac) => h('div', { class: 'panel stat' }, h('div', { class: 'label' }, label), h('b', {}, value), h('small', {}, small),
     h('div', { class: 'meter' + (frac > .9 ? ' full' : frac > .75 ? ' high' : '') }, svg('svg', { 'aria-hidden': 'true' }, svg('rect', { width: Math.min(100, frac * 100).toFixed(1) + '%', height: 6 }))));
   const mode = { static: t('static IP'), dhcp: 'DHCP', pppoe: 'PPPoE', external: t('not managed') };
-  const check = (state, title, text) => h('li', {}, h('span', { class: state }, icon({ good: 'ok', bad: 'no', warn: 'alert' }[state])), h('div', {}, h('b', {}, title), h('div', {}, text)));
+  const check = (state, title, text, cls) => h('li', { class: cls || '' }, h('span', { class: state }, icon({ good: 'ok', bad: 'no', warn: 'alert' }[state])), h('div', {}, h('b', {}, title), h('div', {}, text)));
   const link = i => { const k = c.interfaces.find(x => x.id === i.id), w = S.wans.find(x => x.id === i.id), ok = i.up && !i.problem && i.addresses.length; return check(ok ? w && w.v4.state !== 'up' ? 'warn' : 'good' : 'bad', i.name + (k ? ` (${mode[k.mode]})` : ''), [upFor(i.id) && h('div', { class: 'dim' }, upFor(i.id)), ts(i.problem) || (!i.up ? t('No cable') : i.addresses.filter(a => !a.startsWith('fe80')).join(', ') || t('No address yet')), w && ok ? h('div', { class: 'dim' }, lineText(w.v4, w.active)) : null]); };
   const never = S.audit.last.startsWith('0001'), bad = incidents();
   const alerts = [...S.warnings.map(ts), ...(s.forwarding ? [] : [t('IP forwarding is off: LAN machines cannot reach the Internet.')]),
     ...bad.slice(0, 3).map(i => i.fixed ? t('{0}: {1} (repaired). See Diagnostics, Rule check.', when(i.time), ts(i.what)) : t('{0}: {1}. See Diagnostics, Rule check.', when(i.time), ts(i.what))), ...(S.log_error ? [t('Logs cannot be collected: {0}', ts(S.log_error))] : [])];
   const r = rates.all, states = s.states / (s.states_max || 1);
+  const dotHint = () => S.user.admin && !localStorage.getItem('dot-hint-off') && dotPossible() && h('li', { class: 'dot-hint' }, h('span', { class: 'warn' }, icon('alert')), h('div', {}, h('b', {}, t('DNS is not encrypted'), dotHelp()),
+    h('div', {}, t('This connection can encrypt it, so your provider cannot read which names are looked up.')),
+    h('div', { class: 'row' }, btn(t('Turn on encryption'), turnOnDot, 'small'), btn(t('Do not remind me'), () => { localStorage.setItem('dot-hint-off', '1'); drawPage(); }, 'small'))));
   queueMicrotask(() => requestAnimationFrame(() => { if (S && chart.isConnected) drawChart(); }));
   const hidden = overviewHidden(), show = k => !hidden.includes(k), ports = s.interfaces.filter(i => inUse(i.id) && show('if:' + i.id));
   const blocks = {
     traffic: () => h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, t('WAN traffic')), h('div', { class: 'legend' }, [['down', t('Download')], ['up', t('Upload')]].map(([k, n], i) => h('span', { class: 'key' }, h('i', { class: k }), `${n} ${r ? bits(r[i]) : ''}`)))), chart),
     status: () => h('section', { class: 'panel' }, h('h3', {}, t('Status')), h('ul', { class: 'checks' }, ports.map(link), check({ pass: 'good', warn: 'warn', block: 'bad' }[guardState[S.protection][0]], t('Attack protection'), linked(guardState[S.protection][1])),
-        never ? check('warn', t('Firewall rules'), t('Not checked yet')) : check(S.audit.ok ? 'good' : 'bad', t('Firewall rules'), S.audit.ok ? t('Match the configuration, checked at {0}', new Date(S.audit.last).toLocaleTimeString(locale, { hour12: false })) : t('They do not match the configuration and could not be repaired. See Diagnostics, Rule check.')))),
+        never ? check('warn', t('Firewall rules'), t('Not checked yet')) : check(S.audit.ok ? 'good' : 'bad', t('Firewall rules'), S.audit.ok ? t('Match the configuration, checked at {0}', new Date(S.audit.last).toLocaleTimeString(locale, { hour12: false })) : t('They do not match the configuration and could not be repaired. See Diagnostics, Rule check.')),
+        // Said here too: the list of warnings is far down, and without names nothing seems to work.
+        S.warnings.filter(w => /^(Encrypted DNS is not answering|DNS server \S+ does not answer)/.test(w)).map(w => check(w.includes('cannot look up') ? 'bad' : 'warn', t('Encrypted DNS'), ts(w), 'wrap')), dotHint())),
     system: systemPanel,
     meters: () => h('div', { class: 'grid' }, stat('CPU', s.cpu.toFixed(0) + '%', t('load {0}', m.load.map(x => x.toFixed(2)).join(' · ')), s.cpu / 100),
       stat(t('Memory'), bytes(s.mem_used), m.swap_total ? t('of {0}, swap {1}', bytes(s.mem_total), bytes(m.swap_used)) : t('of {0}', bytes(s.mem_total)), s.mem_used / (s.mem_total || 1)),
@@ -1938,14 +1977,17 @@ function dnsPage(resolver) {
       S.user.admin ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', onclick: () => act(enable) }, t('Turn on {0}', name))) : null)];
   }
   const d = S.config.dns, up = d.upstreams, box = h('div', {}, t('Testing…'));
+  const plainNow = S.warnings.find(w => w.startsWith('Encrypted DNS is not answering. To keep'));
   const known = [['1.1.1.1, 9.9.9.9', t('Cloudflare and Quad9 (1.1.1.1, 9.9.9.9)')], ['8.8.8.8, 8.8.4.4', 'Google (8.8.8.8, 8.8.4.4)'], ['1.1.1.1, 1.0.0.1', 'Cloudflare (1.1.1.1, 1.0.0.1)'], ['1.1.1.3, 1.0.0.3', t('Cloudflare, blocks malware and adult sites (1.1.1.3, 1.0.0.3)')], ['9.9.9.9, 149.112.112.112', t('Quad9, blocks malware (9.9.9.9, 149.112.112.112)')], ['94.140.14.14, 94.140.15.15', t('AdGuard, blocks ads and trackers (94.140.14.14, 94.140.15.15)')]];
   const open = () => resolver
     ? dialog(name, [['dnssec', t('DNSSEC'), 'check', undefined, t('Refuses answers that were changed on the way, for domains that sign theirs. The clock must be right.')]],
       { dnssec: d.dnssec }, v => edit(c => { c.dns.dnssec = v.dnssec; }))
     : dialog(t('DNS servers'), [['dns', t('Where to look up names'), 'pick', { groups: [[t('Popular services'), known]], other: t('Enter other servers…'), hint: '1.1.1.1, 8.8.8.8' }, t('These servers turn names such as example.com into addresses. Two servers are better than one: if the first fails, the second answers. Some also block malware or adult sites.')],
     ['dnssec', t('DNSSEC'), 'check', undefined, t('Refuses answers that were changed on the way, for domains that sign theirs. The clock must be right.')],
-    ['encrypt', t('Encrypt DNS'), 'check', undefined, t('Your provider and others on the way cannot read or change which names are looked up (DNS over TLS, port 853). If no encrypted connection can be made, lookups stop. Only lookups are affected: games, calls and downloads are not slower. For a server not in the list, add the name on its certificate: 192.0.2.1#dns.example.com.')]],
-    { dns: up.join(', '), encrypt: d.encrypt, dnssec: d.dnssec }, v => edit(c => { c.dns = { ...c.dns, upstreams: v.dns.split(/[\s,]+/).filter(Boolean), dnssec: v.dnssec, encrypt: v.encrypt }; }));
+    ['encrypt', t('Encrypt DNS'), 'check', undefined, t('Your provider and others on the way cannot read or change which names are looked up (DNS over TLS, port 853). Only lookups are affected: games, calls and downloads are not slower. For a server not in the list, add the name on its certificate: 192.0.2.1#dns.example.com.')],
+    ['strict', t('Never in plain text'), 'check', undefined, t('If encryption stops working, names are then not looked up at all instead of being asked in plain text for a while. Safer against someone on the line blocking port 853; the network may stand still until it works again.')]],
+    { dns: up.join(', '), encrypt: d.encrypt, strict: !!d.strict, dnssec: d.dnssec }, v => edit(c => { c.dns = { ...c.dns, upstreams: v.dns.split(/[\s,]+/).filter(Boolean), dnssec: v.dnssec, encrypt: v.encrypt, strict: v.encrypt && v.strict }; }),
+      (k, v) => k !== 'strict' || v.encrypt);
   const test = async () => {
     box.textContent = t('Testing…');
     try {
@@ -1957,7 +1999,8 @@ function dnsPage(resolver) {
   return [head(name, about),
     h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, resolver ? name : t('DNS servers')), btn(t('Change'), open, 'small')),
       h('p', { class: 'gap' }, badge('pass', t('Turned on')), ' ', resolver ? badge(d.dnssec ? 'pass' : 'warn', d.dnssec ? t('DNSSEC on') : t('DNSSEC off')) : known.find(([v]) => v === up.join(', '))?.[1] || up.join(', ') || t('Not set')),
-      resolver ? null : h('p', {}, badge(d.encrypt ? 'pass' : 'warn', d.encrypt ? t('Encrypted') : t('Not encrypted')), ' ', d.encrypt ? t('Your provider cannot see which names are looked up here.') : t('Your provider can read which names are looked up. Press Change to encrypt them.'))),
+      resolver ? null : h('p', { class: 'dot-hint' }, badge(d.encrypt && !plainNow ? 'pass' : 'warn', d.encrypt ? plainNow ? t('Plain for now') : t('Encrypted') : t('Not encrypted')), ' ', d.encrypt ? plainNow ? ts(plainNow) : t('Your provider cannot see which names are looked up here.') : t('Your provider can read which names are looked up. Press Change to encrypt them.'), dotHelp()),
+      !resolver && S.user.admin && dotPossible() ? h('div', { class: 'row' }, h('span', {}, t('This connection can encrypt it.')), btn(t('Turn on encryption'), turnOnDot, 'small primary')) : null),
     h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, t('Do they answer?')), btn(t('Test again'), test, 'small')), h('p', { class: 'help' }, t('Tests the settings in effect now, not changes that still have to be applied.')), box),
     dnsNamesPanel('hosts'), dnsNamesPanel('domains'),
     settingsForm([['dnsmore', t('More settings'), [

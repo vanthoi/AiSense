@@ -193,6 +193,10 @@ type Engine struct {
 	flushed     time.Time // when the log was last moved from RAM to the disk
 	tidied      time.Time // when a nearly full disk was last cleaned
 	aged        time.Time // when old logs were last removed
+
+	dnsMu    sync.Mutex
+	dns      dnsWatch                                                    // whether encrypted DNS still answers
+	dnsProbe func(context.Context, *config.Config, bool) []sysinfo.Probe // nil asks the servers
 }
 
 func applyVPN(d *wg.Device) error {
@@ -484,19 +488,11 @@ func (e *Engine) steps(c, prev *config.Config) error {
 			}
 		}
 	}
-	if rc := compile.Resolved(c); prev == nil || rc != compile.Resolved(prev) {
+	if rc := compile.Resolved(c); prev == nil || rc != compile.Resolved(prev) || c.DNS.Strict && e.dnsInPlain() {
+		e.resetDNSPlain()
 		if cur, _ := os.ReadFile(e.paths.Resolved); string(cur) != rc {
 			e.step("DNS encryption")
-			// systemd-resolved does not run as root and must be able to read it.
-			if rc == "" {
-				err = os.Remove(e.paths.Resolved)
-			} else {
-				err = WriteFile(e.paths.Resolved, []byte(rc), 0o644)
-			}
-			if err != nil {
-				return err
-			}
-			if err := e.run("", "systemctl", "reload", "systemd-resolved"); err != nil {
+			if err := e.writeResolved(rc); err != nil {
 				return err
 			}
 		}

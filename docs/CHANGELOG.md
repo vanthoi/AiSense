@@ -7,6 +7,9 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 **Added**
 - Block and Reject rules have **Cut open connections**: ended when applied, matching the rule's source, destination, protocol and ports.
 - The rule list marks rules that **never apply** because a rule in front covers them (or are not needed, if the action is the same).
+- **Encrypted DNS**: suggested where the connection supports it (not on by default), with an "i" that explains it.
+- Encrypted DNS that does not answer is warned about on the Overview and through notifications (group Internet).
+- After a minute of failure, with plain DNS still working, plain DNS is used for the time being; encryption comes back after five minutes at the earliest. "Never in plain text" turns this off.
 
 **Fixed**
 - The HaGeZi block lists (Pro, Threat Intelligence) could not be downloaded since GitHub suspended the author's account. They now come from the author's GitLab mirror; addresses already saved are moved by themselves.
@@ -14,6 +17,7 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 - After an update from the web page the downloaded package is deleted (about 50 MB of disk).
 - On a phone, tables are cards with two aligned columns; the Gateways page says which line is IPv4 and which IPv6.
 - The overview on a wide screen is in columns again; the CPU, memory and disk bars no longer look full.
+- Pressing Apply twice no longer shows "an earlier change is still waiting to be confirmed": the button is off while applying.
 
 ## 0.22.5 (31 December 2026)
 

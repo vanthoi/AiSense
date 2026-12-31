@@ -241,6 +241,44 @@ func Internet(ctx context.Context, c *config.Config) []Probe {
 	return list
 }
 
+// DNSProbes asks every DNS server that is set, encrypted or in the clear.
+func DNSProbes(ctx context.Context, c *config.Config, encrypted bool) []Probe {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	var list []Probe
+	for _, s := range c.DNS.Servers() {
+		list = append(list, Probe{Kind: "dns", Target: s.IP, TLS: encrypted, name: s.Name})
+	}
+	var wg sync.WaitGroup
+	for i := range list {
+		wg.Go(func() { list[i].OK = lookup(ctx, &list[i]) == nil })
+	}
+	wg.Wait()
+	return list
+}
+
+// Encryptable says whether DNS, asked in the clear now, would be answered over
+// an encrypted connection by every server that is set. Only then does the web
+// page suggest turning encryption on: with it on there is no way back to plain.
+func Encryptable(ctx context.Context, c *config.Config) bool {
+	l := c.DNS.Servers()
+	if c.DNS.Encrypt || c.DNS.Recursive || len(l) == 0 {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	ok := make([]bool, len(l))
+	var wg sync.WaitGroup
+	for i, s := range l {
+		if s.Name == "" {
+			return false
+		}
+		wg.Go(func() { ok[i] = lookup(ctx, &Probe{Target: s.IP, TLS: true, name: s.Name}) == nil })
+	}
+	wg.Wait()
+	return !slices.Contains(ok, false)
+}
+
 var tlsPort, tlsRoots = "853", (*x509.CertPool)(nil) // tests use their own
 
 func lookup(ctx context.Context, p *Probe) error {

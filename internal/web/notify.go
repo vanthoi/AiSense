@@ -117,6 +117,11 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 			}
 		}
 	}
+	if s.Eng != nil {
+		for _, x := range s.Eng.DNSTrouble() {
+			bad("dns:"+x, "internet", x, "The warning about encrypted DNS is over")
+		}
+	}
 	full := func(key, what string, used, total uint64, at uint64) {
 		if total > 0 && used*100 >= total*at {
 			bad(key, "resources", what+" is almost full", what+" has room again")

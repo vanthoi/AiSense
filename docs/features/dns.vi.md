@@ -4,7 +4,11 @@
 
 **Menu:** Dịch vụ: DNS Forwarder, DNS Resolver, Dynamic DNS.
 
-- **Forwarder:** chuyển câu hỏi tới máy chủ bạn chọn, có thể mã hóa (DNS over TLS), có nút thử xem chúng trả lời không.
+- **Forwarder:** chuyển câu hỏi tới máy chủ bạn chọn, có nút thử xem chúng trả lời không.
+- **Mã hóa DNS** (DNS over TLS): nhà mạng không đọc, không sửa được tên các trang bạn hỏi.
+  - Không bật sẵn; đường mạng hỗ trợ thì trang web gợi ý bật, có nút giải thích.
+  - Máy chủ không trả lời qua mã hóa thì có cảnh báo trên trang và qua kênh thông báo.
+  - Lỗi liên tục 1 phút mà DNS thường vẫn được thì tạm dùng DNS thường, tự bật lại sau ít nhất 5 phút. Có ô **Không bao giờ hỏi không mã hóa** cho ai cần chặt chẽ.
 - **Resolver:** tự phân giải từ máy chủ gốc (unbound) với DNSSEC. Chỉ bật một trong hai.
 - Tên miền LAN, tên máy riêng, chuyển tiếp theo tên miền, chống rebinding.
 - Không ghi truy vấn DNS vào nhật ký trừ khi bạn bật.

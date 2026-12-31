@@ -56,7 +56,7 @@ window.AISENSE_LANG.vi = {
   "Mã hóa DNS",
   "DNS over TLS, có sẵn tùy chọn bật tắt",
   "Thường không có",
-  "Trước khi mở một trang web, máy của bạn hỏi máy chủ DNS xem trang đó ở địa chỉ nào. Câu hỏi này thường đi “trần”: nhà mạng và kẻ chen giữa đường đọc được bạn vào trang nào, hoặc trả lời giả để dẫn bạn sang trang lừa đảo. DNS over TLS khóa câu hỏi đó lại trên đường từ tường lửa tới máy chủ DNS. Máy chủ DNS bạn chọn vẫn thấy câu hỏi, và nhà mạng vẫn thấy bạn kết nối tới địa chỉ nào.",
+  "Trước khi mở một trang web, máy của bạn hỏi máy chủ DNS xem trang đó ở địa chỉ nào. Câu hỏi này thường đi “trần”: nhà mạng và kẻ chen giữa đường đọc được bạn vào trang nào, hoặc trả lời giả để dẫn bạn sang trang lừa đảo. DNS over TLS khóa câu hỏi đó lại trên đường từ tường lửa tới máy chủ DNS. Máy chủ DNS bạn chọn vẫn thấy câu hỏi, và nhà mạng vẫn thấy bạn kết nối tới địa chỉ nào. Mặc định tắt, bạn bật khi muốn. Nếu mã hóa trục trặc, AiSense cảnh báo và tạm hỏi không mã hóa để mạng vẫn chạy, rồi tự bật lại; bạn có thể cấm việc này.",
   "Camera và thiết bị IoT",
   "Tách mạng riêng (VLAN), không chạm được máy khác",
   "Thường chung một mạng với máy tính",

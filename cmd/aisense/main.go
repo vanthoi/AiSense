@@ -404,6 +404,7 @@ func serve(args []string) error {
 	go eng.NamesLoop(ctx)
 	go eng.HoldsLoop(ctx)
 	go eng.WatchRules(ctx)
+	go eng.WatchDNS(ctx)
 	sysinfo.OwnTraffic = eng.OwnTraffic
 	go eng.Lists.Loop(ctx, func() *config.Config { c, _ := eng.Live(); return c }) // after the rules are loaded
 	// The saved log of DNS and DHCP comes back first: the reports read it.

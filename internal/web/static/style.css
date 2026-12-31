@@ -377,6 +377,11 @@ h2:has(.help) { position: relative; }
 button.info { width: 20px; height: 20px; padding: 0; margin-left: 8px; border-radius: 50%; vertical-align: middle; font: italic 700 13px/1 Georgia, serif; color: var(--dim); }
 .help-box { display: none; position: absolute; top: 100%; left: 0; z-index: 20; width: min(640px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgb(0 0 0 / .25); font: 400 14px/1.5 system-ui, "Segoe UI", sans-serif; letter-spacing: normal; }
 .help:hover .help-box, .help:focus-within .help-box { display: block; }
+.checks li.wrap div, .checks li.dot-hint div { white-space: normal; }
+.help-text { margin-bottom: 14px; }
+.help-text p + p { margin-top: 10px; }
+.help-text ul { padding-left: 20px; margin: 10px 0 0; display: grid; gap: 6px; }
+.dot-hint .row { gap: 8px; margin-top: 6px; }
 .help-box p + ul, .help-box ul + p { margin-top: 10px; }
 .help-box ul { padding-left: 20px; margin: 10px 0; display: grid; gap: 6px; }
 input.kept::placeholder { color: inherit; opacity: 1; }

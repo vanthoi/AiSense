@@ -7,6 +7,9 @@
 **Thêm**
 - Quy tắc Chặn/Từ chối có ô **Cắt kết nối đang mở**: cắt ngay khi áp dụng, đúng nguồn, đích, giao thức, cổng của quy tắc.
 - Danh sách quy tắc báo quy tắc **không bao giờ khớp** vì quy tắc đứng trước đã bắt hết (hoặc thừa, nếu cùng hành động).
+- **DNS mã hóa**: đường mạng hỗ trợ thì gợi ý bật (không bật sẵn), có nút "i" giải thích.
+- DNS mã hóa không trả lời: cảnh báo ở Tổng quan và gửi qua kênh thông báo (nhóm Internet).
+- Lỗi liên tục 1 phút mà DNS thường vẫn được: tạm dùng DNS thường, tự bật lại mã hóa sau ít nhất 5 phút. Ô "Không bao giờ hỏi không mã hóa" để tắt.
 
 **Sửa**
 - Danh sách chặn HaGeZi (Pro, Threat Intelligence) không tải được vì GitHub khóa tài khoản tác giả. Chuyển sang bản GitLab của tác giả; link đã lưu trên máy được đổi tự động.
@@ -16,6 +19,7 @@
 - Cập nhật qua web xong thì xóa bản đã tải về (khoảng 50 MB trên đĩa).
 - Trên điện thoại, các bảng xếp lại thành thẻ hai cột thẳng hàng; trang Gateways ghi rõ dòng nào IPv4, dòng nào IPv6.
 - Trang Tổng quan trên máy tính xếp lại hai cột; thanh CPU, bộ nhớ, ổ đĩa không còn trông như đầy.
+- Bấm Áp dụng hai lần liền không còn hiện lỗi "thay đổi trước vẫn đang chờ xác nhận": nút tắt trong lúc đang áp dụng.
 
 ## 0.22.5 (31/12/2026)
 
