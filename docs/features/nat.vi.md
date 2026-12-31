@@ -10,3 +10,4 @@
 - **Outbound NAT:** tự động (hợp với hầu hết), Hybrid (luật của bạn xét trước), Manual (chỉ luật của bạn), không đổi địa chỉ. Có bảng cho biết máy đang đổi địa chỉ thế nào.
 - NAT ra ngoài dùng được cả cho cổng phía trong, để vào modem hay module SFP nằm sau đó.
 - **Virtual IP:** thêm địa chỉ cho interface.
+- Các chuyển hướng AiSense tự tạo cũng hiện ở trang NAT (chỉ xem), kèm chức năng tạo ra.

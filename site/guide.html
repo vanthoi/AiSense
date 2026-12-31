@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AiSense guide - how to use every feature</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="description" content="How to use every feature, step by step. Menu names are those of the web page in English.">
+<style>
+:root{--bg:#0b1110;--card:#141d1b;--line:#26332f;--text:#e7efec;--dim:#93a8a2;--accent:#4cc2ad;--warn:#e6b45a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:#0e1514;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:20px;height:62px}
+.logo{font-size:24px;font-weight:800;color:var(--text)}.logo b{color:var(--accent)}
+.top{display:flex;gap:20px;margin-left:auto}.top a{color:var(--dim);font-size:15px;white-space:nowrap;padding:4px 0;border-bottom:2px solid transparent}
+.top a:hover,.top a.on{color:var(--text);text-decoration:none;border-bottom-color:var(--accent)}
+.back{display:none;margin-left:auto;color:var(--dim);font-size:15px}
+@media(max-width:960px){.top{display:none}.back{display:block}}
+.lang{display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.lang button{background:none;border:0;color:var(--dim);padding:5px 13px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--accent);color:#06201b}
+.title{text-align:center;padding:44px 0 26px;background:radial-gradient(ellipse at 50% 0,#14302b 0,transparent 70%)}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.2;margin:0 0 10px;letter-spacing:-.02em}
+.title p{color:var(--dim);margin:0 auto 20px;max-width:640px}
+#q{width:min(520px,100%);padding:12px 18px;border-radius:12px;border:1px solid #2b4a43;background:#101a19;color:var(--text);font:inherit}
+#q:focus{outline:2px solid var(--accent);outline-offset:1px}
+.cols{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;align-items:start;padding-bottom:60px}
+#side{position:sticky;top:78px;max-height:calc(100vh - 94px);overflow:auto;font-size:14.5px;padding-right:6px}
+#side>summary{display:none}
+#toc summary{cursor:pointer;font-weight:700;padding:7px 0 3px;color:var(--text)}
+#toc a{display:block;color:var(--dim);padding:3px 0 3px 12px;border-left:2px solid var(--line)}
+#toc a:hover,#toc a.on{color:var(--text);border-left-color:var(--accent);text-decoration:none}
+h2{font-size:28px;margin:38px 0 16px;scroll-margin-top:78px}
+h2::after{content:"";display:block;width:56px;height:4px;border-radius:4px;margin-top:8px;background:linear-gradient(90deg,#4cc2ad,#7ab8ff,#b99cff)}
+h2:first-child{margin-top:8px}
+article{background:linear-gradient(160deg,#17221e,#111918);border:1px solid var(--line);border-radius:16px;padding:20px 24px;margin-bottom:16px;scroll-margin-top:78px}
+article:target{border-color:var(--accent)}
+h3{margin:0 0 8px;font-size:20px;line-height:1.35}h3 a{color:var(--text)}
+article p{margin:8px 0}
+.path{display:inline-block;font-size:13px;font-weight:700;color:var(--accent);border:1px solid #2b4a43;border-radius:20px;padding:2px 12px;margin:0 0 4px!important}
+.self{margin:14px 0 0!important;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7ab8ff}
+.self+ul{margin-top:6px;border-left:3px solid #7ab8ff;background:rgba(122,184,255,.08);border-radius:8px;padding:8px 14px 8px 34px}
+.warn{border-left:3px solid var(--warn);background:rgba(230,180,90,.09);border-radius:8px;padding:9px 14px}
+ul,ol{padding-left:22px;margin:8px 0}li{margin:3px 0}li::marker{color:var(--accent);font-weight:700}
+code{background:#0a0f0e;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.9em}
+pre{background:#0a0f0e;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:13.5px;color:#bfe6dd}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.95em}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+#none{color:var(--dim);text-align:center;padding:30px}
+[hidden]{display:none!important}
+footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--dim);font-size:14px;text-align:center}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:8px}#side{position:static;max-height:none;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+#side>summary{display:block;cursor:pointer;font-weight:700;padding:10px 0}article{padding:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,#side,#q{display:none}.cols{display:block}body{background:#fff;color:#000}article{background:none;break-inside:avoid}h3 a{color:#000}pre,code{background:none;color:#000}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="./"><b>Ai</b>Sense</a>
+  <nav class="top"><a href="./#new" data-at="#new" data-w="new">Monitoring</a><a href="./#features" data-at="#features" data-w="features">Features</a><a href="guide.html" class="on" aria-current="page" data-w="guide">Guide</a><a href="./#compare" data-at="#compare" data-w="compare">Compare</a><a href="./#install" data-at="#install" data-w="install">Install</a><a href="./#donate" data-at="#donate" data-w="donate">Donate</a><a href="https://github.com/vanthoi/AiSense">GitHub</a></nav>
+  <a class="back" href="./" data-at="" data-w="home">Home</a>
+  <div class="lang" role="group" aria-label="Language"></div>
+</div></header>
+<div class="title"><div class="wrap">
+  <h1 data-w="h1">AiSense guide</h1>
+  <p data-w="lead">How to use every feature, step by step. Menu names are those of the web page in English.</p>
+  <input type="search" id="q" placeholder="Search the guide…" aria-label="Search the guide…">
+</div></div>
+<div class="wrap cols">
+  <details id="side" open><summary data-w="contents">Contents</summary><nav id="toc"><details open><summary>Getting started</summary><a href="#install">Install AiSense</a><a href="#first-login">Sign in for the first time</a><a href="#apply">Save, Apply and Keep</a><a href="#home">Overview</a></details><details open><summary>AiSense does the hard part</summary><a href="#why">Why so little setup is still safe</a><a href="#auto-rules">Rules and NAT made automatically</a><a href="#auto-guard">Protection that is already on</a><a href="#auto-block">Blocked addresses are stopped at the door</a><a href="#auto-wan">When one Internet line fails, it switches</a><a href="#auto-safety">Safety nets for mistakes and faults</a></details><details open><summary>Network</summary><a href="#assign">Assign cards and add interfaces</a><a href="#iface">Set up WAN and LAN</a><a href="#vlan">VLAN, Bridge, LAGG, GRE/GIF, PPPoE, interface groups</a><a href="#wifi">Wi-Fi access point</a><a href="#ipv6">IPv6</a><a href="#routing">Several WANs and routing</a></details><details open><summary>Firewall</summary><a href="#rules">Firewall rules</a><a href="#aliases">Aliases</a><a href="#schedules">Schedules</a><a href="#nat">Port forwarding and NAT</a><a href="#vips">Virtual IP</a><a href="#block">Block lists (ads, malware)</a><a href="#protect">Attack protection</a><a href="#shaper">Bandwidth</a></details><details open><summary>Services</summary><a href="#dhcp">DHCP, fixed IPs and refused machines</a><a href="#dhcp6">DHCPv6 Server and Router Advertisement</a><a href="#relay">DHCP Relay</a><a href="#dns">DNS Forwarder and DNS Resolver</a><a href="#ddns">Dynamic DNS</a><a href="#portal">Captive Portal (sign in before the Internet)</a><a href="#pppoed">PPPoE server</a><a href="#snmp">SNMP</a><a href="#upnp">UPnP IGD &amp; PCP</a><a href="#igmp">IGMP Proxy (IPTV)</a><a href="#wol">Wake-on-LAN</a><a href="#ups">UPS</a><a href="#cron">Scheduled commands (Cron)</a><a href="#autobackup">Auto backup</a><a href="#watchdog">Service watchdog</a></details><details open><summary>VPN</summary><a href="#wireguard">WireGuard: remote access</a><a href="#site">WireGuard between two sites (Site-to-site)</a><a href="#openvpn">OpenVPN</a><a href="#ipsec">IPsec</a></details><details open><summary>Status</summary><a href="#leases">DHCP leases</a><a href="#services">Services, interfaces, gateways, VPN</a><a href="#monitor">Monitoring and graphs</a><a href="#devices">Device map, Sites and apps</a><a href="#logs">System logs</a></details><details open><summary>Diagnostics</summary><a href="#backup">Backup, restore and import from pfSense</a><a href="#tools">Network tools, tables, packet capture</a><a href="#smart">Drive health, restart, shut down</a><a href="#integrity">Rule check</a><a href="#report">Report a problem</a></details><details open><summary>System</summary><a href="#general">General settings</a><a href="#cert">Certificate</a><a href="#ssh">SSH and keys</a><a href="#notify">Notifications</a><a href="#users">Users</a><a href="#updates">Updates</a><a href="#plugins">Plugins</a><a href="#suricata">Suricata plugin: intrusion detection</a><a href="#ha">High availability (two machines)</a><a href="#ai">AI assistant</a><a href="#about">About</a></details></nav></details>
+  <main><div id="body"><h2 id="g1">Getting started</h2>
+<article id="install"><h3><a href="#install">Install AiSense</a></h3>
+<p>You need a dedicated machine with <b>Ubuntu Server 26.04 or newer</b> (choose <i>minimized</i>), 64-bit, with <b>at least 2 network cards</b>. The package carries what it needs, so it installs without Internet.</p>
+<ol start="1">
+<li>Download the <code>.tar.gz</code> and <code>.tar.gz.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
+<li>Run these, with your version number in place of <code>X.Y.Z</code>:</li>
+</ol>
+<pre>sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256
+tar xzf aisense-X.Y.Z-linux-amd64.tar.gz &amp;&amp; cd aisense-X.Y.Z-linux-amd64
+sudo ./install.sh
+sudo reboot</pre>
+<ol start="3">
+<li>The installer asks whether to assign the cards by itself or let you do it. Make the card wired to the modem WAN.</li>
+</ol>
+<ul>
+<li>A third card as management card is recommended: SSH and the web page are always open on it, and it is never used to reach the Internet.</li>
+<li>To remove AiSense: <code>sudo ./uninstall.sh</code>.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Names the cards by MAC address and writes a first configuration: WAN asks for an address (a working static one is kept), the LAN gets its own network that does not overlap WAN, with DHCP on.</li>
+<li class="s">If the LAN already has another DHCP server, that of AiSense stays off.</li>
+<li class="s">Only WAN, LAN (and management) are set up; other ports stay off until you add them.</li>
+</ul>
+</article>
+<article id="first-login"><h3><a href="#first-login">Sign in for the first time</a></h3>
+<ol start="1">
+<li>Connect a computer to the LAN port and open <code>https://&lt;LAN address&gt;:8443</code>.</li>
+<li>The browser warns about the self-signed certificate; continue.</li>
+<li>Sign in as <code>admin</code>.</li>
+</ol>
+<ul>
+<li>The language is chosen at the foot of the menu; each browser remembers it.</li>
+<li>Forgot the password: run <code>sudo aisense passwd</code> on the machine.</li>
+<li>On a phone the menu is behind the <b>Menu</b> button.</li>
+</ul>
+</article>
+<article id="apply"><h3><a href="#apply">Save, Apply and Keep</a></h3>
+<p>Every change takes three steps, so that a mistake cannot lock you out.</p>
+<ol start="1">
+<li><b>Save</b> puts the change in a draft. The network is not touched.</li>
+<li><b>Apply</b> runs the draft on trial.</li>
+<li>Check that the network still works, then press <b>Keep this configuration</b>. Without it (60 seconds, 180 when an address changes) the old configuration comes back. A restart brings it back too.</li>
+</ol>
+<ul>
+<li><b>Discard changes</b> drops the draft. <b>Restore now</b> goes back without waiting. <b>More time</b> gives you longer to test.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Changing the LAN address moves the DHCP range with it, and the page names the new address to open to keep the change.</li>
+<li class="s">A network another port uses, or an address another device holds, is refused.</li>
+</ul>
+</article>
+<article id="home"><h3><a href="#home">Overview</a></h3>
+<p class="path">Menu: Overview</p>
+<p>The first page shows the machine, WAN traffic, the state of each line, CPU, memory, disk, connections and what <b>Needs attention</b>.</p>
+<ul>
+<li><b>Choose what the overview shows</b> picks the sections and ports.</li>
+<li>Drag a section by its title to move it; sections can be resized.</li>
+<li>The bell reports serious warnings; open it to read them and <b>Mark as seen</b>.</li>
+</ul>
+</article>
+<h2 id="g2">AiSense does the hard part</h2>
+</article>
+<article id="why"><h3><a href="#why">Why so little setup is still safe</a></h3>
+<p>With AiSense you usually say only <b>what you want</b> (turn on DHCP, open a port, add a VPN device). The rules, NAT and service settings that go with it are made by the program. This is <b>not an AI doing it for you</b>, and it is not leaving things loose to make them easy.</p>
+<ul>
+<li><b>Fixed rules in the code, no AI deciding.</b> The same configuration always gives the same nftables ruleset. No AI runs in the firewall; without an API key everything else works in full.</li>
+<li><b>Blocked by default.</b> Connections to the firewall and through it are dropped unless something allows them. A new install has one rule: the LAN may go anywhere. An interface added later has none, so it reaches nothing yet.</li>
+<li><b>Only what a function needs is opened</b>, on its interface and port; turn the function off and the opening goes with it.</li>
+<li><b>No hidden doors.</b> The <b>Rules</b> and <b>NAT</b> pages show all that AiSense opens, blocks and redirects by itself, with the function behind it. The list is read from the running ruleset, not from the settings.</li>
+<li><b>The AI is an optional assistant:</b> it drafts a proposal, you read it and press Apply.</li>
+</ul>
+<table>
+<tr><th>To check for yourself</th><th>Where</th></tr>
+<tr><td>The whole ruleset in force</td><td>Diagnostics › Network tables › Running rules</td></tr>
+<tr><td>What AiSense added</td><td>Firewall › Rules, NAT (automatic rules)</td></tr>
+<tr><td>Changes made from outside</td><td>Diagnostics › Rule check</td></tr>
+<tr><td>What the program does inside</td><td><a href="https://github.com/vanthoi/AiSense">Open source code</a></td></tr>
+</table>
+<p class="warn">The code was written with the help of an AI and has not been audited by anyone independent. That is why the code and the ruleset are open for you to check.</p>
+</article>
+<article id="auto-rules"><h3><a href="#auto-rules">Rules and NAT made automatically</a></h3>
+<table>
+<tr><th>You do</th><th>AiSense does</th></tr>
+<tr><td>Install</td><td>Block by default; block private and bogon sources on WAN; NAT the LAN machines out</td></tr>
+<tr><td>Have a management or LAN interface</td><td>Anti-lockout rule for SSH and the web page there; admin page on WAN stays closed</td></tr>
+<tr><td>Turn on DHCP on a LAN</td><td>Open DHCP; let LAN machines ask for DNS (when the DNS field is empty)</td></tr>
+<tr><td>WAN gets its address by DHCP</td><td>Take the provider's DHCP and DHCPv6 answers</td></tr>
+<tr><td>Turn on the time server</td><td>Open UDP 123 to the LAN</td></tr>
+<tr><td>Add a port forward</td><td>Pass rule for exactly that machine and port; with NAT reflection ticked, the same for LAN machines</td></tr>
+<tr><td>Turn on WireGuard, OpenVPN, IPsec</td><td>Open the VPN port, routes for devices, NAT where needed, keys and certificates</td></tr>
+<tr><td>Turn on HA, SNMP, UPnP, IGMP, captive portal</td><td>Open just the ports and protocols of that function, on the right network</td></tr>
+<tr><td>Use IPv6</td><td>Let through the ICMPv6 packets without which IPv6 fails</td></tr>
+<tr><td>Use PPPoE or a VPN</td><td>Adjust MSS so sites do not hang on oversized packets</td></tr>
+<tr><td>Turn an interface off</td><td>Cut all traffic on it, open connections too</td></tr>
+</table>
+<ul>
+<li>Your block rules are still read before the openings for DNS and time.</li>
+<li>Answers to an allowed connection pass by themselves: no return rules.</li>
+<li>Invalid packets are dropped.</li>
+</ul>
+<p class="warn">A new block rule does not end connections that are already open; they end when closed. A scheduled rule whose blocking time starts does end them.</p>
+</article>
+<article id="auto-guard"><h3><a href="#auto-guard">Protection that is already on</a></h3>
+<p>With nothing configured, attack protection runs on WAN with these defaults, adjustable under Firewall › Attack protection.</p>
+<table>
+<tr><th>Sign</th><th>Default</th><th>What happens</th></tr>
+<tr><td>Many closed ports tried</td><td>more than 10 a minute</td><td>Blocked 60 minutes</td></tr>
+<tr><td>Many SSH connections</td><td>more than 6 a minute from WAN</td><td>Blocked 60 minutes</td></tr>
+<tr><td>Coming back</td><td>2nd, 3rd, 4th time on</td><td>Blocked 6 hours, 24 hours, 7 days</td></tr>
+<tr><td>LAN machine guessing passwords</td><td>5 wrong</td><td>No SSH or admin page for 15 minutes, Internet stays</td></tr>
+<tr><td>Forwarded ports</td><td>300 new a minute and 200 open per address; 300 new a second in all</td><td>The excess is dropped</td></tr>
+<tr><td>Ping flood</td><td>more than 10 a second</td><td>The excess is dropped</td></tr>
+</table>
+<ul>
+<li>Over IPv6 an outside attacker counts as its whole /64.</li>
+<li>Only connections opened from outside count, so a faked address (say, of a DNS server) cannot make the firewall block it.</li>
+<li>Blocked addresses stay blocked when rules are loaded again.</li>
+</ul>
+</article>
+<article id="auto-block"><h3><a href="#auto-block">Blocked addresses are stopped at the door</a></h3>
+<p>The block lists of attack protection come <b>first</b>, before port forwards and before all your rules. A blocked packet is dropped at once, with no further rules, limit counting or inspection spent on it.</p>
+<ul>
+<li>Packets from a blocked address are <b>dropped</b>, also of connections it opened earlier.</li>
+<li>Your pass rules and port forwards do <b>not</b> let a blocked address in.</li>
+<li>Only the direction opened from outside counts: answers to connections your network opened are not stopped.</li>
+<li>Blocked by level: 60 minutes the first time, then 6 hours, 24 hours and 7 days; it ends by itself. Adjust under Firewall › Attack protection.</li>
+<li>Addresses under <b>Never block</b> are left alone.</li>
+<li>One list for all WANs: after a switch to the backup line the same addresses stay blocked.</li>
+</ul>
+</article>
+<article id="auto-wan"><h3><a href="#auto-wan">When one Internet line fails, it switches</a></h3>
+<ul>
+<li>AiSense does not only look at the cable: it <b>keeps pinging</b> monitor addresses through each WAN (by default 1.1.1.1, 8.8.8.8 and their IPv6 peers), so a line with link and address but no Internet is noticed.</li>
+<li>By default 6 seconds without an answer means down; limits for packet loss and latency can drop a poor line too.</li>
+<li>When the line returns it is taken back, but only once clearly good, so it does not flap.</li>
+<li>If no line answers, one is still kept: perhaps only the monitor addresses are at fault.</li>
+<li>New connections take the new line at once; programs connected over the failed one may have to reconnect.</li>
+</ul>
+<p class="warn">Needs at least two WANs. Try it by pulling the main cable at a quiet time.</p>
+</article>
+<article id="auto-safety"><h3><a href="#auto-safety">Safety nets for mistakes and faults</a></h3>
+<ul>
+<li><b>Checked before loading:</b> bad settings are refused, as is a network another port uses or an address another device holds.</li>
+<li><b>Loaded in one piece:</b> the ruleset enters the kernel at once and is read back to see nothing is missing or left over.</li>
+<li><b>Not confirmed, it goes back</b> (60 seconds, 180 when addresses or PPPoE change).</li>
+<li><b>At boot</b> the rules load before the network. If none can be loaded, WAN is kept off and only the inside can administer.</li>
+<li><b>Every minute</b> the running rules and the boot file are compared; changes are undone and reported.</li>
+<li><b>A failed update</b> (AiSense or Ubuntu) goes back.</li>
+<li><b>A settings file damaged by a power cut</b> is restored at start.</li>
+<li><b>A disk 90% full</b> is cleared of old logs and downloaded packages, never settings or backups.</li>
+<li><b>Passwords and keys</b> are encrypted on disk; the web server runs as a user without root.</li>
+</ul>
+</article>
+<h2 id="g3">Network</h2>
+</article>
+<article id="assign"><h3><a href="#assign">Assign cards and add interfaces</a></h3>
+<p class="path">Menu: Interfaces › Assignments</p>
+<ol start="1">
+<li>On the assignment tab choose the <b>Network port</b> of each WAN and LAN. Two cards can be swapped.</li>
+<li><b>Add an interface</b>: pick a free port and its <b>Purpose</b> (local network or another WAN).</li>
+<li>Save, <b>Apply</b>, then <b>Keep this configuration</b>.</li>
+</ol>
+<ul>
+<li>Cards are recognised by MAC address, so moving one to another slot does not mix up WAN and LAN.</li>
+<li>A port keeps the name of the machine (for example <code>enp1s0</code>); WAN and LAN are names placed on top.</li>
+<li>A port you add has no rule: to let its machines out, open its tab under Firewall › Rules and add a pass rule.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Rules, NAT and DHCP hang on the interface (WAN, LAN), not on the card, so moving a role needs no rewriting.</li>
+</ul>
+</article>
+<article id="iface"><h3><a href="#iface">Set up WAN and LAN</a></h3>
+<p class="path">Menu: Interfaces › name of the interface</p>
+<ol start="1">
+<li>Set the <b>Description</b> (shown in the menu and in rules) and tick <b>Enable interface</b>.</li>
+<li><b>IPv4 configuration type</b>: a WAN uses DHCP, Static or PPPoE; a LAN uses Static.</li>
+<li>Static: enter <b>IPv4 address</b>, <b>Network size</b> and, on a WAN, the <b>IPv4 upstream gateway</b>.</li>
+<li>PPPoE: enter the <b>PPPoE user name</b> and <b>password</b> from your provider.</li>
+<li>Save and Apply.</li>
+</ol>
+<ul>
+<li><b>MAC address</b>: change it when the provider only accepts a registered device (you can copy that of a LAN machine).</li>
+<li><b>MTU</b> and <b>MSS</b>: leave on Automatic unless some sites fail to load over PPPoE or a VPN.</li>
+<li>On a WAN turn on <b>Block private networks</b> and <b>Block bogon networks</b>, unless the WAN sits behind another router with private addresses.</li>
+<li>Example LAN: address 192.168.1.1, size /24: machines use 192.168.1.2 to 192.168.1.254 with 192.168.1.1 as gateway.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Outbound NAT on a WAN is automatic.</li>
+<li class="s">PPPoE redials and adjusts MSS by itself; when an address changes the rules are made again for it.</li>
+<li class="s">The WAN made at install already blocks private and bogon sources.</li>
+</ul>
+</article>
+<article id="vlan"><h3><a href="#vlan">VLAN, Bridge, LAGG, GRE/GIF, PPPoE, interface groups</a></h3>
+<p class="path">Menu: Interfaces › Assignments › tabs</p>
+<ul>
+<li><b>VLANs</b>: Add VLAN, choose the <b>Network card</b>, <b>VLAN number</b> and priority; then assign it as an interface on the first tab. The switch port must tag the same number.</li>
+<li><b>Bridges</b>: several ports as one LAN; turn STP on where a loop is possible.</li>
+<li><b>LAGGs</b>: several cables to one switch as one line: failover, LACP or load sharing.</li>
+<li><b>PPPs</b>: PPPoE on a card or VLAN; supports <b>Reconnect on schedule</b> and <b>Connect only when needed</b>.</li>
+<li><b>GREs / GIFs</b>: tunnels to another router. Not encrypted.</li>
+<li><b>Interface groups</b>: write one rule for several interfaces.</li>
+</ul>
+</article>
+<article id="wifi"><h3><a href="#wifi">Wi-Fi access point</a></h3>
+<p class="path">Menu: Interfaces › Assignments › Wireless</p>
+<p>Needs a Wi-Fi card with AP mode and the packages <code>hostapd</code> and <code>iw</code> (the page offers to install them).</p>
+<ol start="1">
+<li>Press <b>Install the packages</b> if asked.</li>
+<li><b>Add Wi-Fi</b>: card, <b>Network name (SSID)</b>, password, country, band and channel.</li>
+<li><b>Machines on it belong to</b>: the LAN, or a new separate network (good for guests).</li>
+<li>Tick <b>Keep Wi-Fi machines apart</b> if they should not see each other. Save, Apply.</li>
+</ol>
+<p class="warn">Tested with a simulated card only, not yet on real hardware. Without a suitable card, plug an ordinary access point into a LAN port.</p>
+</article>
+<article id="ipv6"><h3><a href="#ipv6">IPv6</a></h3>
+<p class="path">Menu: Interfaces › each interface; Services › Router Advertisement, DHCPv6 Server</p>
+<ol start="1">
+<li>On the WAN choose the <b>IPv6 configuration type</b>: DHCPv6 (with a prefix), SLAAC or static. Ask for a /56.</li>
+<li>On a LAN choose <b>Track WAN (automatic)</b> with a different <b>IPv6 prefix ID</b> for each LAN, or set it static.</li>
+<li>Under <b>Router Advertisement</b> choose the mode of each LAN; <b>Stateless DHCP</b> is the usual one.</li>
+<li>To hand out addresses by DHCP turn on the <b>DHCPv6 Server</b> (Assisted or Managed mode).</li>
+</ol>
+<ul>
+<li>Provider gives no prefix: <b>Share the IPv6 address of WAN</b> (NAT66); not yet on PPPoE.</li>
+</ul>
+</article>
+<article id="routing"><h3><a href="#routing">Several WANs and routing</a></h3>
+<p class="path">Menu: System › Routing</p>
+<ol start="1">
+<li>Assign another WAN under Assignments and set it up.</li>
+<li><b>Gateways</b> tab: give each a <b>Monitor IP</b> and limits for packet loss and latency.</li>
+<li><b>Gateway groups</b> tab: add a group, give each line a <b>Tier</b> (lower is used first, equal tiers share the load) and a weight.</li>
+<li>Choose the <b>Default gateway</b>: Automatic, a group or one WAN. Save, Apply.</li>
+</ol>
+<ul>
+<li><b>Sticky connections</b> keeps each machine on one line while the load is shared.</li>
+<li>To send some machines another way, choose a <b>Gateway</b> in a firewall rule; tick <b>Only by this gateway</b> if no other line may be used.</li>
+<li><b>Static routes</b> reach networks behind another router.</li>
+<li>For OSPF or BGP install the plugin.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">When the main line fails the backup takes over, and hands back, with nothing to press.</li>
+<li class="s">Port forwards, the admin page and VPN answer by the line the connection came in on.</li>
+</ul>
+</article>
+<h2 id="g4">Firewall</h2>
+</article>
+<article id="rules"><h3><a href="#rules">Firewall rules</a></h3>
+<p class="path">Menu: Firewall › Rules</p>
+<p>One tab per interface, read from the top; <b>the first rule that matches decides</b>, and what no rule passes is blocked.</p>
+<ol start="1">
+<li>Open the tab of the interface the connection <b>comes in</b> on (LAN for your machines going out) and press <b>Add rule</b>.</li>
+<li><b>Action</b>: Pass, Block (silent) or Reject (answers at once).</li>
+<li>Set <b>IP version</b>, <b>Protocol</b>, <b>Source: who sends</b>, <b>Destination: sent to where</b> and <b>Destination port</b>. Leave the source port on any.</li>
+<li>Add a <b>Description</b>, Save, then Apply and Keep.</li>
+</ol>
+<ul>
+<li>Example, cut one machine off: Block, source its IP, destination anything; move the rule <b>above</b> the pass rule.</li>
+<li><b>Everyone but this source</b> and <b>Everything but this destination</b> invert a field. <b>Advanced</b> holds connection limits and the schedule.</li>
+<li><b>Floating</b> rules cover several interfaces and are read first.</li>
+<li><b>Write to the log</b> shows what a rule catches under System Logs.</li>
+<li><b>Automatic rules</b> are those AiSense opens for functions that are on; each names what made it.</li>
+<li><b>Source/Destination</b> can be: anything, the firewall itself, a whole interface network, an interface address, a machine with an IP, an alias, or an IP or network you type.</li>
+<li>Example, web only for the LAN: a pass rule for TCP/UDP to ports 80, 443 on top, then turn off the default "LAN can go anywhere". DNS from AiSense stays open while the LAN has DHCP.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">No rules for the return direction.</li>
+<li class="s">A rule that names the LAN network follows a new address, and a new IPv6 prefix of the provider.</li>
+</ul>
+</article>
+<article id="aliases"><h3><a href="#aliases">Aliases</a></h3>
+<p class="path">Menu: Firewall › Alias</p>
+<p>A name for a group of addresses, networks, domains or ports, used in rules and NAT.</p>
+<ol start="1">
+<li><b>Add alias</b>, choose the <b>Type</b>, enter the <b>values, one per line</b>.</li>
+<li>Save, Apply. Editing an alias changes every rule that uses it.</li>
+</ol>
+<ul>
+<li>Domain names are looked up again every few minutes.</li>
+</ul>
+</article>
+<article id="schedules"><h3><a href="#schedules">Schedules</a></h3>
+<p class="path">Menu: Firewall › Schedules</p>
+<ol start="1">
+<li><b>Add a schedule</b>: days, start and end time (may run past midnight), or <b>All day</b>.</li>
+<li>Choose it as the <b>Schedule</b> of a rule. The rule counts only in those hours.</li>
+</ol>
+</article>
+<article id="nat"><h3><a href="#nat">Port forwarding and NAT</a></h3>
+<p class="path">Menu: Firewall › NAT</p>
+<p><b>Port forwarding</b> lets the outside reach a service in the LAN.</p>
+<ol start="1">
+<li><b>Add port NAT</b>: protocol, <b>Port opened to the outside</b>, <b>Send to machine</b>, <b>Port on that machine</b>.</li>
+<li><b>Who may come in</b>: anywhere, an address, a network or an alias. Narrow it where you can.</li>
+<li>Save, Apply. The way to that machine opens by itself, no rule needed.</li>
+</ol>
+<ul>
+<li><b>1:1 NAT</b>: one machine gets an outside address of its own.</li>
+<li><b>Outbound NAT</b>: <b>Automatic</b> suits most; <b>Hybrid</b> reads your rules first; <b>Manual</b> uses only yours.</li>
+<li>Example, camera 192.168.1.50 port 80 on outside port 8080: TCP, outside port 8080, send to 192.168.1.50, port on the machine 80.</li>
+<li>To use the outside address from inside too, tick <b>NAT reflection</b>.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">No separate firewall rule; only that machine and port are passed, and removing or turning off the entry closes it.</li>
+<li class="s">Forwarded ports get the connection limits of attack protection.</li>
+</ul>
+</article>
+<article id="vips"><h3><a href="#vips">Virtual IP</a></h3>
+<p class="path">Menu: Firewall › Virtual IP</p>
+<p>Extra addresses on an interface (for example several addresses from the provider): <b>Add a virtual IP</b>, choose the interface, enter <b>Address and network size</b>, Save, Apply. Then use it in port forwards or 1:1 NAT.</p>
+</article>
+<article id="block"><h3><a href="#block">Block lists (ads, malware)</a></h3>
+<p class="path">Menu: Firewall › Block lists</p>
+<p>Similar to pfBlockerNG; off until you turn it on.</p>
+<ol start="1">
+<li><b>Settings</b> tab: tick <b>Enable</b>, choose <b>Download again every</b>.</li>
+<li><b>Sources</b> tab: <b>Add the recommended ones</b>, or pick lists (StevenBlack, OISD, AdGuard, HaGeZi, FireHOL, Spamhaus DROP, Emerging Threats...), or add your own address.</li>
+<li>Save, Apply.</li>
+<li>Watch the <b>Overview</b> and <b>Alerts</b> tabs; press <b>Allow</b> for a wrong block.</li>
+</ol>
+<ul>
+<li><b>IP lists</b> refuse connections with the addresses; <b>DNS lists</b> make names not exist.</li>
+<li>Use <b>Watched</b> mode to try a list before it blocks.</li>
+<li><b>Allow &amp; block</b>: your own entries that are always allowed or blocked.</li>
+<li>Options: a page that says why (plain http only), <b>Answer DNS here</b>, <b>Block DNS over TLS</b>, <b>GeoIP</b> (free MaxMind key).</li>
+</ul>
+<p class="warn">DNS over HTTPS cannot be blocked, and this is not an antivirus.</p>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Lists are downloaded again on time; a failed download keeps the last good one.</li>
+<li class="s">Addresses the firewall needs are not blocked by a list.</li>
+</ul>
+</article>
+<article id="protect"><h3><a href="#protect">Attack protection</a></h3>
+<p class="path">Menu: Firewall › Attack protection</p>
+<p>The page answers "Is my network safe?", with blocked packets per minute and the addresses blocked now.</p>
+<ul>
+<li>Port scanners and password guessers on the WAN are blocked for a while, longer each time they return.</li>
+<li><b>Block an address</b> by hand; <b>Never block</b> holds your trusted addresses.</li>
+<li><b>Cut a device off the Internet</b> when you suspect malware; <b>Let out</b> when done.</li>
+<li>Point at or touch a minute of the chart to see which addresses were blocked, and why.</li>
+<li>Limits for opened ports: new and open connections per address, new connections altogether.</li>
+<li>For intrusion detection (IDS) install the Suricata plugin (see its own section below).</li>
+</ul>
+<p class="warn">An attack that fills the whole line can only be stopped by the provider.</p>
+<p class="warn">Cutting off stops only the way to the <b>Internet</b>. The device still reaches machines inside, other LANs and VLANs too if rules allow, so malware can still spread. To cut more: Status › DHCP leases › <b>Block</b> by MAC, then Apply (no Internet, no other networks, not even the firewall). Machines on the <b>same switch or Wi-Fi</b> talk directly, not through the firewall: unplug the cable, disconnect the Wi-Fi or shut the switch port.</p>
+</article>
+<article id="shaper"><h3><a href="#shaper">Bandwidth</a></h3>
+<p class="path">Menu: Firewall › Bandwidth</p>
+<ol start="1">
+<li>Enter the real <b>download</b> and <b>upload speed</b> of each WAN (measure first, set about 90-95%). CAKE shares the line fairly, so games and calls stay smooth while someone downloads.</li>
+<li><b>Add a limit</b>: machine, network or alias; speed; <b>Together</b> or <b>per machine</b>.</li>
+<li>Save, Apply.</li>
+</ol>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">You enter speeds only; CAKE shares fairly between machines and keeps small packets quick.</li>
+</ul>
+</article>
+<h2 id="g5">Services</h2>
+</article>
+<article id="dhcp"><h3><a href="#dhcp">DHCP, fixed IPs and refused machines</a></h3>
+<p class="path">Menu: Services › DHCP Server</p>
+<ol start="1">
+<li>Choose a LAN and tick <b>Turn on the DHCP server</b>.</li>
+<li>Set <b>First IP to give</b>, <b>Last IP</b> and how long an IP is kept; gateway, DNS and domain only if they differ.</li>
+<li>Save, Apply.</li>
+</ol>
+<ul>
+<li><b>Fixed IPs</b>: <b>Add fixed IP</b>, or <b>Make IP fixed</b> under Status › DHCP leases.</li>
+<li><b>Refused machines</b>: enter MAC addresses. <b>Known machines only</b>: serve just those with a fixed IP.</li>
+<li>A LAN with DHCP may ask for DNS without a rule; your block rules are still read first.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Opens DHCP and gives machines AiSense as gateway and DNS.</li>
+<li class="s">Lets the LAN ask for DNS without a rule.</li>
+<li class="s">Moves the range when the LAN address changes.</li>
+</ul>
+</article>
+<article id="dhcp6"><h3><a href="#dhcp6">DHCPv6 Server and Router Advertisement</a></h3>
+<p class="path">Menu: Services › DHCPv6 Server, Router Advertisement</p>
+<ul>
+<li><b>Router Advertisement</b>: mode (Router Only, Unmanaged, Stateless, Assisted, Managed), interval, DNS servers (empty means this firewall).</li>
+<li><b>DHCPv6 Server</b>: turn it on, set the first and last ending to give, Save, Apply.</li>
+</ul>
+</article>
+<article id="relay"><h3><a href="#relay">DHCP Relay</a></h3>
+<p class="path">Menu: Services › DHCP Relay</p>
+<p>For a DHCP server in another network: <b>Pass requests on</b> from the chosen interfaces to the <b>Upstream servers</b>. Circuit ID and agent ID (option 82) and interface ID (option 18, IPv6) are optional.</p>
+</article>
+<article id="dns"><h3><a href="#dns">DNS Forwarder and DNS Resolver</a></h3>
+<p class="path">Menu: Services › DNS Forwarder, DNS Resolver</p>
+<p>Turn on <b>one</b> of the two.</p>
+<ul>
+<li><b>Forwarder</b> asks servers you choose. Pick <b>Popular services</b> or enter others, turn on <b>Encrypt DNS</b> (DNS over TLS), <b>Test again</b> to see that they answer.</li>
+<li><b>Resolver</b> looks names up from the root servers, with <b>DNSSEC</b>.</li>
+<li><b>More settings</b>: domain of the LAN, <b>Host names</b> (such as <code>nas.lan</code>), <b>Forwarded domains</b>, rebinding protection.</li>
+<li>The DNS and DHCP log stays in memory and is saved every hour, to spare the SSD.</li>
+<li>Queries are not logged unless you turn on <b>Record every DNS query</b>.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">LAN machines are given AiSense as DNS by DHCP.</li>
+<li class="s">With encrypted DNS there is no falling back to plain DNS, so nobody on the line can force it.</li>
+</ul>
+</article>
+<article id="ddns"><h3><a href="#ddns">Dynamic DNS</a></h3>
+<p class="path">Menu: Services › Dynamic DNS</p>
+<ol start="1">
+<li><b>Add a name</b>: provider (Cloudflare, No-IP, DuckDNS, Dynu, DynDNS or <b>Other</b> by update address) and WAN.</li>
+<li>Enter the name and password or token; <b>Open that page</b> takes you to the key.</li>
+<li><b>Address kind</b>: IPv4 (A) or IPv6 (AAAA). An IPv6 name may point to the firewall or a LAN machine.</li>
+<li>Save, Apply, then <b>Update now</b> to try.</li>
+</ol>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">A new WAN address, or an Apply, updates the name within seconds.</li>
+</ul>
+</article>
+<article id="portal"><h3><a href="#portal">Captive Portal (sign in before the Internet)</a></h3>
+<p class="path">Menu: Services › Captive Portal</p>
+<ol start="1">
+<li>Tick <b>Ask before letting devices out</b> and choose <b>Networks held back</b> (a separate guest network is best).</li>
+<li>Choose how to sign in: accept the terms, name and password (AiSense users or RADIUS/LDAP), or a <b>voucher code</b>.</li>
+<li>Set how long a sign-in lasts, title and terms; use the built-in page or your own HTML, with <b>Preview</b>.</li>
+<li><b>Devices always let through</b> and <b>Addresses open to everyone</b> as needed.</li>
+<li>Save, Apply.</li>
+</ol>
+<ul>
+<li><b>Make vouchers</b>: how many, how long, a note.</li>
+<li><b>Signed in now</b>: see who is in and sign them out.</li>
+</ul>
+</article>
+<article id="pppoed"><h3><a href="#pppoed">PPPoE server</a></h3>
+<p class="path">Menu: Services › PPPoE Server</p>
+<ol start="1">
+<li>Tick <b>Let devices dial in</b> and choose the interface.</li>
+<li>Set the <b>address and network of the clients</b>, DNS, connections at once.</li>
+<li>Choose the ways to sign in (PAP, CHAP, MS-CHAPv2) and <b>Accounts come from</b> AiSense users or RADIUS (LDAP: PAP only).</li>
+<li>Choose whether clients reach the Internet. Save, Apply.</li>
+</ol>
+<ul>
+<li>Connected clients have their own firewall rule tab.</li>
+</ul>
+</article>
+<article id="snmp"><h3><a href="#snmp">SNMP</a></h3>
+<p class="path">Menu: Services › SNMP</p>
+<p>Lets monitoring software (Zabbix, PRTG, LibreNMS) read load, memory, disk and traffic.</p>
+<ol start="1">
+<li>Turn it on; use <b>Version 3</b> (recommended) with name, password and encryption password, or 2c with a community.</li>
+<li>Choose the networks it answers in, location and contact. Save, Apply.</li>
+</ol>
+<ul>
+<li>Read only, and never answers on the WAN.</li>
+</ul>
+</article>
+<article id="upnp"><h3><a href="#upnp">UPnP IGD &amp; PCP</a></h3>
+<p class="path">Menu: Services › UPnP IGD &amp; PCP</p>
+<p>Lets games and programs open ports by themselves.</p>
+<ol start="1">
+<li>Turn it on and choose the networks.</li>
+<li><b>Who may open what</b>: add allow rules, choose <b>Refuse everything else</b> to be strict.</li>
+<li>See open ports under Status › UPnP IGD &amp; PCP; <b>Close all</b> when needed.</li>
+</ol>
+<p class="warn">Turn it on only if needed: programs inside can then open ports to the outside.</p>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">The program is installed only when you turn it on.</li>
+</ul>
+</article>
+<article id="igmp"><h3><a href="#igmp">IGMP Proxy (IPTV)</a></h3>
+<p class="path">Menu: Services › IGMP Proxy</p>
+<p>Passes multicast such as IPTV: choose where <b>streams come in</b> (WAN) and where to <b>send them</b> (LAN), add the <b>networks of the source</b> your provider names, Save, Apply.</p>
+</article>
+<article id="wol"><h3><a href="#wol">Wake-on-LAN</a></h3>
+<p class="path">Menu: Services › Wake-on-LAN</p>
+<p><b>Add a machine</b> (or pick one of the <b>machines seen lately</b>), then press <b>Wake</b>. The machine needs Wake-on-LAN on in BIOS and card, and a cable.</p>
+</article>
+<article id="ups"><h3><a href="#ups">UPS</a></h3>
+<p class="path">Menu: Services › UPS</p>
+<ol start="1">
+<li>Choose a UPS on a <b>USB cable to this machine</b> (pick the driver) or another <b>NUT server</b>.</li>
+<li>Set the battery percentage, or minutes on battery, at which to shut down. Save, Apply.</li>
+</ol>
+<p class="warn">Not yet tried with a real UPS; pull the plug once while someone watches.</p>
+</article>
+<article id="cron"><h3><a href="#cron">Scheduled commands (Cron)</a></h3>
+<p class="path">Menu: Services › Cron</p>
+<p><b>Add a task</b>, choose <b>When</b> (every minute, hour, day, week, month) and the <b>Command</b>. See the last run, or <b>Run now</b>.</p>
+<p class="warn">Commands run with high rights on the firewall: enter only what you understand.</p>
+</article>
+<article id="autobackup"><h3><a href="#autobackup">Auto backup</a></h3>
+<p class="path">Menu: Services › Auto backup</p>
+<ol start="1">
+<li>Tick <b>Back up automatically</b>, choose how often to check and <b>Copies to keep</b>.</li>
+<li>For a copy elsewhere choose <b>Copies on another machine</b>: SFTP, WebDAV (NAS, Nextcloud), Windows share, FTP/FTPS, Google Drive, OneDrive, Dropbox, S3 or e-mail.</li>
+<li><b>Back up now</b> to try. To go back, <b>Load into draft</b>, review, Apply.</li>
+</ol>
+<ul>
+<li>Covers the core settings, not plugins. A file damaged by a power cut is repaired at start.</li>
+</ul>
+</article>
+<article id="watchdog"><h3><a href="#watchdog">Service watchdog</a></h3>
+<p class="path">Menu: Services › Service watchdog</p>
+<p>Tick <b>Start stopped services again</b> and choose how often to check. Covers DHCP/DNS, PPPoE, networking and SSH.</p>
+</article>
+<h2 id="g6">VPN</h2>
+</article>
+<article id="wireguard"><h3><a href="#wireguard">WireGuard: remote access</a></h3>
+<p class="path">Menu: VPN › WireGuard</p>
+<ol start="1">
+<li><b>Turn on the VPN</b>, set the <b>Address people connect to</b> (public IP or Dynamic DNS name) and the UDP port.</li>
+<li><b>Add device</b>: name it, choose <b>What goes through the VPN</b> (internal network only, or everything including Internet) and whether it <b>May manage AiSense</b>.</li>
+<li>Save, <b>Apply</b>.</li>
+<li>Phone: install the WireGuard app and scan the <b>QR code</b>. Computer: <b>Download file</b> and import it.</li>
+</ol>
+<ul>
+<li><b>IPv6 for devices</b>: own addresses (recommended) or from the WAN; with the latter, scan again when the provider changes the prefix.</li>
+<li>A device can be turned off without deleting it.</li>
+</ul>
+<p class="warn">The QR code and file hold a private key: give them only to the owner of the device.</p>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Makes the keys, picks a VPN network that overlaps none of yours, opens the UDP port on WAN, gives devices routes and DNS, adjusts MSS.</li>
+<li class="s">With no address entered, the Dynamic DNS name or the WAN address is used.</li>
+<li class="s">Only a device with a key gets an answer. Access to the LAN, Internet and admin page follows the choice of each device.</li>
+</ul>
+</article>
+<article id="site"><h3><a href="#site">WireGuard between two sites (Site-to-site)</a></h3>
+<p class="path">Menu: VPN › Site-to-site</p>
+<p>The other end may be AiSense, pfSense or any WireGuard.</p>
+<ol start="1">
+<li><b>Add site</b> and name it.</li>
+<li><b>Paste the text</b> of the other side (from <code>[Peer]</code>) or enter public key, address and <b>Networks behind it</b> one by one.</li>
+<li>Choose what the other side <b>may reach</b>. Save, Apply.</li>
+<li>Copy <b>Enter on the second machine</b> to the other end and apply it there.</li>
+<li>Wait for <b>Connected</b>.</li>
+</ol>
+<ul>
+<li>The two sites need different LAN ranges. IPv4 only.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Writes the text for the other end, opens port and routes, and never sends that traffic out unencrypted when the tunnel drops.</li>
+</ul>
+</article>
+<article id="openvpn"><h3><a href="#openvpn">OpenVPN</a></h3>
+<p class="path">Menu: VPN › OpenVPN</p>
+<p>The <code>openvpn</code> package is installed when you turn it on.</p>
+<ol start="1">
+<li><b>Server</b>: turn it on, choose UDP/TCP, port and cipher; certificates are made for you.</li>
+<li><b>Add a user</b>: <b>May reach</b> (the networks here, or the Internet too), admin page access, <b>Ask for a password too</b>.</li>
+<li>Apply, download each <code>.ovpn</code> file and import it in an OpenVPN app.</li>
+</ol>
+<ul>
+<li><b>Connections to other servers</b>: <b>Add a connection</b> with their <code>.ovpn</code> file.</li>
+<li>Ten wrong passwords block that user for ten minutes.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Makes the CA, server and user certificates, packed into one .ovpn file; opens port and routes.</li>
+</ul>
+</article>
+<article id="ipsec"><h3><a href="#ipsec">IPsec</a></h3>
+<p class="path">Menu: VPN › IPsec</p>
+<p>strongSwan is installed only when used.</p>
+<ul>
+<li><b>Tunnel to another gateway</b>: <b>Add a tunnel</b>: peer address, pre-shared key, IKEv2/IKEv1, cipher, hash, DH/PFS group, lifetimes and the networks of both sides. Both ends <b>must match</b>.</li>
+<li><b>Phones and computers (IKEv2)</b>: turn on mobile clients and add users; each device installs the AiSense certificate once (there is a script for Windows), then uses the VPN built into Windows, iPhone, Mac or Android.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Makes the certificates for phones and computers, opens the IPsec ports, adjusts MSS inside tunnels.</li>
+</ul>
+</article>
+<h2 id="g7">Status</h2>
+</article>
+<article id="leases"><h3><a href="#leases">DHCP leases</a></h3>
+<p class="path">Menu: Status › DHCP leases</p>
+<p>Machines by IP, with search and whether each is on. <b>Make IP fixed</b> keeps the address; <b>Block</b> by MAC or IP; <b>Allow again</b> undoes it.</p>
+</article>
+<article id="services"><h3><a href="#services">Services, interfaces, gateways, VPN</a></h3>
+<p class="path">Menu: Status</p>
+<ul>
+<li><b>Service status</b>: what runs; restart, stop, read its log.</li>
+<li><b>Interface status</b>: address, cable, errors; <b>Reconnect</b> PPPoE, <b>Renew address</b> for DHCP; SFP temperature and light.</li>
+<li><b>Gateways</b>: latency, packet loss, recent changes.</li>
+<li><b>VPN</b>: who is connected by WireGuard, OpenVPN and IPsec.</li>
+</ul>
+</article>
+<article id="monitor"><h3><a href="#monitor">Monitoring and graphs</a></h3>
+<p class="path">Menu: Status › Monitoring, Traffic graph, Device traffic</p>
+<ul>
+<li><b>Monitoring</b>: traffic and load over 1 day, 7 days, 30 days, 1 year; what is on the disk.</li>
+<li><b>Traffic graph</b>: live per interface, and who is using the line.</li>
+<li><b>Device traffic</b>: what each device moved by day and month, kept 400 days.</li>
+</ul>
+</article>
+<article id="devices"><h3><a href="#devices">Device map, Sites and apps</a></h3>
+<p class="path">Menu: Status › Monitoring › tabs Devices, Sites and apps</p>
+<p><b>Devices</b>: a live map or a list; open a device for its last 31 days and give it a <b>Name or user</b> and a kind.</p>
+<p>A device that sends no name (many TVs) is asked for one on the network, and its maker is read from the MAC address.</p>
+<p><b>Sites and apps</b> (off by default, administrators only):</p>
+<ol start="1">
+<li>On its <b>Settings</b> tab turn on <b>Measure sites and apps</b> and choose how long to keep.</li>
+<li>See which sites and apps each device uses: data, time, visits; <b>Details</b> shows domains and addresses.</li>
+<li><b>Block…</b> a site for one device: 30 minutes, some hours, the rest of today or until unblocked.</li>
+<li><b>Warn about a device</b>: the bell tells when one sends unusually much.</li>
+</ol>
+<p class="warn">AiSense sees names and addresses, not links or content. Tell the people on your network and follow your local law. Devices on a VPN are not identified.</p>
+</article>
+<article id="logs"><h3><a href="#logs">System logs</a></h3>
+<p class="path">Menu: Status › System Logs</p>
+<ul>
+<li>Tabs: firewall (most blocked sources and ports, possible scans), system, PPP, wireless, DHCP, DNS, hardware. Filter by word, IP, MAC, time and level; <b>Download these lines</b>.</li>
+<li><b>Settings</b> tab: days and space kept, <b>Disk write interval</b> (5 seconds by default), a log server, <b>Clear all logs</b>.</li>
+</ul>
+<p class="warn">What is still in memory is lost in a power cut.</p>
+</article>
+<h2 id="g8">Diagnostics</h2>
+</article>
+<article id="backup"><h3><a href="#backup">Backup, restore and import from pfSense</a></h3>
+<p class="path">Menu: Diagnostics › Backup &amp; restore</p>
+<p><b>Back up</b> (one file, for this machine or a new one):</p>
+<ol start="1">
+<li>Enter your admin password, set a <b>Backup password</b> twice, <b>Download backup</b>.</li>
+<li>Keep both safe; without the password the file cannot be opened.</li>
+</ol>
+<p><b>Restore</b>: choose the file, enter the password, <b>Load backup into draft</b>, review, <b>Apply</b>. On a new machine install AiSense first; WAN and LAN move to its cards.</p>
+<p><b>Import from pfSense</b>: choose <code>config.xml</code>, <b>Read the file</b>, give each interface a card, <b>Preview</b>, <b>Load into draft</b>, read what was left out, then Apply. Users and passwords are never imported. <a href="https://github.com/vanthoi/AiSense/blob/main/docs/PFSENSE.md">What is imported</a>.</p>
+<ul>
+<li>The backup also holds device names and kinds, blocks and the settings of Sites and apps.</li>
+<li><b>Reset rules and services</b>: as newly installed, keeping cards, users, SSH and VPN.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">On a new machine WAN and LAN move to its cards, and you are asked to install the programs of services that are on.</li>
+</ul>
+</article>
+<article id="tools"><h3><a href="#tools">Network tools, tables, packet capture</a></h3>
+<p class="path">Menu: Diagnostics</p>
+<ul>
+<li><b>Network tools</b>: ping, traceroute, <b>DNS lookup</b>, <b>Test port</b>; choose the interface to send through.</li>
+<li><b>Network tables</b>: ARP/NDP, routes, connections, sockets, processes, running rules.</li>
+<li><b>Packet capture</b>: interface, filter, duration; <b>Download for Wireshark</b>.</li>
+</ul>
+</article>
+<article id="smart"><h3><a href="#smart">Drive health, restart, shut down</a></h3>
+<p class="path">Menu: Diagnostics › S.M.A.R.T., Restart &amp; shut down</p>
+<ul>
+<li><b>S.M.A.R.T.</b>: healthy or failing, hours on, life used; <b>Run a short test</b>.</li>
+<li><b>Restart &amp; shut down</b>: asks to confirm. While it is off, the networks behind it have no Internet.</li>
+</ul>
+</article>
+<article id="integrity"><h3><a href="#integrity">Rule check</a></h3>
+<p class="path">Menu: Diagnostics › Rule check</p>
+<p>AiSense compares the running rules every minute. A change from outside is undone and recorded for you to see. It cannot stop someone who already has root.</p>
+</article>
+<article id="report"><h3><a href="#report">Report a problem</a></h3>
+<p class="path">Menu: Diagnostics › Report a problem</p>
+<ol start="1">
+<li>Choose <b>What does not work</b>, describe it, <b>Make the report</b>.</li>
+<li>Read it (public IPs, MACs, e-mails and user names are masked), <b>Download the report</b>.</li>
+<li><b>Open an issue on GitHub</b> and attach it. For a security hole use <b>Report privately on GitHub</b>.</li>
+</ol>
+</article>
+<h2 id="g9">System</h2>
+</article>
+<article id="general"><h3><a href="#general">General settings</a></h3>
+<p class="path">Menu: System › General settings</p>
+<ul>
+<li><b>This machine</b>: name, web port, logging of blocked connections, <b>Save power</b> (untick if the machine runs unsteadily), <b>Anonymous statistics</b> (on by default: a random code and the version once a day; turn off here).</li>
+<li><b>Date &amp; time</b>: <b>Time zone</b>, time servers, time server for the LAN, how far the clock is off.</li>
+<li><b>Advanced</b>: most open connections, timeouts, card offload, TFTP proxy. Change only with a reason.</li>
+</ul>
+</article>
+<article id="cert"><h3><a href="#cert">Certificate</a></h3>
+<p class="path">Menu: System › General settings › Certificate</p>
+<ul>
+<li>AiSense issues its own by default.</li>
+<li><b>Use your own</b>: paste the PEM with chain and key, <b>Install</b>.</li>
+<li><b>Automatic certificate</b> (Let's Encrypt, checked over DNS): name, e-mail, DNS provider and token, <b>Try now</b>.</li>
+</ul>
+<p class="warn">Let's Encrypt has not yet been tried with a real domain.</p>
+</article>
+<article id="ssh"><h3><a href="#ssh">SSH and keys</a></h3>
+<p class="path">Menu: System › General settings › SSH</p>
+<ol start="1">
+<li>Tick or untick <b>Allow signing in by SSH</b>, choose <b>Key only</b> (recommended) and the port.</li>
+<li><b>Add an SSH key</b>: make a new one or paste yours, for an account.</li>
+<li>Save, Apply, and try signing in before you <b>Keep</b>; if locked out it comes back by itself.</li>
+</ol>
+<ul>
+<li>A key in Ubuntu that AiSense does not know is warned about: <b>Accept</b> it if it is yours, or <b>Remove from Ubuntu</b>.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">SSH connections are rate limited; a change that locks you out is undone.</li>
+</ul>
+</article>
+<article id="notify"><h3><a href="#notify">Notifications</a></h3>
+<p class="path">Menu: System › General settings › Notifications</p>
+<ol start="1">
+<li>Choose e-mail, Telegram or a webhook (Slack, Discord) and fill it in.</li>
+<li><b>Test</b> that a message arrives.</li>
+<li>Choose <b>What to report</b> (WAN lost and back, stopped services, full disk, blocked attackers, restart, UPS) and how often. Save.</li>
+</ol>
+</article>
+<article id="users"><h3><a href="#users">Users</a></h3>
+<p class="path">Menu: System › Users</p>
+<ol start="1">
+<li><b>Add user</b>: name, password, <b>Web page</b> (No access, View only, Full control), captive portal or PPPoE use.</li>
+<li><b>Change password</b> changes your own.</li>
+<li><b>Authentication servers</b>: add RADIUS or LDAP/Active Directory, limit to a group, <b>Test</b>.</li>
+</ol>
+<ul>
+<li>A session works only from the address that made it.</li>
+</ul>
+</article>
+<article id="updates"><h3><a href="#updates">Updates</a></h3>
+<p class="path">Menu: System › Updates</p>
+<ul>
+<li><b>AiSense</b>: <b>Check now</b>, then update. Only signed releases are taken; one that does not start correctly is rolled back.</li>
+<li><b>Ubuntu</b>: <b>Update Ubuntu</b>, read the log, restart if the page asks.</li>
+<li>Back up first. With two machines (HA) update the secondary first.</li>
+</ul>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Checks the signature before installing and keeps the running version to go back to.</li>
+</ul>
+</article>
+<article id="plugins"><h3><a href="#plugins">Plugins</a></h3>
+<p class="path">Menu: System › Plugins</p>
+<ol start="1">
+<li>Pick one from the list, or enter a GitHub project address, or <b>Choose a file</b>.</li>
+<li><b>Download and preview</b>: read what it needs and may do, then <b>Install plugin</b>.</li>
+<li>Open its <b>Settings</b>.</li>
+<li>When a plugin proposes rules, <b>Approve into draft</b> or <b>Reject</b>.</li>
+</ol>
+<table>
+<tr><th>Plugin</th><th>What it does</th></tr>
+<tr><td>Suricata</td><td>Intrusion detection, can block attackers</td></tr>
+<tr><td>ntopng</td><td>Detailed traffic analysis</td></tr>
+<tr><td>Tailscale</td><td>Reach the internal network with a Tailscale account</td></tr>
+<tr><td>OSPF &amp; BGP</td><td>Exchange routes with other routers (FRR)</td></tr>
+<tr><td>mDNS reflector</td><td>Printers, TVs and speakers across VLANs</td></tr>
+</table>
+<p class="warn">A plugin is its author's program running on your firewall: install only what you trust. <a href="https://github.com/vanthoi/AiSense/blob/main/docs/PLUGIN.md">Writing a plugin</a>.</p>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Plugins run walled off and cannot change rules; what they propose needs your approval.</li>
+</ul>
+</article>
+<article id="suricata"><h3><a href="#suricata">Suricata plugin: intrusion detection</a></h3>
+<p class="path">Menu: System › Plugins to install; then Services › Suricata</p>
+<p>The two do different jobs. The built-in <b>Attack protection</b> looks at <b>how connections from WAN behave</b> (port scans, password guessing, floods). <b>Suricata</b> reads <b>inside packets</b> for signs of attack and malware, with the free <b>Emerging Threats Open</b> rules.</p>
+<table>
+<tr><th>Compared</th><th>Attack protection (built in)</th><th>Suricata (plugin)</th></tr>
+<tr><td>To install</td><td>Nothing, on already</td><td>Plugin, about 1 GB of free RAM, cards must be chosen</td></tr>
+<tr><td>Goes by</td><td>Closed ports tried, numbers of connections</td><td>Rules that match packet content and known bad addresses</td></tr>
+<tr><td>Looks at</td><td>Connections coming from WAN; also limits SSH and password guessing from inside</td><td>The cards you choose, also traffic of your devices going out</td></tr>
+<tr><td>An infected device of yours calling out</td><td>Not noticed</td><td>Alert if a rule matches; cut off the Internet if you turn that on</td></tr>
+<tr><td>An attack inside an allowed connection to an open port</td><td>Only limits the number of connections</td><td>Alert if a rule matches and it is not encrypted</td></tr>
+<tr><td>When it blocks</td><td>In the firewall itself, once over the limit</td><td>After an alert (the plugin reads every 10 seconds), so the first packets got through; does not block by default</td></tr>
+<tr><td>False matches</td><td>Depends on limits you can change</td><td>Depends on the rules; watch the alerts before blocking</td></tr>
+</table>
+<p>Suricata does not replace Attack protection, leave that on: without it Suricata cannot block addresses either. Neither sees traffic between devices on the same switch or Wi-Fi, and neither decrypts HTTPS. Suricata <b>detects</b> (IDS): it listens to a copy of the traffic and warns, and <b>does not stop packets on their way</b> (it is not an IPS).</p>
+<ol start="1">
+<li>Under <b>System › Plugins</b> pick Suricata, read what it may do (capture, network, block) and install. It needs about 1 GB of free RAM or more.</li>
+<li>Open the plugin's <b>Settings</b> and choose the <b>Cards to watch</b> (required). Until you do, the plugin's page says <b>Stopped</b> and asks for them.</li>
+<li>Save and open <b>Services › Suricata</b>. The first time it fetches the rules (Internet needed): Fetching the rules, Starting, then <b>Running</b>.</li>
+<li>Watch the alerts for some days before turning blocking on.</li>
+</ol>
+<ul>
+<li>Watch the <b>LAN</b> cards to see which device causes an alert. Adding the WAN card also shows probes the firewall already dropped, so there are far more alerts.</li>
+<li>The page shows state, number of rules, alerts in 24 hours and the 100 newest alerts (time, name, level, from, to).</li>
+<li>The rules are renewed daily and loaded without stopping. A failed first download is tried again after an hour.</li>
+</ul>
+<table>
+<tr><th>Setting</th><th>Default</th><th>Meaning</th></tr>
+<tr><td>Block attacking addresses</td><td>Off</td><td>Ask AiSense to block the Internet address in an alert</td></tr>
+<tr><td>Block on alerts of level</td><td>high</td><td>high, or high and medium</td></tr>
+<tr><td>High / medium alert: block for</td><td>60 / 15 minutes</td><td>1 to 1440 minutes</td></tr>
+<tr><td>Cut off a device of yours that shows signs of malware</td><td>Off</td><td>It loses the Internet, keeps the local network</td></tr>
+<tr><td>Cut off for</td><td>60 minutes</td><td>1 to 60 minutes</td></tr>
+</table>
+<ul>
+<li><b>Blocking works from outside in only</b>: a blocked address cannot open connections to you over WAN. It does not stop your own machines from connecting out to it; use block lists or a firewall rule for that.</li>
+<li>An address that comes back after its time is blocked longer, by the levels of attack protection. The plugin asks to block the same address at most once an hour.</li>
+<li>Cutting off happens only for high alerts of the malware groups (MALWARE, CNC, WORM, COINMINER, MOBILE_MALWARE), and only for devices connected directly to the firewall.</li>
+<li>AiSense <b>refuses</b> to block your own networks, the firewall's addresses, gateway, name servers and addresses under <b>Never block</b>; it never cuts off a router or a trusted device. At most 200 requests an hour from one plugin.</li>
+<li>See and lift them under <b>Firewall › Attack protection</b>. With attack protection off, no address can be blocked.</li>
+</ul>
+<p class="warn">An alert is a reason to look, not proof: rules can be wrong. HTTPS is encrypted; Suricata does not decrypt it and cannot see inside.</p>
+<p class="warn">Cutting off stops only the way to the <b>Internet</b>. The device still reaches machines inside, other LANs and VLANs too if rules allow, so malware can still spread. To cut more: Status › DHCP leases › <b>Block</b> by MAC, then Apply (no Internet, no other networks, not even the firewall). Machines on the <b>same switch or Wi-Fi</b> talk directly, not through the firewall: unplug the cable, disconnect the Wi-Fi or shut the switch port.</p>
+</article>
+<article id="ha"><h3><a href="#ha">High availability (two machines)</a></h3>
+<p class="path">Menu: System › High availability</p>
+<ol start="1">
+<li>On both machines add a card that links them, with static addresses (such as <code>10.255.255.1/30</code> and <code>10.255.255.2/30</code>).</li>
+<li>On both choose <b>primary</b> or <b>secondary</b>, the link, the other address, the same <b>Shared password</b> (10 characters or more) and the same <b>Shared addresses</b>.</li>
+<li>On the primary choose the <b>Settings to copy</b>.</li>
+<li>Apply, then use <b>Maintenance mode</b> to see the other one take over.</li>
+</ol>
+<ul>
+<li>LAN machines must use the shared address as their gateway.</li>
+</ul>
+<p class="warn">Not yet: a shared IPv6 address, and a WAN with a link but no Internet. Run the same version on both.</p>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">Copies the chosen settings, keeps open connections across a change-over, opens the sync ports on the link only.</li>
+</ul>
+</article>
+<article id="ai"><h3><a href="#ai">AI assistant</a></h3>
+<p class="path">Menu: System › AI assistant</p>
+<p>Needs your own API key of Claude, OpenAI or Gemini.</p>
+<ol start="1">
+<li><b>Provider</b>: choose the company and paste the key (stored encrypted). <b>How to get an API key</b> helps.</li>
+<li>Read <b>What is sent to the AI?</b>, then <b>Agree and send</b>.</li>
+<li>Ask in plain words, such as "make a guest network that only reaches the Internet".</li>
+<li>Look at the proposal, <b>Preview</b>, take it into the draft, then Apply and Keep.</li>
+</ol>
+<ul>
+<li>It changes nothing by itself, runs no commands, and cannot change accounts, web access, SSH, cron, certificates, the update source or plugins.</li>
+</ul>
+<p class="warn">IP and MAC addresses and device names are sent to the provider; passwords and keys are not. Do not type passwords into the question box.</p>
+</article>
+<article id="about"><h3><a href="#about">About</a></h3>
+<p class="path">Menu: System › About</p>
+<p>The running version, help and community links, licence.</p>
+</article></div><p id="none" data-w="none" hidden>Nothing matches.</p></main>
+</div>
+<footer><div class="wrap"><a href="./" data-w="home">Home</a> · <a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a></div></footer>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), q = $('q'), side = $('side'), LANGS = { en: 'EN', vi: 'VI' };
+  const marks = [...document.querySelectorAll('[data-w]')];
+  const english = { title: document.title, search: q.placeholder, nav: $('toc').innerHTML, body: $('body').innerHTML };
+  marks.forEach(e => { english[e.dataset.w] = e.textContent; });
+  const box = document.querySelector('.lang');
+  // The sidebar is a plain block on a wide screen and folds away on a phone.
+  const narrow = matchMedia('(max-width:860px)');
+  const fold = () => { side.open = !narrow.matches; };
+  narrow.addEventListener('change', fold); fold();
+  side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a')) side.open = false; });
+  // Without accents, so that "tuong lua" finds "tường lửa".
+  const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  const find = () => {
+    const words = plain(q.value).split(/\s+/).filter(Boolean);
+    let any = false;
+    for (const a of document.querySelectorAll('article')) {
+      const text = plain(a.textContent), hit = words.every(w => text.includes(w));
+      a.hidden = !hit; any = any || hit;
+      const link = document.querySelector(`#toc a[href="#${a.id}"]`);
+      if (link) link.hidden = !hit;
+    }
+    for (const h of document.querySelectorAll('#body h2')) {
+      let e = h.nextElementSibling, shown = false;
+      for (; e && e.tagName !== 'H2'; e = e.nextElementSibling) shown = shown || !e.hidden;
+      h.hidden = !shown;
+    }
+    for (const d of document.querySelectorAll('#toc details')) d.hidden = !d.querySelector('a:not([hidden])');
+    $('none').hidden = any;
+  };
+  q.addEventListener('input', find);
+  let seen;
+  const watch = () => {
+    seen?.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    seen = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      document.querySelectorAll('#toc a').forEach(a => a.classList.toggle('on', a.hash === '#' + e.target.id));
+    }), { rootMargin: '-78px 0px -70% 0px' });
+    document.querySelectorAll('article').forEach(a => seen.observe(a));
+  };
+  const show = l => {
+    const d = l === 'vi' && window.GUIDE_VI || english;
+    marks.forEach(e => { e.textContent = d[e.dataset.w]; });
+    document.title = d.title; q.placeholder = d.search; q.setAttribute('aria-label', d.search);
+    document.querySelectorAll('[data-at]').forEach(a => { a.href = `./?lang=${d === english ? 'en' : l}${a.dataset.at}`; });
+    $('toc').innerHTML = d.nav; $('body').innerHTML = d.body;
+    document.documentElement.lang = d === english ? 'en' : l;
+    box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === l));
+    document.documentElement.style.visibility = '';
+    find(); watch();
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  };
+  let asked;
+  const set = l => {
+    asked = l;
+    if (l !== 'vi' || window.GUIDE_VI) return show(l);
+    const f = document.createElement('script');
+    f.src = 'lang/guide-vi.js';
+    f.onload = () => { if (asked === l) show(l); };
+    f.onerror = () => show('en');
+    document.head.append(f);
+  };
+  for (const [code, name] of Object.entries(LANGS)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.set = code; b.textContent = name;
+    b.onclick = () => { try { localStorage.setItem('lang', code); } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); set(code); };
+    box.append(b);
+  }
+  // As on the front page: ?lang= wins, then the choice made before, then the browser.
+  let saved; try { saved = localStorage.getItem('lang'); } catch (e) {}
+  const want = [new URLSearchParams(location.search).get('lang'), saved, navigator.language.slice(0, 2)].find(l => Object.hasOwn(LANGS, l)) || 'en';
+  if (want !== 'en') { document.documentElement.style.visibility = 'hidden'; setTimeout(() => { document.documentElement.style.visibility = ''; }, 1000); }
+  set(want);
+})();
+</script>
+</body>
+</html>

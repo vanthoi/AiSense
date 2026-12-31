@@ -6,6 +6,8 @@
 
 ## Status
 - **Overview:** WAN traffic, state of every connection, system information, what needs attention. Its blocks can be dragged into any order and resized; long text is shortened.
+- Choose which blocks and ports the Overview shows.
+- **What is on the disk** (Status, Monitoring): the size of each part, with a button to delete downloaded update packages.
 - Traffic per device: one line per machine, IPv4 and IPv6 apart, with a search box.
 - Interface status, gateways, service status (restart, stop, log), DHCP leases, open UPnP ports, traffic and monitoring graphs.
 - **System Logs:** firewall (most blocked sources and ports, signs of port scans), system, PPP, wireless, DHCP, DNS, hardware faults. Filter, download, keep for a chosen time and size, send to a log server. The firewall log has a file of its own that spares the disk; how often it is written is a setting (5 seconds by default). Lines still in memory are lost at a power cut.
@@ -13,6 +15,7 @@
 
 ## Devices, sites and apps
 - **Device map** (Status, Monitoring, Devices): who is using the line now, moving as they do; each device with its kind, name, speed, today's total and the past 31 days.
+- A device that sends no name when it asks for an address (many TVs) is asked for one on the local network; the maker is read from the MAC address. You can set the name and kind yourself.
 - **Sites and apps** (off until an administrator turns it on): the data and time each device spends on which sites and apps, and on which names and addresses. A site or app can be blocked for one device, for a time or at set hours. A warning tells of a device that sends unusually much. See [Operations](../OPERATIONS.md).
 
 ## Diagnostics

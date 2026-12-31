@@ -12,6 +12,7 @@
 - A gateway per rule, a schedule, a description, on or off, write to the log.
 - Source and destination can be "everything but".
 - Limits on connections: in all, per address, and new ones per minute (rules and port forwards).
+- **No hidden doors:** the Rules and NAT pages also show what AiSense opens, blocks and redirects by itself (read only), each line naming the function that made it.
 
 ## Aliases
 A name for a group of addresses, networks, domain names or ports. Changing the alias changes every rule that uses it. Names are looked up again every few minutes.

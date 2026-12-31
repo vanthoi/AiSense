@@ -19,6 +19,8 @@ Tường lửa và router cho Ubuntu, quản lý qua web, có trợ lý AI. Lấ
 
 Đầy đủ: [danh sách tính năng](docs/FEATURES.vi.md).
 
+Bạn chỉ nói muốn gì; luật, NAT và phần đi kèm do chương trình tự sinh theo quy tắc cố định (không phải AI), và hiện đủ để bạn kiểm tra: [AiSense làm sẵn phần khó](docs/features/automatic.vi.md).
+
 ## Cài đặt
 
 Cần **Ubuntu Server 26.04 trở lên** (nên chọn *minimized*), máy 64-bit (x86-64 hoặc ARM64, ARM64 chưa thử trên máy thật), **ít nhất 2 card mạng**, máy dành riêng. Gói cài mang sẵn phần mềm cần thiết nên cài được khi chưa có Internet.

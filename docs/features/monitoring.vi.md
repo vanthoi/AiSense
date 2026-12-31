@@ -6,6 +6,8 @@
 
 ## Trạng thái
 - **Tổng quan:** lưu lượng WAN, trạng thái từng đường truyền, thông tin máy, việc cần chú ý. Các khung kéo thả đổi chỗ và đổi cỡ được; chữ dài được cắt gọn.
+- Chọn được khung và cổng muốn hiện ở Tổng quan.
+- **Ổ đĩa đang chứa gì** (Trạng thái, Giám sát): dung lượng từng phần, xóa được gói cập nhật đã tải.
 - Lưu lượng theo thiết bị: mỗi máy một dòng, IPv4 và IPv6 tách riêng, có ô tìm.
 - Trạng thái interface, gateway, dịch vụ (khởi động lại, dừng, nhật ký), máy đã nhận IP, cổng UPnP đang mở, đồ thị lưu lượng và giám sát.
 - **Nhật ký hệ thống:** tường lửa (nguồn và cổng bị chặn nhiều nhất, dấu hiệu quét cổng), hệ thống, PPP, wireless, DHCP, DNS, lỗi phần cứng. Lọc, tải về, giữ theo số ngày và dung lượng, gửi tới máy chủ nhật ký. Nhật ký tường lửa có file riêng, đỡ hại đĩa; thời gian ghi đĩa chỉnh được (mặc định 5 giây). Mất điện thì mất phần còn trong RAM.
@@ -13,6 +15,7 @@
 
 ## Thiết bị, web và ứng dụng
 - **Sơ đồ thiết bị** (Trạng thái, Giám sát, Thiết bị): ai đang dùng đường mạng, chuyển động theo thời gian thực; mỗi máy có loại, tên, tốc độ, tổng hôm nay và 31 ngày qua.
+- Máy không gửi tên khi xin địa chỉ (nhiều TV) được hỏi tên trong mạng nội bộ; nhận thêm hãng sản xuất theo địa chỉ MAC. Bạn đặt lại được tên và loại máy.
 - **Web và ứng dụng** (mặc định tắt, quản trị viên bật): mỗi máy dùng web, ứng dụng nào, tốn bao nhiêu dung lượng, thời gian, tới tên miền và địa chỉ nào. Chặn được một trang hay ứng dụng cho một máy, có thời hạn hoặc theo giờ. Có cảnh báo khi một máy gửi đi nhiều bất thường. Xem [Vận hành](../OPERATIONS.vi.md).
 
 ## Chẩn đoán

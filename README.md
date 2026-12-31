@@ -19,6 +19,8 @@ A firewall and router for Ubuntu, managed from a web page, with an AI assistant.
 
 In full: [list of features](docs/FEATURES.md).
 
+You say what you want; the rules, NAT and the rest are made by fixed program rules (not by an AI), and all are shown for you to check: [AiSense does the hard part](docs/features/automatic.md).
+
 ## Install
 
 Needs **Ubuntu Server 26.04 or newer** (choose *minimized*), a 64-bit machine (x86-64, or ARM64, not yet tried on real hardware), **at least 2 network cards**, dedicated to this. The package brings what it needs, so it installs without Internet.

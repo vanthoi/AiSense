@@ -13,6 +13,7 @@
 
 - Nguồn và đích chọn được "tất cả trừ".
 - Giới hạn số kết nối: tổng, mỗi địa chỉ, và số mới mỗi phút (luật và port forward).
+- **Không có cửa ngầm:** trang Rules và NAT hiện cả những gì AiSense tự mở, chặn và chuyển hướng (chỉ xem), mỗi dòng ghi rõ chức năng nào tạo ra.
 
 ## Alias
 Đặt tên cho một nhóm địa chỉ, mạng, tên miền hoặc cổng. Sửa alias thì mọi luật dùng nó đổi theo. Tên miền được tra lại sau vài phút.

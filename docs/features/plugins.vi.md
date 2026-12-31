@@ -8,7 +8,7 @@ Giống Packages của pfSense: chọn trong [danh sách](https://github.com/van
 
 | Plugin | Chức năng |
 |---|---|
-| Suricata | Phát hiện xâm nhập, tùy chọn chặn kẻ tấn công và máy nhiễm |
+| Suricata | Phát hiện xâm nhập (IDS), tùy chọn chặn kẻ tấn công và cách ly máy nhiễm; phải chọn card theo dõi |
 | ntopng | Phân tích lưu lượng chi tiết |
 | Tailscale | Vào mạng nội bộ từ mọi nơi bằng tài khoản Tailscale |
 | OSPF & BGP | Trao đổi đường đi với router khác (FRR) |

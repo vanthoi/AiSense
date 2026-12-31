@@ -4,6 +4,7 @@
 
 | Chức năng | Tài liệu |
 |---|---|
+| AiSense làm sẵn phần khó | [features/automatic.vi.md](features/automatic.vi.md) |
 | Card mạng và interface | [features/interfaces.vi.md](features/interfaces.vi.md) |
 | Nhiều WAN và định tuyến | [features/multi-wan.vi.md](features/multi-wan.vi.md) |
 | IPv6 | [features/ipv6.vi.md](features/ipv6.vi.md) |
@@ -24,6 +25,7 @@
 | Sao lưu và khôi phục | [features/backup.vi.md](features/backup.vi.md) |
 | SNMP, UPnP, IPTV, Wake-on-LAN, UPS và lệnh hẹn giờ | [features/services.vi.md](features/services.vi.md) |
 | Trạng thái, chẩn đoán và thông báo | [features/monitoring.vi.md](features/monitoring.vi.md) |
+| Sơ đồ thiết bị, web và ứng dụng | [features/monitoring.vi.md](features/monitoring.vi.md#thiết-bị-web-và-ứng-dụng) |
 | AiSense tự bảo vệ như thế nào | [features/security.vi.md](features/security.vi.md) |
 | Cài đặt hệ thống, cập nhật và ngôn ngữ | [features/system.vi.md](features/system.vi.md) |
 | Plugin | [features/plugins.vi.md](features/plugins.vi.md) |

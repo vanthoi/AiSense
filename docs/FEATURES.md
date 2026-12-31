@@ -4,6 +4,7 @@
 
 | Feature | Document |
 |---|---|
+| AiSense does the hard part | [features/automatic.md](features/automatic.md) |
 | Network cards and interfaces | [features/interfaces.md](features/interfaces.md) |
 | Several WANs and routing | [features/multi-wan.md](features/multi-wan.md) |
 | IPv6 | [features/ipv6.md](features/ipv6.md) |
@@ -24,6 +25,7 @@
 | Backup and restore | [features/backup.md](features/backup.md) |
 | SNMP, UPnP, IPTV, Wake-on-LAN, UPS and scheduled commands | [features/services.md](features/services.md) |
 | Status, diagnostics and notifications | [features/monitoring.md](features/monitoring.md) |
+| Device map, sites and apps | [features/monitoring.md](features/monitoring.md#devices-sites-and-apps) |
 | How AiSense protects itself | [features/security.md](features/security.md) |
 | System settings, updates and languages | [features/system.md](features/system.md) |
 | Plugins | [features/plugins.md](features/plugins.md) |
