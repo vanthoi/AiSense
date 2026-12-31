@@ -61,7 +61,7 @@ type state struct {
 // NewPackages watches with the real tools. ruleset and dnsmasq are files known to be right.
 func NewPackages(version, dir, ruleset, dnsmasq string, run func(time.Duration, string, string, ...string) error, note func(string, string, error)) *Packages {
 	restart := func() error { return run(45*time.Second, "", "systemctl", "restart", "dnsmasq") }
-	p := &Packages{Version: version, Dir: dir, Note: note, Run: run, Installed: installed, Candidate: candidate, Busy: busy, Pause: 3 * time.Second}
+	p := &Packages{Version: version, Dir: dir, Note: note, Run: run, Installed: installed, Candidate: candidate, Busy: Busy, Pause: 3 * time.Second}
 	p.Groups = []group{
 		{"nftables", []string{"nftables", "libnftables1", "libnftnl11", "libmnl0"}, func() error {
 			ctx, end := context.WithTimeout(context.Background(), 20*time.Second)
@@ -109,8 +109,8 @@ func candidate(pkg string) string {
 	return s
 }
 
-// busy asks for the lock of apt and dpkg without taking it.
-func busy() bool {
+// Busy asks for the lock of apt and dpkg without taking it.
+func Busy() bool {
 	for _, p := range []string{"/var/lib/dpkg/lock-frontend", "/var/lib/dpkg/lock"} {
 		f, err := os.Open(p)
 		if err != nil {

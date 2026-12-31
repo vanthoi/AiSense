@@ -5,6 +5,9 @@
 ## 0.22.5 (31/12/2026)
 
 **Thêm**
+- Dấu **?** ở mỗi trang của web quản trị mở đúng mục hướng dẫn trên website.
+- Trang Cập nhật cho biết Ubuntu tự vá bảo mật, và có công tắc tự cài cả các cập nhật khác (mặc định tắt, không khuyến khích).
+- **Đồng bộ giữa các nơi**: một máy làm nguồn, các nơi khác lấy về những hạng mục đã chọn (luật đánh dấu dùng chung, alias, lịch, tên DNS, chặn danh sách, người dùng, mở cổng, băng thông, DHCP, địa chỉ LAN); mỗi hạng mục chọn tự động hoặc duyệt rồi mới áp dụng; mục riêng vẫn giữ; bạn chọn mạng nào ứng với mạng nào, và được hỏi khi có luật trùng.
 - Cài đặt chung: **Chỉ các địa chỉ này được quản trị** (SSH và trang web); đổi lớp mạng LAN mà danh sách chưa có lớp mới thì được nhắc.
 - Luật tường lửa nhận địa chỉ MAC làm Nguồn.
 - Máy trong LAN/VLAN dò cổng tường lửa bị cấm đường vào tường lửa 15 phút (vẫn giữ DHCP, DNS, Internet).
@@ -12,18 +15,27 @@
 - Nhật ký tường lửa có ô lọc IP đích.
 
 **Thay đổi**
+- Dự phòng hai máy: bỏ mật khẩu chung, hai máy **ghép đôi bằng mã** và khóa riêng (TLS 1.3, cổng 3781 trên đường nối). **Cặp đang chạy phải ghép đôi một lần sau khi cập nhật.**
+- Dự phòng hai máy: máy phụ bị sửa thì máy chính dừng chép và báo, không ghi đè âm thầm; bản bị thay được lưu vào lịch sử.
+- Dự phòng hai máy: chọn chiều đồng bộ (mặc định một chiều, không lấy gì từ máy phụ); hai chiều thì được giữ của một bên hoặc gộp, chương trình hỏi những gì không tự quyết được.
 - Máy chỉ có một WAN ping địa chỉ theo dõi 5 giây một lần (trước: mỗi giây), báo đứt sau 30 giây. Từ 2 WAN vẫn như cũ.
 - Luật bị sửa từ ngoài được khôi phục sau khoảng một giây (trước: đến một phút), sự cố ghi rõ chương trình, PID, người dùng nếu còn chạy.
 - Sơ đồ thiết bị: hình Internet và tường lửa vẽ mới.
 - Tên kiểu cổng Quản lý nói rõ cổng đó được đăng nhập vào tường lửa.
 
 **Sửa lỗi**
+- Gỡ AiSense còn sót bảng tường lửa đếm lưu lượng theo thiết bị.
+- Cài AiSense lúc Ubuntu đang tự cập nhật nền bị báo "cài gói thất bại": nay bộ cài đợi.
+- Bộ cài dùng gói đi kèm trước, không hỏi Internet; lỗi được hiện ra màn hình.
 - Bị đăng xuất khi đang ở trang đồ thị thì màn đăng nhập nhấp nháy, không gõ được mật khẩu.
 - Plugin phát hiện xâm nhập (Suricata) bật chặn có thể rút ngắn một lệnh cấm đang có (ví dụ 7 ngày còn 15 phút).
 - Gỡ AiSense còn để lại cấu hình SSH (kể cả khi chọn xóa hết), dữ liệu plugin và tệp của Unbound.
 - Nhập từ pfSense: báo cáo không còn ghi SNMP là "không nhập" khi nó đã được nhập.
 - Gỡ AiSense trên máy từng bật SNMP bị dừng giữa chừng.
 - Web và ứng dụng có logo Tuya.
+- Cài lại sau khi gỡ giữ cấu hình bị lỗi hoặc mất VLAN, bridge, interface thêm: nay đủ card thì giữ nguyên mọi thứ.
+- `--purge` xóa cả các bộ cài đặt cũ đã cất sang `.old-*`.
+- Máy phụ HA: bản nháp chưa Áp dụng không còn bị mất khi máy chính chép sang.
 
 ## 0.22.4 (30/12/2026)
 

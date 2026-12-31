@@ -1,25 +1,15 @@
 package web
 
-// Both machines of a pair ask each other every few seconds how they are. A
-// machine with fewer working WANs than the other gives way, and the one
-// standing by takes note of the addresses the one in charge has given out.
-// Each answer is signed with the shared password over a fresh number, so it
-// cannot be made up or sent again.
+// Both machines of a pair ask each other every few seconds how they are, see
+// hapair.go. A machine with fewer working WANs than the other gives way, and
+// the one standing by takes note of the addresses the one in charge has given
+// out.
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/pbkdf2"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
-	"errors"
-	"net"
 	"net/http"
 	"os"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -34,11 +24,6 @@ type PeerState struct {
 	Master      bool   `json:"master"`
 	Maintenance bool   `json:"maintenance"`
 	Leases      string `json:"leases,omitempty"`
-}
-
-type peerAnswer struct {
-	State []byte // PeerState, signed as it is
-	MAC   []byte
 }
 
 const maxLeases = 512 << 10
@@ -64,35 +49,14 @@ func liveWANs(c *config.Config) (live, all int) {
 	return
 }
 
-func (s *Server) signed(password string, parts ...[]byte) ([]byte, error) {
-	s.pair.mu.Lock()
-	defer s.pair.mu.Unlock()
-	if s.pair.sharedFor != password || s.pair.shared == nil {
-		k, err := pbkdf2.Key(sha256.New, password, []byte("aisense-ha-peer"), 600_000, 32)
-		if err != nil {
-			return nil, err
-		}
-		s.pair.shared, s.pair.sharedFor = k, password
-	}
-	h := hmac.New(sha256.New, s.pair.shared)
-	for _, p := range parts {
-		h.Write(p)
-	}
-	return h.Sum(nil), nil
-}
-
 // haAnswer tells the other machine of the pair how this one is.
 func (s *Server) haAnswer(r *http.Request) (any, error) {
 	c, err := s.Eng.Confirmed()
 	if err != nil {
 		return nil, err
 	}
-	if !c.HA.Enabled || clientIP(r) != c.HA.Peer {
+	if !c.HA.Enabled || clientIP(r) != c.HA.Peer || !isPeer(r.TLS, c) {
 		return nil, httpError{403, "only the other machine of this pair may ask this"}
-	}
-	nonce, err := hex.DecodeString(r.URL.Query().Get("nonce"))
-	if err != nil || len(nonce) != 24 {
-		return nil, errors.New("invalid request")
 	}
 	live, _ := liveWANs(c)
 	st := PeerState{WANs: live, Master: compile.InCharge(), Maintenance: s.Eng.Maintenance()}
@@ -101,33 +65,20 @@ func (s *Server) haAnswer(r *http.Request) (any, error) {
 			st.Leases = string(b)
 		}
 	}
-	b, err := json.Marshal(st)
-	if err != nil {
-		return nil, err
-	}
-	mac, err := s.signed(c.HA.Password, nonce, b)
-	return peerAnswer{b, mac}, err
+	return st, nil
 }
 
-func (s *Server) askPeer(ctx context.Context, client *http.Client, c *config.Config) (st PeerState, err error) {
-	nonce := make([]byte, 24)
-	rand.Read(nonce)
-	url := "https://" + net.JoinHostPort(c.HA.Peer, strconv.Itoa(c.Web.Port)) + "/api/ha/peer?nonce=" + hex.EncodeToString(nonce)
-	if !compile.InCharge() {
-		url += "&leases=1"
-	}
-	var a peerAnswer
-	if err := call(ctx, client, "GET", url, nil, &a); err != nil {
-		return st, err
-	}
-	want, err := s.signed(c.HA.Password, nonce, a.State)
+func (s *Server) askPeer(ctx context.Context, c *config.Config) (st PeerState, err error) {
+	client, err := s.peerClient(c, 5*time.Second)
 	if err != nil {
 		return st, err
 	}
-	if !hmac.Equal(want, a.MAC) {
-		return st, errors.New("the shared password is not the same on both machines")
+	url := s.peerURL(c) + "peer"
+	if !compile.InCharge() {
+		url += "?leases=1"
 	}
-	return st, json.Unmarshal(a.State, &st)
+	err = call(ctx, client, "GET", url, nil, &st)
+	return st, err
 }
 
 // givingWay decides from the WANs of both whether this machine should hold
@@ -169,8 +120,6 @@ func (g *givingWay) see(now time.Time, live, all int, peer *PeerState) bool {
 }
 
 func (s *Server) watchPeer(ctx context.Context) {
-	client := peerClient()
-	client.Timeout = 5 * time.Second
 	var way givingWay
 	tick := time.NewTicker(3 * time.Second)
 	defer tick.Stop()
@@ -186,7 +135,7 @@ func (s *Server) watchPeer(ctx context.Context) {
 			continue
 		}
 		var peer *PeerState
-		st, err := s.askPeer(ctx, client, c)
+		st, err := s.askPeer(ctx, c)
 		if err != nil {
 			trace.Detail("high availability: asking the other machine: %v", err)
 		} else {

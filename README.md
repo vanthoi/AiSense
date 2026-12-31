@@ -6,7 +6,7 @@ English | [Tiếng Việt](README.vi.md)
 
 ▶ [Watch the introduction video](https://youtu.be/FQQq5qJR3Bs)
 
-A firewall and router for Ubuntu, managed from a web page, with an AI assistant. It is inspired by the way pfSense works but written from scratch in Go on top of nftables: it contains no pfSense code and is not affiliated with Netgate.
+**Build your own firewall for home and office from a computer you already have.** A firewall and router for Ubuntu, managed from a web page, with an AI assistant. It is inspired by the way pfSense works but written from scratch in Go on top of nftables: it contains no pfSense code and is not affiliated with Netgate.
 
 ## What it does
 
@@ -23,6 +23,8 @@ You say what you want; the rules, NAT and the rest are made by fixed program rul
 
 ## Install
 
+Three steps: **(1)** install Ubuntu Server on the machine (start it from a USB stick and answer the questions; its disk is erased), **(2)** paste the few commands below to install AiSense and say which port goes to the Internet and which to your own network, **(3)** after the restart, everything is done on a web page.
+
 Needs **Ubuntu Server 26.04 or newer** (choose *minimized*), a 64-bit machine (x86-64, or ARM64, not yet tried on real hardware), **at least 2 network cards**, dedicated to this. The package brings what it needs, so it installs without Internet.
 
 Download the `.tar.gz` and `.tar.gz.sha256` files from [Releases](https://github.com/vanthoi/AiSense/releases) and replace `X.Y.Z` with the version:
@@ -34,7 +36,7 @@ sudo ./install.sh          # asks whether to assign cards automatically or by ha
 sudo reboot
 ```
 
-Open `https://<LAN IP>:8443` and sign in as `admin`. The browser warns because the certificate is self-signed. Forgot the password: `sudo aisense passwd`. Remove: `sudo ./uninstall.sh`.
+Open `https://<LAN IP>:8443` and sign in as `admin`. The browser warns because the certificate is self-signed. Forgot the password: `sudo aisense passwd`. Remove: `sudo ./uninstall.sh` (cleanly or keeping the settings, see [how](docs/OPERATIONS.md#remove-aisense)).
 
 ## Privacy
 
@@ -48,7 +50,7 @@ The whole source is here: `make build` builds it with Go. The code was written w
 
 ## Documentation
 
-[Features](docs/FEATURES.md) · [Coming from pfSense](docs/PFSENSE.md) · [Operations](docs/OPERATIONS.md) · [Failover pair](docs/HA.md) · [Writing plugins](docs/PLUGIN.md) · [What was tested](docs/TESTING.md) · [Changes](docs/CHANGELOG.md)
+[Features](docs/FEATURES.md) · [Coming from pfSense](docs/PFSENSE.md) · [Operations](docs/OPERATIONS.md) · [Failover pair](docs/HA.md) · [Sync between places](docs/SITESYNC.md) · [Writing plugins](docs/PLUGIN.md) · [What was tested](docs/TESTING.md) · [Changes](docs/CHANGELOG.md)
 
 ## License
 

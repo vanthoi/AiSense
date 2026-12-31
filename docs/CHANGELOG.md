@@ -5,6 +5,9 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 ## 0.22.5 (31 December 2026)
 
 **Added**
+- A **?** on each page of the admin page opens the matching section of the guide on the website.
+- The Updates page says that Ubuntu installs security fixes by itself, and has a switch to install the other updates too (off by default, not recommended).
+- **Sync between places**: one machine is the source, others fetch the chosen parts (rules marked as shared, aliases, schedules, DNS names, block lists, users, port forwards, bandwidth, DHCP, LAN addresses); each part by itself or after you looked; own entries stay; you choose which network is which, and are asked about duplicate rules.
 - General settings: **Only these addresses may administer** (SSH and the web page); changing a LAN network that the list does not have is asked about.
 - A firewall rule takes a MAC address as its source.
 - A LAN/VLAN machine probing the firewall is shut out of it for 15 minutes (DHCP, DNS and the Internet go on).
@@ -12,18 +15,27 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 - The firewall log can be filtered by destination IP.
 
 **Changed**
+- High availability: the shared password is gone; the two machines are **paired by code** and keys of their own (TLS 1.3, port 3781 on the link). **A running pair has to be paired once after the update.**
+- High availability: when the secondary was changed, the primary stops copying and says so instead of overwriting it; what is replaced is kept in History.
+- High availability: direction of copying (one way by default, nothing taken from the secondary); both ways you may keep either side or merge, and are asked about what cannot be decided.
 - With one WAN the monitored addresses are pinged every 5 seconds (was every second), down after 30 seconds. With 2 or more WANs as before.
 - Rules changed from outside are put back after about a second (was up to a minute); the incident names the program, PID and user if still running.
 - Device map: new pictures of the Internet and the firewall.
 - The name of the Management type says that its devices may sign in to the firewall.
 
 **Fixed**
+- Removing AiSense left the firewall table that counts traffic per device.
+- Installing while Ubuntu was updating itself failed with "installing packages failed": the installer now waits.
+- The installer uses the packages that come with AiSense first, without asking the Internet; errors are shown on the screen.
 - Signed out on a page with a graph, the sign-in form flickered and no password could be typed.
 - The intrusion detection plugin (Suricata) with blocking on could shorten a block that stood (for example 7 days to 15 minutes).
 - Removing AiSense left its SSH settings in force (even with everything deleted), plugin data and a file of Unbound.
 - Import from pfSense: the report no longer lists SNMP as not imported when it was.
 - Removing AiSense stopped halfway on a machine that had had SNMP on.
 - Sites and apps shows a mark for Tuya.
+- Installing again after removal with the settings kept failed, or dropped VLANs, bridges and added interfaces: with all cards present everything is now kept.
+- `--purge` also deletes earlier settings moved aside to `.old-*`.
+- High availability: a draft on the secondary that was not applied is no longer lost when the primary copies.
 
 ## 0.22.4 (30 December 2026)
 

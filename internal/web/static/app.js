@@ -42,7 +42,21 @@ const icons = {
 const icon = name => svg('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: icons[name] }));
 // Icon-only button; the label is its accessible name and tooltip.
 const tool = (name, label, onclick, props = {}) => h('button', { type: 'button', class: 'icon-only ' + (props.class || ''), title: label, 'aria-label': label, disabled: !!props.disabled, onclick }, icon(name));
-const head = (title, lead, ...actions) => h('div', { class: 'head' }, h('div', {}, h('h2', {}, title), lead ? h('p', { class: 'lead' }, lead) : null), actions.length ? h('div', { class: 'row' }, actions) : null);
+// The "?" beside a title opens the section of the guide on the website that
+// tells about the page. The names on the right are the sections of the guide.
+const guide = 'https://vanthoi.github.io/AiSense/guide.html';
+function guideSection() {
+  if (page.startsWith('iface:')) return 'iface';
+  if (page.startsWith('plugin:')) return page === 'plugin:suricata' ? 'suricata' : 'plugins';
+  if (page === 'general') return { notify: 'notify', ssh: 'ssh', cert: 'cert' }[generalTab] || 'general';
+  if (page === 'assign') return { assign: 'assign', wireless: 'wifi' }[assignTab] || 'vlan';
+  if (page === 'monitor' && (monitorKind === 'devices' || monitorKind === 'sites')) return 'devices';
+  return { usage: 'monitor', traffic: 'monitor', gateways: 'routing', resolver: 'dns', power: 'smart', upnpstat: 'upnp', vpn: 'wireguard', vpnstat: 'wireguard',
+    ifstat: 'iface', ra: 'dhcp6', capture: 'tools', tables: 'tools' }[page] || page;
+}
+const helpLink = () => h('a', { class: 'guide', target: '_blank', rel: 'noopener noreferrer', title: t('Guide to this page (opens the website)'), 'aria-label': t('Guide to this page (opens the website)'),
+  href: `${guide}?lang=${lang}#${guideSection()}` }, '?');
+const head = (title, lead, ...actions) => h('div', { class: 'head' }, h('div', {}, h('h2', {}, title, helpLink()), lead ? h('p', { class: 'lead' }, lead) : null), actions.length ? h('div', { class: 'row' }, actions) : null);
 const notice = text => h('div', { class: 'notice' }, icon('alert'), h('span', {}, text));
 const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: cls, onclick }, label);
 
@@ -137,7 +151,7 @@ function login() {
 let generalTab = 'machine';
 const pages = {
   home: [t('Overview'), home, 'home'],
-  general: [t('General settings'), general, 'system'], routing: [t('Routing'), routingPage, 'nat'], users: [t('Users'), usersPage, 'users'], plugins: ['Plugins', plugins, 'plugin'], monitor: [t('Monitoring'), monitorPage, 'chart'], traffic: [t('Traffic graph'), trafficPage, 'pulse'], usage: [t('Device traffic'), usagePage, 'chart'], gateways: ['Gateways', gatewayStatusPage, 'nat'], openvpn: ['OpenVPN', openvpnPage, 'lock'], vpnstat: ['VPN', vpnStatusPage, 'lock'], ipsec: ['IPsec', ipsecPage, 'net'], smart: ['S.M.A.R.T.', smartPage, 'save'], snmp: ['SNMP', snmpPage, 'pulse'], upnp: ['UPnP IGD & PCP', upnpPage, 'door'], igmp: ['IGMP Proxy', igmpPage, 'stream'], ups: ['UPS', upsPage, 'pulse'], cron: ['Cron', cronPage, 'clock'], upnpstat: ['UPnP IGD & PCP', upnpStatusPage, 'door'], updates: [t('Updates'), updatesPage, 'system'], ha: [t('High availability'), haPage, 'net'], ai: [t('AI assistant'), ai, 'ai'],
+  general: [t('General settings'), general, 'system'], routing: [t('Routing'), routingPage, 'nat'], users: [t('Users'), usersPage, 'users'], plugins: ['Plugins', plugins, 'plugin'], monitor: [t('Monitoring'), monitorPage, 'chart'], traffic: [t('Traffic graph'), trafficPage, 'pulse'], usage: [t('Device traffic'), usagePage, 'chart'], gateways: ['Gateways', gatewayStatusPage, 'nat'], openvpn: ['OpenVPN', openvpnPage, 'lock'], vpnstat: ['VPN', vpnStatusPage, 'lock'], ipsec: ['IPsec', ipsecPage, 'net'], smart: ['S.M.A.R.T.', smartPage, 'save'], snmp: ['SNMP', snmpPage, 'pulse'], upnp: ['UPnP IGD & PCP', upnpPage, 'door'], igmp: ['IGMP Proxy', igmpPage, 'stream'], ups: ['UPS', upsPage, 'pulse'], cron: ['Cron', cronPage, 'clock'], upnpstat: ['UPnP IGD & PCP', upnpStatusPage, 'door'], updates: [t('Updates'), updatesPage, 'system'], ha: [t('High availability'), haPage, 'net'], sitesync: [t('Sync between places'), siteSyncPage, 'net'], ai: [t('AI assistant'), ai, 'ai'],
   assign: [t('Interface assignments'), assignPage, 'net'],
   aliases: ['Alias', aliases, 'alias'], nat: ['NAT', natPage, 'nat'], rules: ['Rules', rules, 'wall'], schedules: [t('Schedules'), schedulesPage, 'pulse'], vips: ['Virtual IP', vipPage, 'net'], protect: [t('Attack protection'), protection, 'alert'], shaper: [t('Bandwidth'), shaperPage, 'pulse'], block: [t('Block lists'), blockPage, 'no'],
   dhcp: ['DHCP Server', dhcp, 'dhcp'], dhcp6: ['DHCPv6 Server', dhcp6, 'dhcp'], ra: ['Router Advertisement', raPage, 'pulse'], relay: ['DHCP Relay', relayPage, 'nat'], dns: ['DNS Forwarder', () => dnsPage(false), 'dns'], resolver: ['DNS Resolver', () => dnsPage(true), 'dns'], autobackup: [t('Auto backup'), autoBackup, 'save'], wol: ['Wake-on-LAN', wolPage, 'wake'], ddns: ['Dynamic DNS', ddnsPage, 'dns'], portal: ['Captive Portal', portalPage, 'door'], pppoed: ['PPPoE Server', pppoeServerPage, 'net'], watchdog: [t('Service watchdog'), watchdog, 'pulse'],
@@ -149,7 +163,7 @@ const pages = {
 };
 // The grouping follows pfSense, so its users find their way at once. The groups
 // stand by importance; the entries of each are drawn in alphabetical order.
-const groups = [['', ['home']], [t('System'), ['general', 'users', 'routing', 'updates', 'plugins', 'ha', 'ai', 'about'], 'system'], ['Interfaces', ['assign'], 'interfaces'],
+const groups = [['', ['home']], [t('System'), ['general', 'users', 'routing', 'updates', 'plugins', 'ha', 'sitesync', 'ai', 'about'], 'system'], ['Interfaces', ['assign'], 'interfaces'],
   [t('Firewall'), ['rules', 'nat', 'vips', 'aliases', 'schedules', 'block', 'protect', 'shaper'], 'firewall'], [t('Services'), ['dhcp', 'dhcp6', 'ra', 'relay', 'dns', 'resolver', 'ddns', 'snmp', 'upnp', 'igmp', 'wol', 'ups', 'cron', 'autobackup', 'watchdog', 'portal', 'pppoed'], 'services'], ['VPN', ['vpn', 'site', 'openvpn', 'ipsec'], 'vpn'],
   [t('Status'), ['leases', 'services', 'ifstat', 'gateways', 'vpnstat', 'monitor', 'traffic', 'usage', 'upnpstat', 'logs'], 'status'], [t('Diagnostics'), ['backup', 'tools', 'tables', 'capture', 'smart', 'integrity', 'power', 'report'], 'diagnostics']];
 
@@ -900,6 +914,7 @@ function ruleDialog(r, index, iface) {
     ...((S.config.schedules || []).length ? [['schedule', t('Schedule'), 'select', [['', t('Always')], ...S.config.schedules.map(s => [s.id, s.name])], t('The rule counts only at these times. Make them under Firewall, Schedules.')]] : []),
     ...capFields(),
     ['description', t('Description'), 'text', '', t('A note for yourself: why this rule exists.')],
+    ...(S.config.site_sync?.role === 'source' ? [['shared', t('For other places'), 'check', undefined, t('The places that fetch settings from this machine take this rule, and it counts there before their own rules.')]] : []),
     ['enabled', t('On'), 'check', undefined, t('Turn off to keep the rule without using it.')], ['log', t('Write to the log'), 'check', undefined, t('Each match appears under Status, System Logs. Useful while testing; leave off for busy rules.')],
   ], r ? { ...r, ...capValues(r), ifaces: r.ifaces || [], direction: r.out ? 'out' : '' } : { ...capValues(), ifaces: [], direction: '', action: 'pass', interface: iface, proto: 'tcp', src: S.config.interfaces.find(i => i.id === iface)?.type === 'lan' ? iface + ':net' : 'any', dst: 'any', dst_port: '', src_port: '', enabled: true, gateway: '', family: '' },
   v => edit(c => { const { direction, ...n } = { id: r ? r.id : newID(), ...v, ...capNumbers(v), out: v.direction === 'out' }; if (n.interface !== 'float') { delete n.ifaces; delete n.out; } if (!wayFor(n)) delete n.gateway; if (!n.gateway) delete n.gateway_strict; if (!hasPorts(v)) n.src_port = n.dst_port = ''; if (r) c.rules[index] = n; else c.rules.push(n); ruleTab = n.interface; }),
@@ -2347,7 +2362,7 @@ function ai() {
       async v => { const secrets = p.operations.map(() => ({})); needs.forEach((n, i) => { secrets[n.op][n.field] = v['s' + i]; }); await take(p, secrets); }, undefined, t('Preview'));
   };
   draw(); load();
-  return [h('div', { class: 'head' }, h('div', {}, h('h2', {}, t('AI assistant')), lead, h('button', { type: 'button', class: 'small', onclick: showPrivacy }, t('What is sent to the AI?')))),
+  return [h('div', { class: 'head' }, h('div', {}, h('h2', {}, t('AI assistant'), helpLink()), lead, h('button', { type: 'button', class: 'small', onclick: showPrivacy }, t('What is sent to the AI?')))),
     notice(t('After Apply, do not keep the configuration at once. First try that what you changed works and nothing else broke. If it does not, do nothing: AiSense goes back by itself.')),
     h('div', { class: 'chat' }, h('div', { class: 'panel' }, nokey, box, h('form', { onsubmit: async e => {
       e.preventDefault();
@@ -2861,6 +2876,8 @@ function updatesPage() {
     state = s;
     draw();
     how.replaceChildren(...next);
+    own_.className = s.auto ? 'gap' : 'warn';
+    own_.textContent = s.auto ? t('Security fixes of Ubuntu install by themselves. Other updates, such as libraries, are installed by the administrator with the button below.') : t('Automatic security fixes are switched off in this Ubuntu: install updates with the button below.');
   };
   const watch = () => api('GET', 'ubuntu-update', undefined, true).then(s => {
     show(s);
@@ -2868,7 +2885,12 @@ function updatesPage() {
     ran = s.running;
     if (s.running) setTimeout(() => how.isConnected && watch(), 4000);
   }, () => setTimeout(() => how.isConnected && watch(), 4000));
-  const ubuntu = h('section', { class: 'panel' }, h('h3', {}, 'Ubuntu'), how, S.user.admin ? logBox('ubuntu-update/log', 'aisense-ubuntu-update.log', t('Update log'), t('No update has been made from here yet.'), actions) : null, box);
+  // What Ubuntu does by itself, and the switch to let it take the rest too.
+  const tick = h('input', { type: 'checkbox', checked: !!S.config.ubuntu_all_updates, disabled: !S.user.admin, onchange: () => edit(x => { x.ubuntu_all_updates = tick.checked || undefined; }) });
+  const own_ = h('p', { class: 'gap' });
+  const auto = h('div', {}, own_, h('label', { class: 'row' }, tick, t('Install the other updates of Ubuntu by themselves too')),
+    h('p', { class: 'dim' }, t('Not recommended: an update at a busy time, or a faulty library, can slow or stop the firewall. The machine is never restarted by itself.')));
+  const ubuntu = h('section', { class: 'panel' }, h('h3', {}, 'Ubuntu'), auto, how, S.user.admin ? logBox('ubuntu-update/log', 'aisense-ubuntu-update.log', t('Update log'), t('No update has been made from here yet.'), actions) : null, box);
   if (ubuntuList) list(ubuntuList);
   load(); watch();
   let mine;
@@ -3987,6 +4009,40 @@ function usersPage() {
 
 // Accounts kept elsewhere, as pfSense's Authentication Servers. Unlike the
 // users above they are part of the configuration: Apply puts them into effect.
+// Merging shows what would be added and asks about everything it cannot decide.
+// Nothing changes before the administrator has seen it and answered.
+// An entry of a merge as a person reads it: "Rule: guests", not "rules: guests".
+function entryName(s) {
+  const kinds = { rules: t('Rule'), aliases: 'Alias', 'dns/hosts': t('DNS name'), 'dns/domains': t('Domain'), port_forwards: t('Port forward'), virtual_ips: 'Virtual IP', schedules: t('Schedule'), accounts: t('Account'), 'nat/rules': 'Outbound NAT', 'nat/one_to_one': 'NAT 1:1', auth_servers: t('Authentication server') };
+  return s.replace(/^[a-z0-9_/]+(?=: |$)/, k => kinds[k] || k);
+}
+// Of two versions of an entry, only what is not the same in both.
+function differing(a, b) {
+  let x, y;
+  try { x = JSON.parse(a); y = JSON.parse(b); } catch { return a; }
+  if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return a;
+  const show = v => v === undefined || v === '' ? '-' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(k => JSON.stringify(x[k]) !== JSON.stringify(y[k])).map(k => `${k}: ${show(x[k])}`).join(', ') || a;
+}
+async function mergeHA() {
+  const p = await api('POST', 'ha/resolve', { keep: 'merge' });
+  const answers = {};
+  const what = { changed: t('Changed on the secondary'), removed: t('Removed on the secondary'), back: t('Removed here, changed on the secondary'), setting: t('Setting changed on the secondary'), same: t('The same was already made here'), clash: t('One made here covers the same and decides otherwise') };
+  const choice = q => h('div', { class: 'gap' }, h('p', {}, h('b', {}, entryName(q.label)), ' ', badge('warn', what[q.kind])),
+    q.here ? h('p', { class: 'help mono' }, t('Here: {0}', differing(q.here, q.there))) : null, q.there ? h('p', { class: 'help mono' }, t('There: {0}', differing(q.there, q.here))) : null,
+    ...[[false, t('Keep it as it is here')], [true, t('Take it as on the secondary')]].map(([v, label]) => h('label', { class: 'check' }, h('input', { type: 'radio', name: q.key, required: true, onchange: () => { answers[q.key] = v; } }), h('span', {}, label))));
+  confirmDialog(t('Merge the two'), h('div', {},
+    p.added?.length ? h('div', {}, h('p', {}, t('New on the secondary, to be added:')), h('ul', {}, p.added.map(a => h('li', {}, entryName(a))))) : h('p', {}, t('Nothing new on the secondary.')),
+    p.ask?.length ? h('div', {}, h('p', {}, t('Decide each of these:')), p.ask.map(choice)) : null,
+    h('p', { class: 'help' }, t('New entries go to the end of their lists; check the order of rules before you press Apply. Accounts are taken over at once.'))),
+  t('Merge'), async () => {
+    const r = await api('POST', 'ha/resolve', { keep: 'merge', confirm: true, seen: p.seen, theirs: answers });
+    if (r.preview) throw new Error(t('The secondary changed meanwhile. Close this and press Merge again.'));
+    await act(async () => {});
+    toast(r.waits ? t('This is the draft. Press Apply if it is right, or Discard.') : t('Merged'));
+  });
+}
+
 // Two machines as one: the one in charge holds the shared addresses.
 function haPage() {
   const c = S.config, m = c.ha || {};
@@ -4005,24 +4061,33 @@ function haPage() {
     ['role', t('This machine is'), 'select', [['primary', t('The primary')], ['secondary', t('The secondary')]]],
     ['interface', t('Link between the two'), 'select', [['', t('Choose…')], ...lans.map(i => [i.id, `${i.name} (${i.address})`])], t('A card of its own, joined only to the other machine. Add it with a static address under [Assignments](#assign) first.')],
     ['peer', t('Address of the other machine'), 'text', '10.255.255.2', t('Its address on that link.')],
-    ['password', t('Shared password'), 'password', saved('ha') ? kept : '', t('The same on both machines, at least 10 characters.')],
+    ['peer_key', t('Code of the other machine'), 'text', 'ABCD-EFGH-…', t('Open this page on the other machine, copy the code it shows as its own, and paste it here. Do the same the other way round.')],
+    ['two_way', t('Direction of copying'), 'select', [['', t('One way: primary to secondary')], ['yes', t('Both ways, after your approval')]], t('Set on the primary. One way: nothing is ever taken from the secondary, so a secondary that was tampered with cannot change the primary. Both ways: when the secondary was changed, you may keep or merge its changes after looking at them.')],
     ['preempt', t('Take back over'), 'check', t('The primary takes over again when it is back'), t('Off: the one in charge stays in charge, so there is only one change-over.')],
   ]], ['copy', t('Settings to copy'), [['copy', t('Copy to the secondary'), 'checks', parts, t('Sent over the link a few seconds after you keep a change here. Addresses, cards, name, admin and these HA settings stay as each machine has them. Change the copied parts only on the primary.')]]],
   ['addresses', t('Shared addresses'), fixed.map(i => ['a_' + i.id, i.name, 'text', i.address.replace(/\d+\//, '1/'), t('Own address of this machine: {0}. Machines behind use the shared one as gateway.', i.address)])]],
-  { enabled: !!m.enabled, role: m.role || 'primary', interface: link, peer: m.peer || '', password: '', preempt: !!m.preempt, copy: m.enabled ? m.copy || [] : parts.map(x => x[0]), ...Object.fromEntries(fixed.map(i => ['a_' + i.id, shared[i.id] || ''])) },
+  { enabled: !!m.enabled, role: m.role || 'primary', interface: link, peer: m.peer || '', peer_key: m.peer_key || '', two_way: m.two_way ? 'yes' : '', preempt: !!m.preempt, copy: m.enabled ? m.copy || [] : parts.map(x => x[0]), ...Object.fromEntries(fixed.map(i => ['a_' + i.id, shared[i.id] || ''])) },
   async v => {
     if (v.enabled) await ensureInstalled('ha', 'keepalived');
     await edit(x => {
-      x.ha = { enabled: v.enabled, role: v.role, interface: v.interface, peer: v.peer.trim(), password: v.password, preempt: v.preempt, copy: v.role === 'primary' ? v.copy : [],
+      x.ha = { enabled: v.enabled, role: v.role, interface: v.interface, peer: v.peer.trim(), peer_key: v.peer_key.trim().toUpperCase(), two_way: v.role === 'primary' && v.two_way === 'yes', preempt: v.preempt, copy: v.role === 'primary' ? v.copy : [],
         addresses: fixed.filter(i => i.id !== v.interface && v['a_' + i.id]?.trim()).map(i => ({ interface: i.id, address: v['a_' + i.id].trim(), group: group(i.id) })) };
     });
-  }, (k, v) => k === 'main' || k === 'enabled' || (k === 'copy' ? v.enabled && v.role === 'primary' : v.enabled && k !== 'a_' + v.interface), t('Saved to the draft. Press Apply to put it into effect.'));
+  }, (k, v) => k === 'main' || k === 'enabled' || (k === 'copy' || k === 'two_way' ? v.enabled && v.role === 'primary' : v.enabled && k !== 'a_' + v.interface), t('Saved to the draft. Press Apply to put it into effect.'));
   const state = h('section', { class: 'panel' });
   const load = () => api('GET', 'ha', undefined, true).then(s => {
     const on = S.config.ha?.enabled, role = m => m ? badge('pass', t('In charge')) : badge('warn', t('Standing by'));
     const line = (name, ...what) => h('p', {}, h('b', {}, name), ' ', what);
     const maintain = () => act(() => api('POST', 'ha/maintenance', { on: !s.maintenance }).then(load), s.maintenance ? t('Maintenance mode is off') : t('Maintenance mode is on'));
     state.replaceChildren(...[h('h3', {}, t('Status')),
+      s.code ? line(t('Code of this machine:'), h('span', { class: 'mono' }, s.code), ' ', btn(t('Copy'), async () => { try { await navigator.clipboard.writeText(s.code); toast(t('Copied')); } catch { toast(s.code); } }, 'small')) : null,
+      on && !S.config.ha.peer_key ? h('p', {}, badge('block', t('Not paired')), ' ', t('Put the code of the other machine in below, and this code on the other machine. Until then nothing is copied.')) : null,
+      on && s.differ.length ? h('div', {}, h('p', {}, badge('warn', t('The two differ')), ' ', t('These were changed on the secondary: {0}. Nothing is copied until you choose.', s.differ.map(id => parts.find(p => p[0] === id)?.[1] || id).join(', '))),
+        S.config.ha.two_way ? null : h('p', {}, t('Copying goes one way, so nothing is taken from the secondary. If you did not make these changes yourself, check that machine before you overwrite them.')),
+        S.user.admin ? h('div', { class: 'row' }, S.config.ha.two_way ? [btn(t('Merge'), () => act(mergeHA)),
+          btn(t('Keep the secondary\'s'), () => confirmDialog(t('Keep the secondary\'s settings'), t('Only the parts listed are taken: they are put into the draft here for you to look at and apply. Users are taken over at once. What was changed only on this machine stays. A copy of the settings here is kept under History first.'), t('Keep the secondary\'s'), async () => { await api('POST', 'ha/resolve', { keep: 'theirs' }); await act(async () => {}); toast(t('This is the draft. Press Apply if it is right, or Discard.')); }))] : null,
+          btn(t('Keep this machine\'s'), () => confirmDialog(t('Keep this machine\'s settings'), t('They are written over the secondary. It keeps a copy of its own settings under History first.'), t('Keep this machine\'s'), async () => { await api('POST', 'ha/resolve', { keep: 'mine' }); await load(); })))
+          : null) : null,
       !on ? h('p', {}, badge('warn', t('Turned off'))) : line(t('This machine:'), !s.installed ? badge('block', t('Not installed')) : !s.running || !s.sync ? badge('block', t('Not running')) : role(s.state === 'master')),
       on ? line(t('Other machine:'), s.peer_answers ? [role(s.peer.master), s.peer.maintenance ? [' ', badge('warn', t('Maintenance mode'))] : null] : badge('block', t('Does not answer'))) : null,
       on && s.maintenance ? h('p', {}, badge('warn', t('Maintenance mode')), ' ', t('The other machine holds the shared addresses, as long as it works.')) : null,
@@ -4033,6 +4098,59 @@ function haPage() {
   }, e => { state.textContent = e.message; });
   load();
   return [head(t('High availability'), t('A second machine takes over when this one fails.'), btn(t('Refresh'), load)), form, state];
+}
+
+// Chosen settings alike at different places. The source offers, the others
+// fetch: nothing flows back.
+function siteSyncPage() {
+  const m = S.config.site_sync || {};
+  const parts = [['rules', t('Rules marked "For other places"')], ['aliases', 'Alias'], ['schedules', t('Schedules')], ['names', t('DNS names')], ['blocklists', t('Block lists')], ['users', t('Users and authentication servers')],
+    ['nat', t('Port forwards')], ['shaper', t('Bandwidth')], ['dhcp', t('DHCP server')], ['lan', t('LAN and VLAN addresses')]];
+  const form = settingsForm([['main', t('Sync between places'), [
+    ['role', t('This machine'), 'select', [['', t('Takes no part')], ['source', t('Is the source')], ['receiver', t('Fetches from a source')]], t('For example two offices: the head office is the source, the branch fetches. Each keeps its own WAN, VPN and routing. For two machines side by side use [High availability](#ha).')],
+    ['source', t('Address of the source'), 'text', '10.8.0.1', t('Its address as this machine reaches it, best through a [tunnel between the two places](#site).')],
+    ['source_key', t('Code of the source'), 'text', 'ABCD-EFGH-…', t('Open this page on the source, copy the code of that machine and paste it here.')],
+    ['what', t('What to take from the source'), 'note', '', t('Entries of the source are added, changed and removed here with it. Entries made here stay. Addresses move into the networks of this machine. Where both sides changed one, you are always asked.')],
+    ...parts.map(([id, label]) => ['p_' + id, label, 'select', [['', t('Do not take')], ['ask', t('After I look at it')], ['auto', t('By itself')]]]),
+    ['receivers', t('Places that may fetch'), 'rows', { hint: t('name = code of its machine'), add: t('Add a place') }, t('One line each, for example: branch = ABCD-EFGH-…. The code is shown on this page of the other machine. Port 3782 opens inside and through tunnels; from WAN only if you add a rule for it.')],
+  ]]], { role: m.role || '', source: m.source || '', source_key: m.source_key || '', ...Object.fromEntries(parts.map(([id]) => ['p_' + id, (m.auto || []).includes(id) ? 'auto' : (m.parts || []).includes(id) ? 'ask' : ''])), receivers: (m.receivers || []).map(r => `${r.name} = ${r.key}`) },
+  async v => edit(c => {
+    c.site_sync = v.role === 'source' ? { role: v.role, receivers: v.receivers.filter(x => x.trim()).map(x => { const at = x.lastIndexOf('='); return { name: x.slice(0, at).trim(), key: x.slice(at + 1).trim().toUpperCase() }; }) }
+      : v.role === 'receiver' ? { map: c.site_sync?.map, role: v.role, source: v.source.trim(), source_key: v.source_key.trim().toUpperCase(), parts: parts.map(x => x[0]).filter(id => v['p_' + id]), auto: parts.map(x => x[0]).filter(id => v['p_' + id] === 'auto') } : {};
+  }), (k, v) => k === 'main' || k === 'role' || (k === 'receivers' ? v.role === 'source' : v.role === 'receiver'), t('Saved to the draft. Press Apply to put it into effect.'));
+  const state = h('section', { class: 'panel' });
+  // Which network here stands for each one of the source.
+  const pairing = s => h('div', {}, h('h3', {}, t('Which network is which')),
+    h('p', { class: 'help' }, t('Rules, DHCP and addresses of a network of the source go to the network chosen here. Those with the same name are chosen already. A choice counts after you press Apply.')),
+    table([t('At the source'), t('Here')], s.networks.map(n => h('tr', {}, td([h('b', {}, n.name), ' ', h('span', { class: 'mono dim' }, n.address || '')]),
+      td(Object.assign(h('select', { 'aria-label': n.name, disabled: !S.user.admin, onchange: e => act(async () => { await edit(c => { c.site_sync.map = { ...c.site_sync.map, [n.id]: e.target.value }; }); await load(); }, t('Saved to the draft. Press Apply to put it into effect.')) },
+        h('option', { value: '-' }, t('Do not take')), S.config.interfaces.filter(i => i.type === 'lan').map(i => h('option', { value: i.id }, `${i.name} (${i.address})`))), { value: s.pairs[n.id] || '-' }))))));
+  const load = () => api('GET', 'site', undefined, true).then(s => {
+    const role = S.config.site_sync?.role;
+    const answers = {}, decline = new Set();
+    const what = { changed: t('Changed at both'), removed: t('Removed at the source, changed here'), back: t('Removed here, changed at the source'), setting: t('Setting changed here'), same: t('The same was already made here'), clash: t('One made here covers the same and decides otherwise') };
+    const does = { add: t('Add'), update: t('Change'), remove: t('Remove') };
+    const seen = Object.entries(s.seen || {});
+    const waiting = role === 'receiver' && (s.pending.length || s.questions.length);
+    state.replaceChildren(...[h('h3', {}, t('Status')),
+      h('p', {}, h('b', {}, t('Code of this machine:')), ' ', h('span', { class: 'mono' }, s.code), ' ', btn(t('Copy'), async () => { try { await navigator.clipboard.writeText(s.code); toast(t('Copied')); } catch { toast(s.code); } }, 'small')),
+      role === 'source' ? (seen.length ? h('ul', {}, seen.map(([n, at]) => h('li', {}, t('{0} fetched: {1}', n, when(at))))) : h('p', {}, t('No place has fetched since AiSense started.'))) : null,
+      role === 'receiver' && s.error ? h('p', {}, badge('block', t('Settings not fetched')), ' ', ts(s.error)) : null,
+      role === 'receiver' && s.at && !s.at.startsWith('0001') ? h('p', {}, t('Last looked at the source: {0}', when(s.at))) : null,
+      role === 'receiver' && s.networks.length ? pairing(s) : null,
+      role === 'receiver' && s.skipped.length ? h('div', {}, h('p', {}, badge('warn', t('Left out, it does not fit here'))), h('ul', {}, s.skipped.map(x => h('li', {}, ts(x))))) : null,
+      role === 'receiver' && !waiting && !s.error ? h('p', {}, badge('pass', t('Nothing new from the source'))) : null,
+      waiting ? h('div', {}, s.pending.length ? h('div', {}, h('p', {}, badge('warn', t('Waiting for you')), ' ', t('Untick what you do not want.')),
+        s.pending.map(c => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: e => { if (e.target.checked) decline.delete(c.key); else decline.add(c.key); } }), h('span', {}, `${does[c.kind]}: ${entryName(c.label)}`)))) : null,
+      s.questions.length ? h('div', {}, h('p', {}, badge('warn', t('Decide each of these:'))), s.questions.map(q => h('div', { class: 'gap' }, h('p', {}, h('b', {}, entryName(q.label)), ' ', what[q.kind]),
+        q.here ? h('p', { class: 'help mono' }, t('Here: {0}', differing(q.here, q.there))) : null, q.there ? h('p', { class: 'help mono' }, t('There: {0}', differing(q.there, q.here))) : null,
+        ...[[false, t('Keep it as it is here')], [true, t('Take it as at the source')]].map(([v, label]) => h('label', { class: 'check' }, h('input', { type: 'radio', name: q.key, onchange: () => { answers[q.key] = v; } }), h('span', {}, label)))))) : null,
+      S.user.admin ? h('p', {}, btn(t('Put into the draft'), () => act(async () => { await api('POST', 'site/take', { seen: s.version, theirs: answers, decline: [...decline] }); await load(); }, t('This is the draft. Press Apply if it is right, or Discard.')), 'primary')) : null,
+      h('p', { class: 'help' }, t('Accounts are taken over at once; everything else counts only after you press Apply.'))) : null,
+      role === 'receiver' && S.user.admin ? h('p', {}, btn(t('Fetch now'), () => act(async () => { await api('POST', 'site/sync'); await load(); }))) : null].flat().filter(Boolean));
+  }, e => { state.textContent = e.message; });
+  load();
+  return [head(t('Sync between places'), t('Chosen settings alike at different sites.'), btn(t('Refresh'), load)), form, state];
 }
 
 // Devices dial in with a user name and password, as to an Internet provider.

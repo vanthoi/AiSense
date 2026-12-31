@@ -11,6 +11,10 @@ AiSense asks `vanthoi/AiSense` on GitHub once a day. Nothing is installed until 
 
 Sign in again after an update. With two machines (HA), update the secondary first.
 
+## Updates of Ubuntu
+
+Ubuntu's security fixes install **by themselves**. Other updates (libraries, bug fixes) are installed by the administrator: **System, Updates, Update Ubuntu**. To have both happen by themselves, tick **Install the other updates of Ubuntu by themselves too** and **Apply**; this is **not recommended**, as an update at a busy time, or a faulty library, can slow or stop the firewall. The machine is never restarted by itself.
+
 ## Logs and disk space
 
 - To spare the SSD, the log of DNS and DHCP is kept in memory and saved to disk once an hour and at shutdown; a power cut loses at most that hour. Sign-ins over SSH and commands run as root also go to a file of their own, forced to disk at once.
@@ -54,18 +58,90 @@ Before their first question each user is shown what follows and has to agree; th
 
 English is the default. Pick another language on the web page; each browser remembers its own. On the command line use `--lang vi` with the installer or put the variable after `sudo`: `sudo AISENSE_LANG=vi aisense nics`. Logs on the machine are always in English and are translated when the page shows them.
 
-## Removing AiSense
-
-Removing AiSense: in the unpacked package folder (download the same version again if it is gone) run `sudo ./uninstall.sh`. It asks whether to delete the settings too. `--purge` deletes everything, `--keep` keeps them for a later install. Restart the machine afterwards.
-
-## What stays and what goes
-
-|Part|After removing|
+## Remove AiSense
+There are two ways. Both remove the program, its services and its firewall rules; they differ in whether **your settings stay**.
+|You want to|Use|
 |---|---|
-|Services, nftables rules and system accounts of AiSense|All removed|
-|Network|Back to the netplan files from before. **The address of the machine may differ**, the LAN gets no DHCP and no Internet through it|
-|SSH|As Ubuntu had it. Keys accepted in AiSense are written back to `~/.ssh/authorized_keys`; the old file stays beside it, ending `.before-uninstall` (from 0.22.5)|
-|Settings, accounts, logs|Kept in `/etc/aisense` and `/var/lib/aisense`, unless you choose to delete them|
-|Ubuntu packages that were added (dnsmasq, chrony, Suricata…)|**Stay** on the machine (dnsmasq and Suricata turned off). To remove: `sudo apt remove name`|
+|Drop AiSense for good, give the machine back to Ubuntu, leave no passwords or settings behind|Clean removal (`--purge`)|
+|Take it off for a while and install it again on this machine with the same settings|Removal keeping settings (`--keep`)|
+|Move to another machine|Download a backup first, then remove cleanly from the old one|
+> To **upgrade** or repair you do not need to remove anything: run `sudo ./install.sh` of the newer version over it, or update from the web page.
 
-> Before removing: have a screen and keyboard or a console at hand, and download a backup if you may come back. If it is the firewall of your network, put the replacement in first.
+
+### Before you start (both ways)
+1. Sit at the machine, or open its console (virtual machine, IPMI). After removal **the machine's IP address may change**, and an open SSH session or web page will not reconnect.
+2. If the machine is the firewall of a whole network, put the replacement in place first: after removal and a restart the inside network gets no addresses and no Internet through this machine.
+3. In **Diagnostics › Backup & restore**, download a **backup file** to your computer and note its password. Do this even if you mean to keep the settings.
+4. Find the unpacked package folder (`aisense-X.Y.Z-linux-amd64`). If it is gone, download **the version that is running** from the [Releases page](https://github.com/vanthoi/AiSense/releases); `aisense version` tells which.
+
+### Clean removal
+1. Go to the package folder and run:
+```
+cd aisense-X.Y.Z-linux-amd64
+sudo ./uninstall.sh --purge
+```
+2. Wait for the line saying it was removed with its settings, accounts and logs.
+3. If you are connected by SSH, **do not close this session**: open a second one and check that you can sign in.
+4. Restart:
+```
+sudo reboot
+```
+5. Sign in again (the address may differ; see the machine's screen or your modem) and check that nothing of AiSense is left:
+```
+command -v aisense
+systemctl list-units --all 'aisense*'
+sudo nft list tables
+ls -d /etc/aisense* /var/lib/aisense* /etc/ssh/aisense 2>/dev/null
+```
+As it should be: the first and the last command print nothing, the second lists 0 units, and no table is named `aisense`.
+
+6. Optional: remove the Ubuntu packages that AiSense or a service installed. Only remove what **nothing else uses**. `/var/log/apt/history.log` shows what was added (without Internet at install time, `/var/log/dpkg.log`):
+```
+sudo apt remove dnsmasq
+sudo apt remove suricata unbound openvpn keepalived conntrackd snmpd
+sudo apt autoremove
+```
+The second line only gives examples of service packages; leave out what your machine does not have.
+> Do **not** remove `nftables`, `chrony`, `netplan.io`, `systemd` or `openssh`: they are part of Ubuntu.
+
+
+7. Optional: delete the unpacked folder, the `.tar.gz` file, and `~/.ssh/authorized_keys.before-uninstall` if there is one (once you are sure you can sign in).
+- Ubuntu's system log still holds the lines AiSense wrote. To erase them: `sudo journalctl --rotate && sudo journalctl --vacuum-time=1s`; this erases **all** old system log entries, not only AiSense's.
+
+### Removal keeping settings
+1. Go to the package folder and run:
+```
+cd aisense-X.Y.Z-linux-amd64
+sudo ./uninstall.sh --keep
+```
+2. Wait for the line saying it was removed and its settings are still in `/etc/aisense` and `/var/lib/aisense`.
+3. On SSH, open a second session and sign in to check, then `sudo reboot`.
+
+What is kept:
+|Place|Holds|
+|---|---|
+|`/etc/aisense`|The configuration (cards, VLANs, rules, NAT, VPNs, services), accounts and passwords, the encryption key, the certificate of the web page|
+|`/var/lib/aisense`|Configuration history, AiSense's logs, collected figures|
+|`/var/lib/aisense-plugins` and the folders `/var/lib/aisense-*`|Installed plugins and their data|
+> These folders hold passwords and keys. Remove cleanly if the machine goes to somebody else.
+
+
+### Install again after keeping settings
+1. Use a package of **the same or a newer version**, on the same machine, without reinstalling Ubuntu (the key that opens the passwords belongs to this Ubuntu installation):
+```
+cd aisense-X.Y.Z-linux-amd64
+sudo ./install.sh
+```
+2. The installer asks **whether to use the earlier settings again**. Answer `y` (or Enter). With `n` they are moved aside to `/etc/aisense.old-<date>` and you get a new installation.
+3. `sudo reboot`, then sign in at the old address with the old password.
+- With all the network cards still there, everything stays as it was: cards, VLANs, bridges, rules, services, plugins, and no card is asked for (from version 0.22.5).
+- With a card missing or replaced, the installer asks for the cards again. Rules, aliases, DHCP and the password are kept, but **VLANs and bridges are dropped** and must be made again; if a rule still points at an interface that is gone, the installer reports it and stops. In that case answer `n` at step 2 (or run it again and install anew), then restore your backup.
+
+### What is left and what is gone
+|Part|After removal (both ways)|
+|---|---|
+|AiSense's services, nftables rules and system account|All removed|
+|Network|Back to the netplan settings from before the installation. The machine's address may differ, the LAN gets no DHCP and no Internet through this machine|
+|SSH|As Ubuntu had it. The keys AiSense accepted are written back to `~/.ssh/authorized_keys`; an earlier file is kept beside it with `.before-uninstall` (from version 0.22.5)|
+|Ubuntu packages added for it (dnsmasq, Suricata…)|Still on the machine (dnsmasq and Suricata turned off)|
+

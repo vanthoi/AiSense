@@ -3,7 +3,9 @@
 #   sudo ./install.sh                 ask everything; on an installed machine: upgrade
 #   sudo ./install.sh --auto --yes    no questions
 #   sudo ./install.sh --lang vi       messages in Vietnamese
-set -euo pipefail
+set -Eeuo pipefail
+# A step that fails never ends this script without saying which one.
+trap 'code=$?; echo "Error: install.sh stopped at line $LINENO (code $code): $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")"
 
 # --lang vi shows messages in Vietnamese. English is the default.
@@ -83,47 +85,62 @@ if [ -n "$missing" ]; then
     *)  read -r -p "$(t "Install or update these packages?") [Y/n] " answer || answer=n # nobody there to answer: no
         case "${answer,,}" in ''|c|co|y|yes) ;; *) die "$(t "AiSense cannot be installed without these packages; nothing was changed")" ;; esac ;;
     esac
-    # "apt-get update" ends well even without Internet; only the download tells.
-    # With it the newest version comes from Ubuntu; without it, the copy that
-    # ships with AiSense in packages/ is used.
-    apt-get update -qq >/dev/null 2>&1 || true
-    offline=
+    # A new Ubuntu installs its security fixes by itself soon after it starts,
+    # and nothing else can be installed meanwhile: wait for it, up to 30 minutes.
+    said=
+    for _ in $(seq 360); do
+        [ -n "$(./aisense check --apt-busy)" ] ||
+            systemctl is-active apt-daily.service apt-daily-upgrade.service 2>/dev/null | grep -q '^activating' || break
+        [ -n "$said" ] || t "Ubuntu is installing updates of its own. Waiting for it to finish; this can take some minutes..."
+        said=1
+        sleep 5
+    done
     # AiSense may have paused updates of them, see internal/rescue. This version
     # asks for newer ones, so the pause ends here.
     # shellcheck disable=SC2086
     held=$(apt-mark showhold $missing)
     # shellcheck disable=SC2086
     [ -z "$held" ] || apt-mark unhold $held
-    # shellcheck disable=SC2086
-    if ./aisense check --available >/dev/null && apt-get install -y -qq --download-only $missing >/dev/null 2>&1; then
-        for p in $missing; do
-            apt-cache show "$p" 2>/dev/null | grep -q '^Origin: Ubuntu' || die "$(t "package {0} is not in the Ubuntu archive; nothing was changed" "$p")"
-        done
-    elif compgen -G "packages/*_$(dpkg --print-architecture).deb" >/dev/null; then
-        t "Ubuntu could not be reached: the packages that come with AiSense are used."
-        offline=1
-    else
-        die "$(t "the packages could not be downloaded, check the Internet connection. Nothing was changed")"
-    fi
 fi
 # Placed before dnsmasq is installed so its default instance does not grab port 53.
 install -d -m 755 /etc/dnsmasq.d /etc/systemd/resolved.conf.d
 [ -e /etc/dnsmasq.d/aisense.conf ] ||
     printf 'bind-dynamic\nexcept-interface=lo\ninterface=aisense-none\n' > /etc/dnsmasq.d/aisense.conf
-if [ -n "$missing" ] && [ -n "$offline" ]; then
-    # Only what this machine lacks or has older: nothing is downgraded.
+if [ -n "$missing" ]; then
+    # The packages that come with AiSense are used first, and the Internet is
+    # not asked: a firewall is often installed where there is none yet. Only
+    # what this machine lacks or has older: nothing is downgraded.
+    done_=
     debs=()
     for f in packages/*_all.deb packages/*_"$(dpkg --print-architecture)".deb; do
         [ -e "$f" ] || continue
         have=$(dpkg-query -W -f '${Version}' "$(dpkg-deb -f "$f" Package)" 2>/dev/null) || have=
         [ -n "$have" ] && dpkg --compare-versions "$have" ge "$(dpkg-deb -f "$f" Version)" || debs+=("$f")
     done
-    # dpkg takes the files as they are; apt would look for the same versions
-    # in the archive and try to download them.
-    DEBIAN_FRONTEND=noninteractive dpkg -i "${debs[@]}" || die "$(t "installing packages failed; network cards and firewall were not changed")"
-elif [ -n "$missing" ]; then
-    # shellcheck disable=SC2086
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -q $missing || die "$(t "installing packages failed; network cards and firewall were not changed")"
+    if [ ${#debs[@]} -gt 0 ]; then
+        t "Installing the packages that come with AiSense..."
+        # dpkg takes the files as they are; apt would look for the same
+        # versions in the archive and try to download them.
+        if DEBIAN_FRONTEND=noninteractive dpkg -i "${debs[@]}" && ./aisense check >/dev/null 2>&1; then
+            done_=1
+        fi
+    fi
+    if [ -z "$done_" ]; then
+        t "The packages that come with AiSense are not enough for this machine: getting them from Ubuntu."
+        why="$(t "the packages could not be downloaded; the reason is in the lines above. Check the Internet connection and the free space. Nothing was changed")"
+        # What went wrong is shown: no network, no space and a locked system
+        # look alike otherwise.
+        said=$(apt-get update -qq 2>&1) || true
+        [ -z "$said" ] || echo "$said" >&2
+        DEBIAN_FRONTEND=noninteractive apt-get -f install -y -q -o DPkg::Lock::Timeout=600 || die "$why"
+        # shellcheck disable=SC2086
+        ./aisense check --available >/dev/null && apt-get install -y -q -o DPkg::Lock::Timeout=600 --download-only $missing || die "$why"
+        for p in $missing; do
+            apt-cache show "$p" 2>/dev/null | grep -q '^Origin: Ubuntu' || die "$(t "package {0} is not in the Ubuntu archive; nothing was changed" "$p")"
+        done
+        # shellcheck disable=SC2086
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o DPkg::Lock::Timeout=600 $missing || die "$(t "installing packages failed; the reason is in the lines above. Network cards and firewall were not changed")"
+    fi
 fi
 ./aisense check || die "$(t "components are still missing; network cards and firewall were not changed")"
 # The log rotation file of frr (plugin OSPF & BGP) names the user of rsyslog.

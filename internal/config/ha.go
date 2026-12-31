@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"regexp"
 	"slices"
 )
 
@@ -14,7 +15,11 @@ type HA struct {
 	Role      string `json:"role,omitempty"`      // primary | secondary
 	Interface string `json:"interface,omitempty"` // ID of the link between the two
 	Peer      string `json:"peer,omitempty"`      // address of the other one on that link
-	Password  string `json:"password,omitempty"`  // the same on both, sealed on disk
+	PeerKey   string `json:"peer_key,omitempty"`
+	// TwoWay lets the administrator take over on the primary what was changed
+	// on the secondary. Off, nothing ever flows from the secondary.
+	TwoWay   bool   `json:"two_way,omitempty"`  // code of the other one's key, put in by hand
+	Password string `json:"password,omitempty"` // of versions before 0.22.5, no longer used
 	// Addresses are shared by both. Machines behind them use these as gateway.
 	Addresses []SharedAddress `json:"addresses,omitempty"`
 	// Preempt lets the primary take over again when it is back.
@@ -30,7 +35,10 @@ type SharedAddress struct {
 	Group     int    `json:"group"`   // VRRP router ID, the same on both
 }
 
-const haPurpose = "ha"
+// PairPort is where the two talk to each other, see internal/web/hapair.go.
+const PairPort = 3781
+
+var reCode = regexp.MustCompile(`^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$`)
 
 // SyncPort carries the open connections between the two.
 const SyncPort = 3780
@@ -108,8 +116,8 @@ func (c *Config) validateHA() error {
 	if p, err := netip.ParseAddr(h.Peer); err != nil || !own.Masked().Contains(p) || p == own.Addr() {
 		return fmt.Errorf("high availability: the other machine needs an address of its own in %s", own.Masked())
 	}
-	if len(h.Password) < 10 || len(h.Password) > 100 {
-		return errors.New("high availability: the shared password needs at least 10 characters")
+	if h.PeerKey != "" && !reCode.MatchString(h.PeerKey) {
+		return errors.New("high availability: that is not the code of a machine")
 	}
 	if err := validateParts(h.Copy); err != nil {
 		return err

@@ -31,5 +31,6 @@
 | Plugin | [features/plugins.vi.md](features/plugins.vi.md) |
 | Trợ lý AI | [features/ai-assistant.vi.md](features/ai-assistant.vi.md) |
 | Dự phòng hai máy (HA) | [HA.vi.md](HA.vi.md) |
+| Đồng bộ hạng mục giữa các nơi | [SITESYNC.vi.md](SITESYNC.vi.md) |
 | Chuyển từ pfSense | [PFSENSE.vi.md](PFSENSE.vi.md) |
 | Cập nhật, nhật ký, mật khẩu | [OPERATIONS.vi.md](OPERATIONS.vi.md) |

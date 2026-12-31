@@ -175,6 +175,12 @@ func nics() error {
 // check reports missing system components. The installer uses "--missing" and
 // "--packages", which print bare package names.
 func check(args []string) error {
+	if slices.Contains(args, "--apt-busy") { // the installer waits for it
+		if rescue.Busy() {
+			fmt.Println("busy")
+		}
+		return nil
+	}
 	missing := deps.Check()
 	if slices.Contains(args, "--available") { // after "apt-get update"
 		missing = deps.Unavailable()
@@ -614,6 +620,7 @@ func serve(args []string) error {
 	clean := server.BootEvents(filepath.Join(p.State, "running"), "/proc/sys/kernel/random/boot_id", "/run/aisense-boot-fallback")
 	defer clean()
 	go server.HASync(ctx)
+	go server.SiteSync(ctx)
 	go server.MeasureTraffic(ctx)
 	server.Usage = devuse.Open(filepath.Join(dir, "usage.gob"))
 	counted := make(chan struct{})

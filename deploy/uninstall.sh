@@ -29,6 +29,7 @@ nft delete table inet aisense_count 2>/dev/null || true
 nft delete table inet aisense_upnp 2>/dev/null || true
 nft delete table inet aisense_sites 2>/dev/null || true
 nft delete table inet aisense_apps 2>/dev/null || true
+nft delete table inet aisense_acct 2>/dev/null || true
 # Bandwidth limits and their helper cards.
 for d in $(ip -o link show type ifb | awk -F': ' '{print $2}' | cut -d@ -f1 | grep '^as-' || true); do
     for c in $(ip -o link show | awk -F': ' '{print $2}' | cut -d@ -f1); do
@@ -49,7 +50,7 @@ done
 ip link del dev vpn0 type wireguard 2>/dev/null || true
 rm -f /etc/systemd/system/aisense-plugin-*@.service /etc/systemd/system/aisense-pppoe.service /etc/systemd/system/aisense-pppoed.service /etc/systemd/system/aisense-ha.service /etc/systemd/system/aisense-ha-sync.service /etc/systemd/system/aisense-wifi.service /etc/systemd/system/aisense-upnp.service /etc/systemd/system/aisense-snmp.service /etc/systemd/system/aisense-igmp.service /etc/systemd/system/aisense-ups.service /etc/systemd/system/aisense-openvpn.service /etc/systemd/system/aisense-ipsec.service /etc/systemd/system/aisense-unbound.service /etc/systemd/system/aisense-openvpn-client@.service /etc/systemd/system/aisense-web.service /etc/sysusers.d/aisense.conf /etc/needrestart/conf.d/aisense.conf /etc/systemd/system/aisense.service /etc/systemd/system/aisense-firewall.service \
     /etc/systemd/network/10-aisense-*.link /etc/systemd/network/10-aisense-*.network /etc/systemd/network/90-aisense-idle.network /etc/systemd/network/89-aisense-up.network /etc/systemd/network/10-netplan-*.network.d/aisense.conf /etc/systemd/network/10-netplan-*.netdev.d/aisense.conf /etc/sysctl.d/90-aisense.conf /etc/issue.d/aisense.issue \
-    /etc/dnsmasq.d/aisense.conf /var/lib/aisense-dns/block.servers /etc/chrony/conf.d/aisense.conf /etc/chrony/sources.d/aisense.sources /etc/systemd/resolved.conf.d/aisense.conf /etc/systemd/journald.conf.d/aisense.conf /etc/netplan/90-aisense.yaml \
+    /etc/dnsmasq.d/aisense.conf /var/lib/aisense-dns/block.servers /etc/chrony/conf.d/aisense.conf /etc/chrony/sources.d/aisense.sources /etc/systemd/resolved.conf.d/aisense.conf /etc/systemd/journald.conf.d/aisense.conf /etc/netplan/90-aisense.yaml /etc/apt/apt.conf.d/52aisense-unattended \
     /etc/cloud/cloud.cfg.d/99-aisense-network.cfg /usr/local/sbin/aisense
 rm -rf /usr/local/lib/aisense
 rm -f /etc/unbound/aisense.conf
@@ -86,7 +87,7 @@ systemctl daemon-reload
 userdel aisense-web 2>/dev/null || true
 command -v update-initramfs >/dev/null && update-initramfs -u
 if [ -n "$purge" ]; then
-    rm -rf /etc/aisense /var/lib/aisense /var/lib/aisense-* /var/lib/private/aisense-* /var/log/aisense
+    rm -rf /etc/aisense /var/lib/aisense /var/lib/aisense-* /var/lib/private/aisense-* /var/log/aisense /etc/aisense.old-* /var/lib/aisense.old-*
     echo "$gone"
 else
     echo "$kept"

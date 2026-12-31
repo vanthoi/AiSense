@@ -152,6 +152,15 @@ html:not([lang=vi]) .vietqr{display:none}
 .cup i{position:absolute;top:2px;left:20px;width:3px;height:14px;border-radius:3px;background:var(--warn);opacity:0;animation:steam 2.4s ease-in-out infinite}
 .cup i:nth-child(2){left:29px;animation-delay:.6s}.cup i:nth-child(3){left:38px;animation-delay:1.2s}
 @keyframes steam{30%{opacity:.8}100%{opacity:0;transform:translateY(-18px) scaleY(1.4)}}
+/* On a phone the menu is behind a button. */
+.burger{display:none;width:42px;height:38px;padding:0;background:none;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.burger i,.burger i::before,.burger i::after{display:block;width:18px;height:2px;border-radius:2px;background:var(--text);content:"";margin:auto;position:relative}
+.burger i::before{position:absolute;top:-6px;left:0}.burger i::after{position:absolute;top:6px;left:0}
+header.open .burger{border-color:var(--accent)}
+@media(max-width:960px){.burger{display:block;margin-left:auto}header .lang{margin-left:0}header .wrap{gap:12px}
+header nav{display:none;position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;gap:0;padding:4px 20px 12px;background:#0e1514;border-bottom:1px solid var(--line);max-height:calc(100vh - 70px);overflow:auto}
+header.open nav{display:flex}header nav a{padding:13px 0;font-size:17px;color:var(--text);border-bottom:1px solid var(--line)}header nav a:last-child{border:0}header nav a::after{display:none}header nav a.on{color:var(--accent)}}
+h1{text-wrap:balance}
 </style>
 </head>
 <body>
@@ -159,14 +168,15 @@ html:not([lang=vi]) .vietqr{display:none}
 <header><div class="wrap">
   <a class="logo" href="#top"><b>Ai</b>Sense</a>
   <nav>
-    <a href="#new"><span data-t="0">Monitoring</span></a>
-    <a href="#features"><span data-t="1">Features</span></a>
-    <a href="guide.html" data-guide><span data-t="2">Guide</span></a>
-    <a href="#compare"><span data-t="3">Compare</span></a>
-    <a href="#install"><span data-t="4">Install</span></a>
-    <a href="#donate"><span data-t="5">Donate</span></a>
+    <a href="guide.html#about" data-about><span data-t="0">About</span></a>
+    <a href="#new"><span data-t="1">Monitoring</span></a>
+    <a href="#features"><span data-t="2">Features</span></a>
+    <a href="guide.html" data-guide><span data-t="3">Guide</span></a>
+    <a href="#compare"><span data-t="4">Compare</span></a>
+    <a href="#install"><span data-t="5">Install</span></a>
     <a href="https://github.com/vanthoi/AiSense">GitHub</a>
   </nav>
+  <button type="button" class="burger" aria-expanded="false" aria-label="Menu"><i></i></button>
   <div class="lang" role="group" aria-label="Language">
     <!-- languages -->
   </div>
@@ -175,7 +185,7 @@ html:not([lang=vi]) .vietqr{display:none}
 <main id="top">
 <div class="hero"><canvas id="net" aria-hidden="true"></canvas><i class="orb a"></i><i class="orb b"></i><div class="wrap">
   <ul class="pills"><li><span data-t="6">Free</span></li><li><span data-t="7">Ubuntu + nftables</span></li><li><span data-t="8">Source on GitHub</span></li><li><span data-t="9">AI assistant</span></li></ul>
-  <h1 class="glow" data-t="10">Turn an Ubuntu machine into a capable firewall</h1>  <p class="sub" data-t="11">A free firewall and router, managed in the browser, with an AI assistant that drafts the settings for you to check.</p>  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span data-t="12">Download</span></a>
+  <h1 class="glow" data-t="10">Build your own firewall for home and office from a computer you already have</h1>  <p class="sub" data-t="11">A free firewall and router, managed in the browser, with an AI assistant that drafts the settings for you to check.</p>  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span data-t="12">Download</span></a>
   <a class="btn" id="watch" href="#video" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span data-t="13">Watch the video</span></a>
   <a class="btn" href="guide.html" data-guide><span data-t="14">User guide</span></a>
   <div class="ask"><div>
@@ -245,7 +255,7 @@ html:not([lang=vi]) .vietqr{display:none}
     <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg><h3><span data-t="81">Plugins</span></h3><p data-t="82"><a href="https://github.com/vanthoi/AiSense-Plugins">Suricata, ntopng, Tailscale, OSPF &amp; BGP, mDNS reflector</a>.</p></div>
       <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3><span data-t="83">VPN</span></h3><p data-t="84">WireGuard with a QR code, site-to-site, OpenVPN, IPsec.</p></div>
     <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-7"/></svg><h3><span data-t="85">Monitoring</span></h3><p data-t="86">Device map, sites and apps, traffic per device, graphs, logs, diagnostics.</p></div>
-    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01M12 10v4"/></svg><h3><span data-t="87">Operations</span></h3><p data-t="88">Two machines (HA), signed updates, encrypted backups, e-mail and Telegram warnings, AI assistant. Logs that write often stay in memory, sparing the SSD.</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01M12 10v4"/></svg><h3><span data-t="87">Operations</span></h3><p data-t="88">Two machines (HA), chosen settings alike between offices, signed updates, encrypted backups, e-mail and Telegram warnings, AI assistant. Logs that write often stay in memory, sparing the SSD.</p></div>
 </div>
 </div></section>
 
@@ -276,42 +286,43 @@ html:not([lang=vi]) .vietqr{display:none}
 
 <section id="install"><div class="wrap">
   <h2><span data-t="113">Install</span></h2>
-  <p data-t="114">You need Ubuntu Server 26.04 or newer on a 64-bit machine (Intel, AMD, or ARM64, not yet tried on real hardware) with at least 2 network cards. A dedicated machine is best.</p>
+  <p data-t="114">You need Ubuntu Server 26.04 or newer on a 64-bit machine (Intel, AMD, or ARM64, not yet tried on real hardware) with at least 2 network ports. A dedicated machine is best. One port short? Add a network card (a USB network adapter has not been tried by us).</p>
   <p class="trust" data-t="115"><b>Recommended:</b> install from <code>ubuntu-26.04.1-live-server-amd64.iso</code> or newer and choose <b>Ubuntu Server (minimized)</b>. The machine is lighter, has fewer programs to update and runs stably.</p>
   <ol class="steps">
-    <li data-t="116">Get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
-    <li data-t="117">Run these, with your version number in place of X.Y.Z:</li>
+    <li data-t="116"><b>Install Ubuntu Server</b> on the machine: start it from a USB stick and follow the questions on screen. Everything on its disk is erased.</li>
+    <li data-t="117"><b>Install AiSense:</b> get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a> and copy-paste the commands below, with your version number in place of X.Y.Z. When asked, say which port goes to the Internet and which to your own network.</li>
+    <li data-t="118"><b>Finish in your browser:</b> after the restart, everything else is done on a web page.</li>
   </ol>
-<div class="term"><span class="bar"><i></i><i></i><i></i><em>Ubuntu</em><button type="button" id="copy"><span data-t="118">Copy</span></button></span><pre id="cmd">sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256
+<div class="term"><span class="bar"><i></i><i></i><i></i><em>Ubuntu</em><button type="button" id="copy"><span data-t="119">Copy</span></button></span><pre id="cmd">sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256
 tar xzf aisense-X.Y.Z-linux-amd64.tar.gz &amp;&amp; cd aisense-X.Y.Z-linux-amd64
 sudo ./install.sh
 sudo reboot</pre></div>
-  <p data-t="119">Then open <code>https://&lt;LAN address&gt;:8443</code>. The certificate is self-signed, so the browser warns you.</p>
-  <p class="trust" data-t="120">Every release comes with a SHA-256 checksum and a signature, to check that your file is the published one. The AI key is yours, stored encrypted on your own machine; what you ask goes straight to the provider you choose.</p>
-  <p class="note" data-t="121">The code was written with the help of an AI and has not been audited by anyone independent. Found a security hole? <a href="https://github.com/vanthoi/AiSense/security/advisories/new">Report it privately</a>.</p></div></section>
+  <p data-t="120">Then open <code>https://&lt;LAN address&gt;:8443</code>. The certificate is self-signed, so the browser warns you.</p>
+  <p class="trust" data-t="121">Every release comes with a SHA-256 checksum and a signature, to check that your file is the published one. The AI key is yours, stored encrypted on your own machine; what you ask goes straight to the provider you choose.</p>
+  <p class="note" data-t="122">The code was written with the help of an AI and has not been audited by anyone independent. Found a security hole? <a href="https://github.com/vanthoi/AiSense/security/advisories/new">Report it privately</a>.</p></div></section>
 <section id="donate"><div class="wrap">
-  <h2><span data-t="122">Support AiSense</span></h2>
-  <p class="sub" data-t="123">If AiSense keeps your network safe and running smoothly, buy its author a coffee. Every gift, however small, helps the project stay cared for and keep growing. Thank you!</p>  <div class="gifts">
+  <h2><span data-t="123">Support AiSense</span></h2>
+  <p class="sub" data-t="124">If AiSense keeps your network safe and running smoothly, buy its author a coffee. Every gift, however small, helps the project stay cared for and keep growing. Thank you!</p>  <div class="gifts">
     <div class="card"><div class="cup" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 24 24"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 11h1a3 3 0 0 1 0 6h-1.5"/></svg></div>
-      <h3><span data-t="124">USDT, BNB Smart Chain (BEP20) address</span></h3>
+      <h3><span data-t="125">USDT, BNB Smart Chain (BEP20) address</span></h3>
       <p class="wallet" id="wallet">0x2e9795d38ef3fdd8ad6debad3fddb0d2a61e6503</p>
-      <button type="button" class="btn" id="copywallet"><span data-t="125">Copy address</span></button>
-      <p class="warnline" data-t="126">Send only USDT over BNB Smart Chain (BEP20). Money sent any other way is lost.</p>    </div>
-    <div class="card vietqr"><h3><span data-t="127">Bank transfer in Vietnam (VietQR)</span></h3>
+      <button type="button" class="btn" id="copywallet"><span data-t="126">Copy address</span></button>
+      <p class="warnline" data-t="127">Send only USDT over BNB Smart Chain (BEP20). Money sent any other way is lost.</p>    </div>
+    <div class="card vietqr"><h3><span data-t="128">Bank transfer in Vietnam (VietQR)</span></h3>
       <button type="button" id="qr" aria-expanded="false"><img src="img/donate-vietqr.png" width="560" height="560" loading="lazy" alt="VietQR"></button>
-      <p data-t="128">Click to enlarge and scan.</p>    </div>
+      <p data-t="129">Click to enlarge and scan.</p>    </div>
   </div>
 </div></section>
 
 <section class="cta"><div class="wrap"><div class="box">
-  <h2 data-t="129">Try AiSense on a spare machine</h2>  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><span data-t="130">Download</span></a>
+  <h2 data-t="130">Try AiSense on a spare machine</h2>  <a class="btn main" href="https://github.com/vanthoi/AiSense/releases"><span data-t="131">Download</span></a>
   <a class="btn" href="https://github.com/vanthoi/AiSense">GitHub</a>
 </div></div></section>
 </main>
 
 <footer><div class="wrap">
-  <p><a href="guide.html" data-guide><span data-t="131">Guide</span></a> · <a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://github.com/vanthoi/AiSense/issues/new"><span data-t="132">Report a problem</span></a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a> · <a href="https://www.reddit.com/r/AiSenseFirewall/">Reddit</a></p>
-  <p data-t="133">AiSense is free to use, for yourself or for your company. It may not be sold.</p>
+  <p><a href="guide.html" data-guide><span data-t="132">Guide</span></a> · <a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://github.com/vanthoi/AiSense/issues/new"><span data-t="133">Report a problem</span></a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a> · <a href="https://www.reddit.com/r/AiSenseFirewall/">Reddit</a></p>
+  <p data-t="134">AiSense is free to use, for yourself or for your company. It may not be sold.</p>
   <p>© 2026 VanThoi</p>
 </div></footer>
 
@@ -347,6 +358,7 @@ sudo reboot</pre></div>
     box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === l));
     video(l);
     document.querySelectorAll('[data-guide]').forEach(a => { a.href = `guide.html?lang=${l}`; });
+    document.querySelectorAll('[data-about]').forEach(a => { a.href = `guide.html?lang=${l}#about`; });
     document.documentElement.style.visibility = '';
   };
   const set = l => {
@@ -431,6 +443,15 @@ sudo reboot</pre></div>
       }
     });
   })();
+})();
+
+// The menu of a phone.
+(() => {
+  const header = document.querySelector('header'), b = header.querySelector('.burger');
+  const set = open => { header.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); };
+  b.onclick = () => set(!header.classList.contains('open'));
+  document.addEventListener('click', e => { if (!header.contains(e.target) || e.target.closest('header nav a')) set(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
 })();
 
 // The frame of the page: progress, the current section, light under the pointer.

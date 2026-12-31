@@ -92,7 +92,7 @@ func installFrom(r *http.Request, ubuntuOnly bool, download, unpack int, pkgs ..
 	// requests that install are given the time, see slow.
 	apt := func(seconds int, args ...string) error {
 		return aptRun(time.Duration(seconds+5)*time.Second, "", "systemd-run", append([]string{"--quiet", "--wait", "--collect", "--pipe", "--setenv=DEBIAN_FRONTEND=noninteractive", "--setenv=NEEDRESTART_SUSPEND=1",
-			fmt.Sprintf("--property=RuntimeMaxSec=%d", seconds), "apt-get", "-q", "-o", "Acquire::Retries=1", "-o", "Acquire::http::Timeout=15"}, args...)...)
+			fmt.Sprintf("--property=RuntimeMaxSec=%d", seconds), "apt-get", "-q", "-o", "Acquire::Retries=1", "-o", "Acquire::http::Timeout=15", "-o", "DPkg::Lock::Timeout=300"}, args...)...)
 	}
 	failed := errors.New("the packages could not be downloaded, check the Internet connection. Nothing was changed")
 	// Ends well even when nothing could be fetched, and badly for a fault in an

@@ -15,10 +15,6 @@ func (g *gen) adminOnly() {
 		return
 	}
 	list := slices.Clone(g.c.Web.Allow)
-	// The other firewall of a pair signs in to copy settings and to say it is there.
-	if g.c.HA.Enabled && g.c.HA.Peer != "" {
-		list = append(list, g.c.HA.Peer)
-	}
 	v4, v6 := split(aliasPrefixes(config.Alias{Values: list}))
 	for _, f := range []struct {
 		match, none string

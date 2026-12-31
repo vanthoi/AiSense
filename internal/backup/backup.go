@@ -52,6 +52,12 @@ type Sync struct {
 	Nonce   []byte   `json:"nonce"`
 	Version string   `json:"version"`
 	Parts   []string `json:"parts"`
+	// Force writes over what was changed on the secondary: the admin said so.
+	Force bool `json:"force,omitempty"`
+	// Base sums up what the secondary was given last, for merging.
+	Base map[string][]byte `json:"base,omitempty"`
+	// Now sums up the copied parts as they are in what is sent.
+	Now []byte `json:"now,omitempty"`
 }
 
 // header is readable without the password, and protected against changes.

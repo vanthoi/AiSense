@@ -44,7 +44,7 @@ func (r *rec) has(s string) bool {
 
 func start(t *testing.T) (*Engine, *rec, Paths) {
 	d := t.TempDir()
-	p := Paths{filepath.Join(d, "config.json"), d, filepath.Join(d, "dnsmasq"), filepath.Join(d, "netplan"), filepath.Join(d, "peer"), filepath.Join(d, "resolved.conf"), filepath.Join(d, "networkd"), filepath.Join(d, "wifi"), filepath.Join(d, "ssh"), "", "", "", "", "", ""}
+	p := Paths{filepath.Join(d, "config.json"), d, filepath.Join(d, "dnsmasq"), filepath.Join(d, "netplan"), filepath.Join(d, "peer"), filepath.Join(d, "resolved.conf"), filepath.Join(d, "networkd"), filepath.Join(d, "wifi"), filepath.Join(d, "ssh"), "", "", "", "", "", "", ""}
 	c := config.Default([]config.Interface{
 		{ID: "wan", Device: "wan0", Type: "wan", Mode: "dhcp"},
 		{ID: "lan", Device: "lan0", Type: "lan", Mode: "static", Address: "192.168.1.1/24"}})

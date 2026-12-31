@@ -73,6 +73,27 @@ func (e *Engine) ha(c *config.Config) {
 // Follow puts the parts of the primary's settings into effect on this machine,
 // the secondary, at once: they were tried and confirmed there.
 func (e *Engine) Follow(primary *config.Config, parts []string) (changed bool, err error) {
+	return e.applySent(func(running, draft *config.Config) (*config.Config, *config.Config, error) {
+		// What was edited here and not applied stays in the draft, also in a
+		// copied part: once applied it is a change like any other, and the
+		// primary asks.
+		var untouched []string
+		for _, p := range parts {
+			if running.TakeFrom(draft, []string{p}).Equal(running) {
+				untouched = append(untouched, p)
+			}
+		}
+		return running.TakeFrom(primary, parts), draft.TakeFrom(primary, untouched), nil
+	})
+}
+
+// FollowWith puts what another machine sent into effect at once. change gets
+// the running settings and the draft and returns both anew.
+func (e *Engine) FollowWith(change func(running, draft *config.Config) (*config.Config, *config.Config, error)) (bool, error) {
+	return e.applySent(change)
+}
+
+func (e *Engine) applySent(change func(running, draft *config.Config) (*config.Config, *config.Config, error)) (changed bool, err error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.trial != nil {
@@ -81,7 +102,10 @@ func (e *Engine) Follow(primary *config.Config, parts []string) (changed bool, e
 	if e.running.Locked() {
 		return false, secret.ErrLocked
 	}
-	next := e.running.TakeFrom(primary, parts)
+	next, draft, err := change(e.running.Clone(), e.draft.Clone())
+	if err != nil {
+		return false, err
+	}
 	if next.Equal(e.running) {
 		return false, nil
 	}
@@ -91,8 +115,6 @@ func (e *Engine) Follow(primary *config.Config, parts []string) (changed bool, e
 	if err := e.Check(next); err != nil {
 		return false, err
 	}
-	// What the admin edited here and did not apply stays, apart from the copied parts.
-	draft := e.draft.TakeFrom(primary, parts)
 	if err := e.activate(next, e.running); err != nil {
 		if rerr := e.restore(next); rerr != nil {
 			return false, fmt.Errorf("%w; restoring also failed: %v", err, rerr)
@@ -330,4 +352,50 @@ func (e *Engine) takeLeases() error {
 	own, _ := os.ReadFile(e.LeaseFile)
 	// Written in place: the file keeps its owner.
 	return WriteFile(e.LeaseFile, []byte(mergeLeases(string(own), string(peer))), 0o644)
+}
+
+// TakeIntoDraft puts the parts of the other machine's settings into the draft,
+// for the administrator to look at and apply.
+func (e *Engine) TakeIntoDraft(other *config.Config, parts []string) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	next := e.draft.TakeFrom(other, parts)
+	if err := next.Validate(); err != nil {
+		return fmt.Errorf("these settings do not fit this machine: %w", err)
+	}
+	return e.storeDraft(next)
+}
+
+// MergeIntoDraft adds to the draft what is new in the parts of the other
+// machine's settings. What does not fit beside what is here is refused.
+func (e *Engine) MergeIntoDraft(other *config.Config, parts []string, m *config.Merger) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	next := &config.Config{}
+	if err := m.Add("", e.draft, e.draft.TakeFrom(other, parts), next); err != nil {
+		return err
+	}
+	if m.Open() > 0 {
+		return nil // nothing changes before every question is answered
+	}
+	next.Normalize()
+	if err := next.Validate(); err != nil {
+		return fmt.Errorf("the two cannot be merged, keep one of them: %w", err)
+	}
+	return e.storeDraft(next)
+}
+
+// EditDraft changes the draft, for what another machine sent and the
+// administrator looks at before applying.
+func (e *Engine) EditDraft(change func(draft *config.Config) (*config.Config, error)) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	next, err := change(e.draft.Clone())
+	if err != nil {
+		return err
+	}
+	if err := next.Validate(); err != nil {
+		return fmt.Errorf("these settings do not fit this machine: %w", err)
+	}
+	return e.storeDraft(next)
 }

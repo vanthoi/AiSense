@@ -169,10 +169,6 @@ func setup(args []string) error {
 		printCards(cards)
 	}
 
-	r, err := choose(cards, *auto, *noAsk, *wanSel, *lanSel, *mgmtSel)
-	if err != nil {
-		return err
-	}
 	at := func(p string) string { return filepath.Join(*root, p) }
 	paths := engine.DefaultPaths()
 	var old *config.Config
@@ -180,15 +176,33 @@ func setup(args []string) error {
 		if old, err = config.Parse(b); err != nil {
 			return fmt.Errorf("%s: %w", paths.Config, err)
 		}
-		sayln("Existing configuration found: rules, aliases, DHCP and the password are kept; only the cards are assigned again.")
 	}
-	c, err := build(cards, r, *lanIP, *noAsk, old)
+	// Settings of an installation that was removed: with all their cards still
+	// here they are used as they are, VLANs and all.
+	asIs := old != nil && *wanSel == "" && *lanSel == "" && *mgmtSel == "" && *lanIP == "" && allPresent(old, all)
+	var r roles
+	var c *config.Config
+	if asIs {
+		sayln("Existing configuration found, and all its network cards are here: everything is kept as it was.")
+		r, c, err = rolesOf(old, cards), old, old.Validate()
+	} else {
+		if old != nil {
+			sayln("Existing configuration found: rules, aliases, DHCP and the password are kept; only the cards are assigned again.")
+		}
+		if r, err = choose(cards, *auto, *noAsk, *wanSel, *lanSel, *mgmtSel); err != nil {
+			return err
+		}
+		c, err = build(cards, r, *lanIP, *noAsk, old)
+	}
 	if err != nil {
 		return err
 	}
 
-	overWAN := cards[r.wan].SSH
+	overWAN := r.wan >= 0 && cards[r.wan].SSH
 	for i, card := range cards {
+		if asIs {
+			break
+		}
 		if !card.SSH || i == r.wan || i == r.mgmt {
 			continue
 		}
@@ -234,6 +248,9 @@ func setup(args []string) error {
 	}
 	files := map[string]string{paths.Netplan: compile.Netplan(c), paths.Dnsmasq: compile.Dnsmasq(c), paths.Ruleset(): ruleset}
 	for _, i := range c.Interfaces {
+		if i.MAC == "" {
+			continue // a VLAN or bridge
+		}
 		n, s := compile.LinkFile(i.MAC, i.Device)
 		files["/etc/systemd/network/"+n] = s
 	}
@@ -263,6 +280,36 @@ func setup(args []string) error {
 		}
 	}
 	return install(at, paths, c, files)
+}
+
+// allPresent says whether this machine has every card the settings name.
+func allPresent(c *config.Config, cards []nic.Card) bool {
+	has := func(mac string) bool {
+		return mac == "" || slices.ContainsFunc(cards, func(k nic.Card) bool { return strings.EqualFold(k.MAC, mac) })
+	}
+	for _, i := range c.Interfaces {
+		if !has(i.MAC) {
+			return false
+		}
+	}
+	for _, k := range c.Cards {
+		if !has(k.MAC) {
+			return false
+		}
+	}
+	return c.Iface("wan") != nil
+}
+
+// rolesOf finds the cards of WAN, LAN and management; -1 where there is none.
+func rolesOf(c *config.Config, cards []nic.Card) roles {
+	at := func(id string) int {
+		i := c.Iface(id)
+		if i == nil || i.MAC == "" {
+			return -1
+		}
+		return slices.IndexFunc(cards, func(k nic.Card) bool { return strings.EqualFold(k.MAC, i.MAC) })
+	}
+	return roles{at("wan"), at("lan"), at("mgmt")}
 }
 
 // roles holds indexes into the card list; mgmt is -1 when there is none.

@@ -41,6 +41,7 @@ type Config struct {
 	Portal       Portal        `json:"portal,omitzero"`
 	PPPoEServer  PPPoEServer   `json:"pppoe_server,omitzero"`
 	HA           HA            `json:"ha,omitzero"`
+	Site         SiteSync      `json:"site_sync,omitzero"`
 	Schedules    []Schedule    `json:"schedules,omitempty"`
 	Limits       []Limit       `json:"limits,omitempty"`
 	VirtualIPs   []VirtualIP   `json:"virtual_ips,omitempty"`
@@ -62,8 +63,9 @@ type Config struct {
 	PluginCatalog  string          `json:"plugin_catalog,omitempty"` // the same forms
 	MaxStates      int             `json:"max_states,omitempty"`     // open connections; 0 is what the system chooses
 	LogDefault     bool            `json:"log_default_deny"`
-	NoCount        bool            `json:"no_count,omitempty"`     // no daily sign of life to the author; see internal/ping
-	NoCPUSleep     bool            `json:"no_cpu_sleep,omitempty"` // no deep sleep of the processor
+	NoCount        bool            `json:"no_count,omitempty"`           // no daily sign of life to the author; see internal/ping
+	NoCPUSleep     bool            `json:"no_cpu_sleep,omitempty"`       // no deep sleep of the processor
+	UbuntuAll      bool            `json:"ubuntu_all_updates,omitempty"` // Ubuntu installs every update by itself, not only security fixes
 	AutoBackup     AutoBackup      `json:"auto_backup,omitzero"`
 	Protect        Protect         `json:"protect,omitzero"`
 	Watchdog       Watchdog        `json:"watchdog,omitzero"`
@@ -282,7 +284,7 @@ func (c *Config) Seal() *Config {
 	n.Blocklists.GeoKey = secret.Seal(geoPurpose, n.Blocklists.GeoKey)
 	n.sealDDNS()
 	n.sealAuthServers()
-	n.HA.Password = secret.Seal(haPurpose, n.HA.Password)
+	n.HA.Password = "" // no longer used
 	n.sealACME()
 	for i := range n.OpenVPNClients {
 		x := &n.OpenVPNClients[i]
@@ -311,9 +313,7 @@ func (c *Config) Seal() *Config {
 func (c *Config) Unseal() {
 	c.unsealDDNS()
 	c.unsealAuthServers()
-	if s, err := secret.Open(haPurpose, c.HA.Password); err == nil {
-		c.HA.Password = s
-	}
+	c.HA.Password = ""
 	c.unsealACME()
 	for i := range c.OpenVPNClients {
 		x := &c.OpenVPNClients[i]
@@ -505,6 +505,8 @@ type Rule struct {
 	// counts for what leaves through them, AiSense's own traffic included.
 	Ifaces []string `json:"ifaces,omitempty"`
 	Out    bool     `json:"out,omitempty"`
+	// Shared marks a rule that other places take, see SiteSync.
+	Shared bool `json:"shared,omitempty"`
 }
 
 // Offload turns off work the network cards do themselves; some do it wrong.
@@ -778,6 +780,9 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.validateSchedules(); err != nil {
+		return err
+	}
+	if err := c.Site.validate(); err != nil {
 		return err
 	}
 	if err := c.validateHA(); err != nil {

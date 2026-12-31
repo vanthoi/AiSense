@@ -126,3 +126,22 @@ func TestManagementCard(t *testing.T) {
 		t.Error("LAN overlapping the management network accepted")
 	}
 }
+
+// Removed with its settings kept and installed again: VLANs and further
+// interfaces stay, as long as their cards are here.
+func TestSettingsKeptAsTheyWere(t *testing.T) {
+	c, err := build(cards(), roles{0, 1, -1}, "", true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !allPresent(c, cards()) || rolesOf(c, cards()) != (roles{0, 1, -1}) {
+		t.Fatal("the cards of the settings were not found", rolesOf(c, cards()))
+	}
+	c.Interfaces = append(c.Interfaces, config.Interface{ID: "opt1", Port: "v1"})
+	if !allPresent(c, cards()) {
+		t.Error("an interface on a VLAN has no card of its own")
+	}
+	if allPresent(c, cards()[:1]) {
+		t.Error("a missing card was not noticed")
+	}
+}

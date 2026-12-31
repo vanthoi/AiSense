@@ -42,7 +42,16 @@ var (
 	}
 )
 
+// securityAuto says whether Ubuntu installs its security fixes by itself.
+var securityAuto = func(ctx context.Context) bool {
+	b, _ := exec.CommandContext(ctx, "apt-config", "shell", "v", "APT::Periodic::Unattended-Upgrade").Output()
+	s := strings.TrimSpace(string(b))
+	_, err := os.Stat("/usr/bin/unattended-upgrade")
+	return err == nil && s != "" && s != "v='0'"
+}
+
 type ubuntuState struct {
+	Auto    bool      `json:"auto"`
 	Running bool      `json:"running"`
 	Ended   time.Time `json:"ended,omitzero"`
 	OK      bool      `json:"ok"`
@@ -81,7 +90,7 @@ func needsReboot() bool {
 }
 
 func (s *Server) ubuntuState(r *http.Request) (any, error) {
-	st := ubuntuState{Running: ubuntuRunning(r.Context()), Reboot: needsReboot()}
+	st := ubuntuState{Running: ubuntuRunning(r.Context()), Reboot: needsReboot(), Auto: securityAuto(r.Context())}
 	if st.Running {
 		b, _ := os.ReadFile(ubuntuLog)
 		st.progress(string(b))

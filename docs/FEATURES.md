@@ -31,5 +31,6 @@
 | Plugins | [features/plugins.md](features/plugins.md) |
 | AI assistant | [features/ai-assistant.md](features/ai-assistant.md) |
 | High availability (two machines) | [HA.md](HA.md) |
+| Sync chosen settings between places | [SITESYNC.md](SITESYNC.md) |
 | Moving from pfSense | [PFSENSE.md](PFSENSE.md) |
 | Updates, logs, passwords | [OPERATIONS.md](OPERATIONS.md) |

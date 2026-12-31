@@ -17,8 +17,14 @@ header .wrap{display:flex;align-items:center;gap:20px;height:62px}
 .logo{font-size:24px;font-weight:800;color:var(--text)}.logo b{color:var(--accent)}
 .top{display:flex;gap:20px;margin-left:auto}.top a{color:var(--dim);font-size:15px;white-space:nowrap;padding:4px 0;border-bottom:2px solid transparent}
 .top a:hover,.top a.on{color:var(--text);text-decoration:none;border-bottom-color:var(--accent)}
-.back{display:none;margin-left:auto;color:var(--dim);font-size:15px}
-@media(max-width:960px){.top{display:none}.back{display:block}}
+.burger{display:none;width:42px;height:38px;padding:0;background:none;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.burger i,.burger i::before,.burger i::after{display:block;width:18px;height:2px;border-radius:2px;background:var(--text);content:"";margin:auto;position:relative}
+.burger i::before{position:absolute;top:-6px;left:0}.burger i::after{position:absolute;top:6px;left:0}
+header.open .burger{border-color:var(--accent)}
+#fab{display:none}
+@media(max-width:960px){.burger{display:block;margin-left:auto}header .lang{margin-left:0}header .wrap{gap:12px}
+.top{display:none;position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;gap:0;padding:4px 20px 12px;background:#0e1514;border-bottom:1px solid var(--line);max-height:calc(100vh - 70px);overflow:auto}
+header.open .top{display:flex}.top a{padding:13px 0;font-size:17px;color:var(--text);border-bottom:1px solid var(--line)}.top a:last-child{border:0}.top a.on{color:var(--accent)}}
 .lang{display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .lang button{background:none;border:0;color:var(--dim);padding:5px 13px;font:600 13px system-ui,sans-serif;cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--accent);color:#06201b}
@@ -52,16 +58,19 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.95em}th,td{te
 [hidden]{display:none!important}
 footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--dim);font-size:14px;text-align:center}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:8px}#side{position:static;max-height:none;border:1px solid var(--line);border-radius:12px;padding:0 14px}
-#side>summary{display:block;cursor:pointer;font-weight:700;padding:10px 0}article{padding:16px}}
+#side>summary{display:block;cursor:pointer;font-weight:700;padding:10px 0}article{padding:16px}
+/* The contents, from anywhere on the page. */
+#fab{display:block;position:fixed;right:16px;bottom:18px;z-index:7;padding:12px 18px;border:0;border-radius:30px;background:var(--accent);color:#06201b;font:700 15px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:pointer}
+#side.float{position:fixed;left:12px;right:12px;bottom:78px;z-index:6;max-height:70vh;overflow:auto;margin:0;background:#101a19;border-color:var(--accent);box-shadow:0 18px 50px rgba(0,0,0,.65)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media print{header,#side,#q{display:none}.cols{display:block}body{background:#fff;color:#000}article{background:none;break-inside:avoid}h3 a{color:#000}pre,code{background:none;color:#000}}
+@media print{header,#side,#q,#fab{display:none}.cols{display:block}body{background:#fff;color:#000}article{background:none;break-inside:avoid}h3 a{color:#000}pre,code{background:none;color:#000}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="./"><b>Ai</b>Sense</a>
-  <nav class="top"><a href="./#new" data-at="#new" data-w="new">Monitoring</a><a href="./#features" data-at="#features" data-w="features">Features</a><a href="guide.html" class="on" aria-current="page" data-w="guide">Guide</a><a href="./#compare" data-at="#compare" data-w="compare">Compare</a><a href="./#install" data-at="#install" data-w="install">Install</a><a href="./#donate" data-at="#donate" data-w="donate">Donate</a><a href="https://github.com/vanthoi/AiSense">GitHub</a></nav>
-  <a class="back" href="./" data-at="" data-w="home">Home</a>
+  <nav class="top"><a href="./" data-at="" data-w="home">Home</a><a href="#about" data-w="about">About</a><a href="./#new" data-at="#new" data-w="new">Monitoring</a><a href="./#features" data-at="#features" data-w="features">Features</a><a href="guide.html" class="on" aria-current="page" data-w="guide">Guide</a><a href="./#compare" data-at="#compare" data-w="compare">Compare</a><a href="./#install" data-at="#install" data-w="install">Install</a><a href="https://github.com/vanthoi/AiSense">GitHub</a></nav>
+  <button type="button" class="burger" aria-expanded="false" aria-label="Menu"><i></i></button>
   <div class="lang" role="group" aria-label="Language"></div>
 </div></header>
 <div class="title"><div class="wrap">
@@ -70,10 +79,10 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--dim);fon
   <input type="search" id="q" placeholder="Search the guide…" aria-label="Search the guide…">
 </div></div>
 <div class="wrap cols">
-  <details id="side" open><summary data-w="contents">Contents</summary><nav id="toc"><details open><summary>Getting started</summary><a href="#install">Install AiSense</a><a href="#first-login">Sign in for the first time</a><a href="#apply">Save, Apply and Keep</a><a href="#home">Overview</a></details><details open><summary>AiSense does the hard part</summary><a href="#why">Why so little setup is still safe</a><a href="#auto-rules">Rules and NAT made automatically</a><a href="#auto-guard">Protection that is already on</a><a href="#auto-block">Blocked addresses are stopped at the door</a><a href="#auto-wan">When one Internet line fails, it switches</a><a href="#auto-safety">Safety nets for mistakes and faults</a></details><details open><summary>Network</summary><a href="#assign">Assign cards and add interfaces</a><a href="#iface">Set up WAN and LAN</a><a href="#vlan">VLAN, Bridge, LAGG, GRE/GIF, PPPoE, interface groups</a><a href="#wifi">Wi-Fi access point</a><a href="#ipv6">IPv6</a><a href="#routing">Several WANs and routing</a></details><details open><summary>Firewall</summary><a href="#rules">Firewall rules</a><a href="#aliases">Aliases</a><a href="#schedules">Schedules</a><a href="#nat">Port forwarding and NAT</a><a href="#vips">Virtual IP</a><a href="#block">Block lists (ads, malware)</a><a href="#protect">Attack protection</a><a href="#shaper">Bandwidth</a></details><details open><summary>Services</summary><a href="#dhcp">DHCP, fixed IPs and refused machines</a><a href="#dhcp6">DHCPv6 Server and Router Advertisement</a><a href="#relay">DHCP Relay</a><a href="#dns">DNS Forwarder and DNS Resolver</a><a href="#ddns">Dynamic DNS</a><a href="#portal">Captive Portal (sign in before the Internet)</a><a href="#pppoed">PPPoE server</a><a href="#snmp">SNMP</a><a href="#upnp">UPnP IGD &amp; PCP</a><a href="#igmp">IGMP Proxy (IPTV)</a><a href="#wol">Wake-on-LAN</a><a href="#ups">UPS</a><a href="#cron">Scheduled commands (Cron)</a><a href="#autobackup">Auto backup</a><a href="#watchdog">Service watchdog</a></details><details open><summary>VPN</summary><a href="#wireguard">WireGuard: remote access</a><a href="#site">WireGuard between two sites (Site-to-site)</a><a href="#openvpn">OpenVPN</a><a href="#ipsec">IPsec</a></details><details open><summary>Status</summary><a href="#leases">DHCP leases</a><a href="#services">Services, interfaces, gateways, VPN</a><a href="#monitor">Monitoring and graphs</a><a href="#devices">Device map, Sites and apps</a><a href="#logs">System logs</a></details><details open><summary>Diagnostics</summary><a href="#backup">Backup, restore and import from pfSense</a><a href="#tools">Network tools, tables, packet capture</a><a href="#smart">Drive health, restart, shut down</a><a href="#integrity">Rule check</a><a href="#report">Report a problem</a></details><details open><summary>System</summary><a href="#general">General settings</a><a href="#cert">Certificate</a><a href="#ssh">SSH and keys</a><a href="#notify">Notifications</a><a href="#users">Users</a><a href="#updates">Updates</a><a href="#plugins">Plugins</a><a href="#suricata">Suricata plugin: intrusion detection</a><a href="#ha">High availability (two machines)</a><a href="#ai">AI assistant</a><a href="#about">About</a></details></nav></details>
+  <details id="side" open><summary data-w="contents">Contents</summary><nav id="toc"><details open><summary>Getting started</summary><a href="#install">Install AiSense</a><a href="#uninstall">Remove AiSense</a><a href="#first-login">Sign in for the first time</a><a href="#apply">Save, Apply and Keep</a><a href="#home">Overview</a></details><details open><summary>AiSense does the hard part</summary><a href="#why">Why so little setup is still safe</a><a href="#auto-rules">Rules and NAT made automatically</a><a href="#auto-guard">Protection that is already on</a><a href="#auto-block">Blocked addresses are stopped at the door</a><a href="#auto-wan">When one Internet line fails, it switches</a><a href="#auto-safety">Safety nets for mistakes and faults</a></details><details open><summary>Network</summary><a href="#assign">Assign cards and add interfaces</a><a href="#iface">Set up WAN and LAN</a><a href="#vlan">VLAN, Bridge, LAGG, GRE/GIF, PPPoE, interface groups</a><a href="#wifi">Wi-Fi access point</a><a href="#ipv6">IPv6</a><a href="#routing">Several WANs and routing</a></details><details open><summary>Firewall</summary><a href="#rules">Firewall rules</a><a href="#aliases">Aliases</a><a href="#schedules">Schedules</a><a href="#nat">Port forwarding and NAT</a><a href="#vips">Virtual IP</a><a href="#block">Block lists (ads, malware)</a><a href="#protect">Attack protection</a><a href="#shaper">Bandwidth</a></details><details open><summary>Services</summary><a href="#dhcp">DHCP, fixed IPs and refused machines</a><a href="#dhcp6">DHCPv6 Server and Router Advertisement</a><a href="#relay">DHCP Relay</a><a href="#dns">DNS Forwarder and DNS Resolver</a><a href="#ddns">Dynamic DNS</a><a href="#portal">Captive Portal (sign in before the Internet)</a><a href="#pppoed">PPPoE server</a><a href="#snmp">SNMP</a><a href="#upnp">UPnP IGD &amp; PCP</a><a href="#igmp">IGMP Proxy (IPTV)</a><a href="#wol">Wake-on-LAN</a><a href="#ups">UPS</a><a href="#cron">Scheduled commands (Cron)</a><a href="#autobackup">Auto backup</a><a href="#watchdog">Service watchdog</a></details><details open><summary>VPN</summary><a href="#wireguard">WireGuard: remote access</a><a href="#site">WireGuard between two sites (Site-to-site)</a><a href="#openvpn">OpenVPN</a><a href="#ipsec">IPsec</a></details><details open><summary>Status</summary><a href="#leases">DHCP leases</a><a href="#services">Services, interfaces, gateways, VPN</a><a href="#monitor">Monitoring and graphs</a><a href="#devices">Device map, Sites and apps</a><a href="#logs">System logs</a></details><details open><summary>Diagnostics</summary><a href="#backup">Backup, restore and import from pfSense</a><a href="#tools">Network tools, tables, packet capture</a><a href="#smart">Drive health, restart, shut down</a><a href="#integrity">Rule check</a><a href="#report">Report a problem</a></details><details open><summary>System</summary><a href="#general">General settings</a><a href="#cert">Certificate</a><a href="#ssh">SSH and keys</a><a href="#notify">Notifications</a><a href="#users">Users</a><a href="#updates">Updates</a><a href="#plugins">Plugins</a><a href="#suricata">Suricata plugin: intrusion detection</a><a href="#ha">High availability (two machines)</a><a href="#sitesync">Sync between places (two offices)</a><a href="#ai">AI assistant</a><a href="#about">About</a></details></nav></details>
   <main><div id="body"><h2 id="g1">Getting started</h2>
 <article id="install"><h3><a href="#install">Install AiSense</a></h3>
-<p>You need a dedicated machine with <b>Ubuntu Server 26.04 or newer</b> (choose <i>minimized</i>), 64-bit, with <b>at least 2 network cards</b>. The package carries what it needs, so it installs without Internet.</p>
+<p>You need a dedicated machine with <b>Ubuntu Server 26.04 or newer</b> (choose <i>minimized</i>), 64-bit, with <b>at least 2 network cards</b>. The package carries what it needs and uses that first, so it installs without Internet. If something fails, the reason is shown on the screen.</p>
 <ol start="1">
 <li>Download the <code>.tar.gz</code> and <code>.tar.gz.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
 <li>Run these, with your version number in place of <code>X.Y.Z</code>:</li>
@@ -92,18 +101,99 @@ sudo reboot</pre>
 <li class="s">Names the cards by MAC address and writes a first configuration: WAN asks for an address (a working static one is kept), the LAN gets its own network that does not overlap WAN, with DHCP on.</li>
 <li class="s">If the LAN already has another DHCP server, that of AiSense stays off.</li>
 <li class="s">Only WAN, LAN (and management) are set up; other ports stay off until you add them.</li>
-<li>Removing AiSense: in the unpacked package folder (download the same version again if it is gone) run <code>sudo ./uninstall.sh</code>. It asks whether to delete the settings too. <code>--purge</code> deletes everything, <code>--keep</code> keeps them for a later install. Restart the machine afterwards.</li>
+<li>Removing AiSense (cleanly, or keeping the settings for a later install): see <b>Remove AiSense</b> just below.</li>
 </ul>
-<h4>What stays and what goes</h4>
+</article>
+<article id="uninstall"><h3><a href="#uninstall">Remove AiSense</a></h3>
+<p>There are two ways. Both remove the program, its services and its firewall rules; they differ in whether <b>your settings stay</b>.</p>
 <table>
-<tr><th>Part</th><th>After removing</th></tr>
-<tr><td>Services, nftables rules and system accounts of AiSense</td><td>All removed</td></tr>
-<tr><td>Network</td><td>Back to the netplan files from before. <b>The address of the machine may differ</b>, the LAN gets no DHCP and no Internet through it</td></tr>
-<tr><td>SSH</td><td>As Ubuntu had it. Keys accepted in AiSense are written back to <code>~/.ssh/authorized_keys</code>; the old file stays beside it, ending <code>.before-uninstall</code> (from 0.22.5)</td></tr>
-<tr><td>Settings, accounts, logs</td><td>Kept in <code>/etc/aisense</code> and <code>/var/lib/aisense</code>, unless you choose to delete them</td></tr>
-<tr><td>Ubuntu packages that were added (dnsmasq, chrony, Suricata…)</td><td><b>Stay</b> on the machine (dnsmasq and Suricata turned off). To remove: <code>sudo apt remove name</code></td></tr>
+<tr><th>You want to</th><th>Use</th></tr>
+<tr><td>Drop AiSense for good, give the machine back to Ubuntu, leave no passwords or settings behind</td><td>Clean removal (<code>--purge</code>)</td></tr>
+<tr><td>Take it off for a while and install it again on this machine with the same settings</td><td>Removal keeping settings (<code>--keep</code>)</td></tr>
+<tr><td>Move to another machine</td><td>Download a backup first, then remove cleanly from the old one</td></tr>
 </table>
-<p class="warn">Before removing: have a screen and keyboard or a console at hand, and download a backup if you may come back. If it is the firewall of your network, put the replacement in first.</p>
+<p class="warn">To <b>upgrade</b> or repair you do not need to remove anything: run <code>sudo ./install.sh</code> of the newer version over it, or update from the web page.</p>
+<h4>Before you start (both ways)</h4>
+<ol start="1">
+<li>Sit at the machine, or open its console (virtual machine, IPMI). After removal <b>the machine's IP address may change</b>, and an open SSH session or web page will not reconnect.</li>
+<li>If the machine is the firewall of a whole network, put the replacement in place first: after removal and a restart the inside network gets no addresses and no Internet through this machine.</li>
+<li>In <b>Diagnostics › Backup &amp; restore</b>, download a <b>backup file</b> to your computer and note its password. Do this even if you mean to keep the settings.</li>
+<li>Find the unpacked package folder (<code>aisense-X.Y.Z-linux-amd64</code>). If it is gone, download <b>the version that is running</b> from the <a href="https://github.com/vanthoi/AiSense/releases">Releases page</a>; <code>aisense version</code> tells which.</li>
+</ol>
+<h4>Clean removal</h4>
+<ol start="1">
+<li>Go to the package folder and run:</li>
+</ol>
+<pre>cd aisense-X.Y.Z-linux-amd64
+sudo ./uninstall.sh --purge</pre>
+<ol start="2">
+<li>Wait for the line saying it was removed with its settings, accounts and logs.</li>
+<li>If you are connected by SSH, <b>do not close this session</b>: open a second one and check that you can sign in.</li>
+<li>Restart:</li>
+</ol>
+<pre>sudo reboot</pre>
+<ol start="5">
+<li>Sign in again (the address may differ; see the machine's screen or your modem) and check that nothing of AiSense is left:</li>
+</ol>
+<pre>command -v aisense
+systemctl list-units --all 'aisense*'
+sudo nft list tables
+ls -d /etc/aisense* /var/lib/aisense* /etc/ssh/aisense 2&gt;/dev/null</pre>
+<p>As it should be: the first and the last command print nothing, the second lists 0 units, and no table is named <code>aisense</code>.</p>
+<ol start="6">
+<li>Optional: remove the Ubuntu packages that AiSense or a service installed. Only remove what <b>nothing else uses</b>. <code>/var/log/apt/history.log</code> shows what was added (without Internet at install time, <code>/var/log/dpkg.log</code>):</li>
+</ol>
+<pre>sudo apt remove dnsmasq
+sudo apt remove suricata unbound openvpn keepalived conntrackd snmpd
+sudo apt autoremove</pre>
+<p>The second line only gives examples of service packages; leave out what your machine does not have.</p>
+<p class="warn">Do <b>not</b> remove <code>nftables</code>, <code>chrony</code>, <code>netplan.io</code>, <code>systemd</code> or <code>openssh</code>: they are part of Ubuntu.</p>
+<ol start="7">
+<li>Optional: delete the unpacked folder, the <code>.tar.gz</code> file, and <code>~/.ssh/authorized_keys.before-uninstall</code> if there is one (once you are sure you can sign in).</li>
+</ol>
+<ul>
+<li>Ubuntu's system log still holds the lines AiSense wrote. To erase them: <code>sudo journalctl --rotate &amp;&amp; sudo journalctl --vacuum-time=1s</code>; this erases <b>all</b> old system log entries, not only AiSense's.</li>
+</ul>
+<h4>Removal keeping settings</h4>
+<ol start="1">
+<li>Go to the package folder and run:</li>
+</ol>
+<pre>cd aisense-X.Y.Z-linux-amd64
+sudo ./uninstall.sh --keep</pre>
+<ol start="2">
+<li>Wait for the line saying it was removed and its settings are still in <code>/etc/aisense</code> and <code>/var/lib/aisense</code>.</li>
+<li>On SSH, open a second session and sign in to check, then <code>sudo reboot</code>.</li>
+</ol>
+<p>What is kept:</p>
+<table>
+<tr><th>Place</th><th>Holds</th></tr>
+<tr><td><code>/etc/aisense</code></td><td>The configuration (cards, VLANs, rules, NAT, VPNs, services), accounts and passwords, the encryption key, the certificate of the web page</td></tr>
+<tr><td><code>/var/lib/aisense</code></td><td>Configuration history, AiSense's logs, collected figures</td></tr>
+<tr><td><code>/var/lib/aisense-plugins</code> and the folders <code>/var/lib/aisense-*</code></td><td>Installed plugins and their data</td></tr>
+</table>
+<p class="warn">These folders hold passwords and keys. Remove cleanly if the machine goes to somebody else.</p>
+<h4>Install again after keeping settings</h4>
+<ol start="1">
+<li>Use a package of <b>the same or a newer version</b>, on the same machine, without reinstalling Ubuntu (the key that opens the passwords belongs to this Ubuntu installation):</li>
+</ol>
+<pre>cd aisense-X.Y.Z-linux-amd64
+sudo ./install.sh</pre>
+<ol start="2">
+<li>The installer asks <b>whether to use the earlier settings again</b>. Answer <code>y</code> (or Enter). With <code>n</code> they are moved aside to <code>/etc/aisense.old-&lt;date&gt;</code> and you get a new installation.</li>
+<li><code>sudo reboot</code>, then sign in at the old address with the old password.</li>
+</ol>
+<p class="self">AiSense does by itself</p><ul>
+<li class="s">With all the network cards still there, everything stays as it was: cards, VLANs, bridges, rules, services, plugins, and no card is asked for (from version 0.22.5).</li>
+<li>With a card missing or replaced, the installer asks for the cards again. Rules, aliases, DHCP and the password are kept, but <b>VLANs and bridges are dropped</b> and must be made again; if a rule still points at an interface that is gone, the installer reports it and stops. In that case answer <code>n</code> at step 2 (or run it again and install anew), then restore your backup.</li>
+</ul>
+<h4>What is left and what is gone</h4>
+<table>
+<tr><th>Part</th><th>After removal (both ways)</th></tr>
+<tr><td>AiSense's services, nftables rules and system account</td><td>All removed</td></tr>
+<tr><td>Network</td><td>Back to the netplan settings from before the installation. The machine's address may differ, the LAN gets no DHCP and no Internet through this machine</td></tr>
+<tr><td>SSH</td><td>As Ubuntu had it. The keys AiSense accepted are written back to <code>~/.ssh/authorized_keys</code>; an earlier file is kept beside it with <code>.before-uninstall</code> (from version 0.22.5)</td></tr>
+<tr><td>Ubuntu packages added for it (dnsmasq, Suricata…)</td><td>Still on the machine (dnsmasq and Suricata turned off)</td></tr>
+</table>
 </article>
 <article id="first-login"><h3><a href="#first-login">Sign in for the first time</a></h3>
 <ol start="1">
@@ -887,7 +977,9 @@ sudo reboot</pre>
 <p class="path">Menu: System › Updates</p>
 <ul>
 <li><b>AiSense</b>: <b>Check now</b>, then update. Only signed releases are taken; one that does not start correctly is rolled back.</li>
-<li><b>Ubuntu</b>: <b>Update Ubuntu</b>, read the log, restart if the page asks.</li>
+<li><b>Ubuntu</b>: security fixes are installed <b>by themselves</b>. Other updates (libraries, bug fixes) are installed by the administrator with <b>Update Ubuntu</b>; read the log, restart if the page asks.</li>
+<li><b>Install the other updates of Ubuntu by themselves too</b> (off by default): tick it, then <b>Apply</b>. <b>Not recommended</b>, as an update at a busy time, or a faulty library, can slow or stop the firewall. The machine is never restarted by itself.</li>
+<li>The <b>?</b> beside each page title of the admin page opens the matching section of this guide (needs Internet).</li>
 <li>Back up first. With two machines (HA) update the secondary first.</li>
 </ul>
 <p class="self">AiSense does by itself</p><ul>
@@ -962,33 +1054,131 @@ sudo reboot</pre>
 <p class="path">Menu: System › High availability</p>
 <ol start="1">
 <li>On both machines add a card that links them, with static addresses (such as <code>10.255.255.1/30</code> and <code>10.255.255.2/30</code>).</li>
-<li>On both choose <b>primary</b> or <b>secondary</b>, the link, the other address, the same <b>Shared password</b> (10 characters or more) and the same <b>Shared addresses</b>.</li>
-<li>On the primary choose the <b>Settings to copy</b>.</li>
-<li>Apply, then use <b>Maintenance mode</b> to see the other one take over.</li>
+<li>On both choose <b>primary</b> or <b>secondary</b>, the link, the other address and the same <b>Shared addresses</b>. Apply.</li>
+<li><b>Pair them</b>: each machine shows <b>Code of this machine</b>. Copy the code of machine A into <b>Code of the other machine</b> on machine B, and the code of B into A. Apply on both.</li>
+<li>On the primary choose the <b>Settings to copy</b> and the <b>Direction of copying</b> (one way is the default).</li>
+<li>Use <b>Maintenance mode</b> to see the other one take over.</li>
 </ol>
 <ul>
 <li>LAN machines must use the shared address as their gateway.</li>
 </ul>
 <p class="warn">Not yet: a shared IPv6 address, and a WAN with a link but no Internet. Run the same version on both.</p>
+<p class="warn">A pair set up before 0.22.5 has to be <b>paired once</b> after the update (step 3). Until then no settings are copied; taking over the shared addresses when a machine fails works as before.</p>
 <p class="self">AiSense does by itself</p><ul>
 <li class="s">Copies the chosen settings, keeps open connections across a change-over, opens the sync ports on the link only.</li>
 </ul>
-<h4>Copying goes one way: primary → secondary</h4>
+<h4>Pairing instead of a shared password</h4>
 <ul>
-<li>Only the parts ticked under <b>Settings to copy</b> are copied, and only from the primary to the secondary. The secondary <b>never</b> sends settings back.</li>
-<li>A change made on the secondary to a copied part is overwritten: within seconds while the primary runs, or as soon as it is back. The secondary keeps no copy of it.</li>
-<li>What is not copied (addresses, cards, name, admin account, HA settings) stays as each machine has it.</li>
-<li>If you had to change something on the secondary while the primary was down: <b>before starting the primary</b>, note the change (or download a backup on the secondary), then make it again on the primary.</li>
+<li>Each machine makes a <b>key of its own</b>, which never leaves it. The code you copy is only the <b>fingerprint</b> of the public key: somebody who learns it can neither read the settings nor pose as the other machine.</li>
+<li>The two talk over TLS 1.3 on port <b>3781</b>, on the link only, and <b>each checks the other</b>. A machine with another key is refused.</li>
+<li>There is no password left to leak, and the admin page takes no sync commands.</li>
+<li>After reinstalling Ubuntu or replacing a machine the code changes: pair again.</li>
 </ul>
+<h4>How settings are copied</h4>
+<ul>
+<li>Only the ticked parts are copied, from the primary to the secondary, seconds after you Apply.</li>
+<li>Addresses, cards, name, admin account and HA settings stay as each machine has them.</li>
+<li><b>The secondary is not overwritten silently.</b> If a copied part was changed on the secondary (also while the primary was off or the link was cut), the primary <b>stops copying</b> and its High availability page says <b>The two differ</b> and names the parts.</li>
+<li>A draft on the secondary that was not applied is left as it is when the primary copies.</li>
+</ul>
+<h4>One way or both ways</h4>
+<table>
+<tr><th>Direction of copying</th><th>When the secondary was changed</th></tr>
+<tr><td><b>One way</b> (default)</td><td>The primary <b>never takes anything</b> from the secondary. There is only <b>Keep this machine's</b>, to overwrite. A secondary that was broken into or tampered with cannot change the primary</td></tr>
+<tr><td><b>Both ways, after your approval</b></td><td>You may <b>Merge</b>, <b>Keep the secondary's</b> or <b>Keep this machine's</b></td></tr>
+</table>
+<ul>
+<li>This is set on the primary and never copied, so the secondary cannot turn it on itself.</li>
+</ul>
+<p class="warn">With one way, if the two differ although you changed nothing: check the secondary (who signed in, its log) before you overwrite it.</p>
+<h4>Three ways to settle it</h4>
+<table>
+<tr><th>Choice</th><th>Result</th></tr>
+<tr><td><b>Merge</b></td><td>The primary's settings stay and what is <b>new</b> on the secondary is added. You first see the list of what would be added. What the program cannot decide, it asks about one by one</td></tr>
+<tr><td><b>Keep the secondary's</b></td><td>The parts changed on the secondary go into the primary's draft for you to look at and <b>Apply</b>; users are taken over at once. What changed only on the primary stays</td></tr>
+<tr><td><b>Keep this machine's</b></td><td>Written over the secondary</td></tr>
+</table>
+<p>Whichever machine is changed keeps a copy in History first. Until you choose, nothing is copied; if you make the two alike by hand, the question goes away.</p>
+<p>#### What Merge asks you</p>
+<ul>
+<li>An entry <b>changed</b> on the secondary, or a <b>name used on both</b>: keep the primary's or take the secondary's.</li>
+<li>An entry <b>removed</b> on the secondary: keep it or remove it.</li>
+<li>An entry removed on the primary but changed on the secondary: leave it out or take it back.</li>
+<li>A single setting (not a list) changed on the secondary: keep or take.</li>
+<li>What was removed on the primary and untouched on the secondary <b>does not come back</b>. Passwords and keys are not shown in the questions.</li>
+</ul>
+<p class="warn">New rules go to the <b>end</b> of the list: check the order before you Apply.</p>
+<h4>Example: the primary fails and you have to change the secondary</h4>
+<ol start="1">
+<li>The primary is off and the secondary takes over. You add a port forward on the secondary.</li>
+<li>The primary comes back. It sees that the secondary differs, so it <b>does not overwrite</b> it, and asks.</li>
+<li>If it is set to one way, change <b>Direction of copying</b> to both ways and Apply.</li>
+<li>Press <b>Merge</b>, look at the list, press <b>Merge</b>, then <b>Apply</b>. Both now have the port forward.</li>
+</ol>
 <h4>How the traffic between the two is protected</h4>
 <table>
 <tr><th>Data</th><th>Protection</th></tr>
-<tr><td>Settings and accounts copied over</td><td>Encrypted with the shared password (AES-256) inside HTTPS; the password never crosses the wire; an old copy cannot be sent again</td></tr>
-<tr><td>Status questions, DHCP leases</td><td>Inside HTTPS, signed with the shared password; the two do not check each other's certificate</td></tr>
+<tr><td>Settings, accounts, status, DHCP leases</td><td>TLS 1.3, both ways, with the paired keys</td></tr>
 <tr><td>Table of open connections (conntrackd, port 3780)</td><td><b>Not encrypted</b>: whoever can listen on the link sees addresses and ports in use</td></tr>
 <tr><td>Claim of the shared addresses (VRRP)</td><td><b>Not encrypted or authenticated</b>, sent on the networks that have a shared address; a stranger on those can forge it and disrupt</td></tr>
 </table>
-<p class="warn">Connect the two with a direct cable, not through a shared switch; use a long shared password.</p>
+<p class="warn">Connect the two with a direct cable, not through a shared switch.</p>
+</article>
+<article id="sitesync"><h3><a href="#sitesync">Sync between places (two offices)</a></h3>
+<p class="path">Menu: System › Sync between places</p>
+<p>For when the firewall in office 2 should be like office 1 in <b>some things</b>, while WAN, VPNs and routing stay each place's own. Office 1 is the <b>source</b>, office 2 <b>fetches</b>. Nothing flows back. One source can serve several places. For two machines side by side use <b>High availability (HA)</b>.</p>
+<h4>Setting up</h4>
+<ol start="1">
+<li>Join the two places with a [site-to-site tunnel](#site) (recommended). Without one you have to add a rule on the source's WAN for port <b>3782</b>, from office 2's address only.</li>
+<li>On office 2 open this page and copy <b>Code of this machine</b>.</li>
+<li>On office 1: <b>This machine</b> = <b>Is the source</b>, add a line under <b>Places that may fetch</b>: <code>office2 = the-code</code>. Apply. Copy office 1's <b>Code of this machine</b>.</li>
+<li>On office 2: <b>This machine</b> = <b>Fetches from a source</b>, enter office 1's address and code, choose for each part how to take it. Apply.</li>
+<li>For a rule to be shared: edit it on office 1 and tick <b>For other places</b>.</li>
+</ol>
+<h4>Each part has one of three settings</h4>
+<table>
+<tr><th>Setting</th><th>What office 2 does</th></tr>
+<tr><td><b>Do not take</b></td><td>Keeps its own</td></tr>
+<tr><td><b>After I look at it</b></td><td>Shows what would be added, changed and removed. Untick what you do not want, press <b>Put into the draft</b>, look and <b>Apply</b></td></tr>
+<tr><td><b>By itself</b></td><td>Fetches and applies on its own, checking once a minute</td></tr>
+</table>
+<ul>
+<li>Where <b>both sides changed</b> an entry you are <b>asked</b>, also for a part set to by itself.</li>
+<li>Before changing anything office 2 keeps a copy of its settings in History.</li>
+<li>Accounts do not go through the draft: they count as soon as you agree (or by themselves).</li>
+</ul>
+<h4>What can be taken</h4>
+<table>
+<tr><th>Part</th><th>Note</th></tr>
+<tr><td>Rules marked "For other places"</td><td>Placed <b>above</b> office 2's own rules. Aliases and schedules they use come along</td></tr>
+<tr><td>Aliases, schedules, DNS names, block lists</td><td>Entry by entry</td></tr>
+<tr><td>Users and authentication servers</td><td>Office 2's main admin account is left alone</td></tr>
+<tr><td>Port forwards, outbound NAT, bandwidth</td><td>Target addresses move into office 2's network. 1:1 NAT is not copied</td></tr>
+<tr><td>DHCP server</td><td>Ranges and fixed addresses move into office 2's network: the source hands out <code>192.168.5.100–200</code>, office 2 on <code>192.168.7.x</code> gets <code>192.168.7.100–200</code></td></tr>
+<tr><td>LAN and VLAN addresses</td><td>Office 2 takes the source's address</td></tr>
+</table>
+<p class="warn"><b>Which network is which:</b> after the first fetch the page lists the networks of the source. Those with the same name are chosen already (the first LAN for the first LAN); for the others you choose a network here, or <b>Do not take</b>. Until then the rules, DHCP and address of that network are not copied, and are listed as left out. A choice counts after Apply. When a LAN address changes here, the DHCP served on it moves with it. A source that is an HA pair sends the shared address.</p>
+<ul>
+<li><b>Duplicate rules:</b> when a rule (or port forward) made here is the same as one of the source, or covers the same traffic and decides otherwise, you are asked: keep the one here, or put the source's in its place. A part set to <b>By itself</b> asks too. <b>Merge</b> on the HA page does the same.</li>
+</ul>
+<p class="warn">IP addresses written into rules and aliases are copied <b>as they are</b>, not moved into the networks here (you may mean a machine at the head office). For a rule that is right at both places, use "network of LAN" or "address of the card" instead of numbers.</p>
+<p class="warn"><b>LAN addresses</b>: two places joined by VPN with the same network cannot see each other, so this is left out when the source or a tunnel uses that network. When the LAN address changes you have to open the admin page at the new address. Keep it on <b>After I look at it</b>.</p>
+<ul>
+<li>Not copied: WAN, PPPoE, VPNs and their keys, routing and gateways, Dynamic DNS, host name, admin settings.</li>
+</ul>
+<h4>Office 2's own entries</h4>
+<ul>
+<li>Entries made on office 2 <b>stay</b>. Entries of the source are added, changed and removed with it.</li>
+<li>An entry from the source that you changed on office 2 keeps your change; when the source changes it too, you are asked.</li>
+<li>What you untick, or answer to keep, is not offered again until the source changes it.</li>
+<li>What has no place on office 2 (a rule of an interface it does not have, a network too small) is listed under <b>Left out, it does not fit here</b>.</li>
+</ul>
+<h4>Security</h4>
+<ul>
+<li>Each machine has a key of its own; the code is its fingerprint, and knowing it gives nothing away. TLS 1.3, each checks the other.</li>
+<li>The source answers only the machines on its list, and only with the parts above.</li>
+</ul>
+<p class="warn">Office 2 trusts the source: for a part set to <b>By itself</b>, whoever takes over the source can change that part on office 2 (adding accounts included). Keep rules, port forwards and users on <b>After I look at it</b>.</p>
 </article>
 <article id="ai"><h3><a href="#ai">AI assistant</a></h3>
 <p class="path">Menu: System › AI assistant</p>
@@ -1051,7 +1241,25 @@ sudo reboot</pre>
 </article>
 <article id="about"><h3><a href="#about">About</a></h3>
 <p class="path">Menu: System › About</p>
-<p><b>AiSense</b> turns an ordinary computer running Ubuntu into a firewall and router for a home, a school or a company. Everything is done on its web page. Inspired by pfSense, AiSense is written entirely from scratch in Go and filters packets with nftables of the Linux kernel.</p>
+<p><b>Build your own firewall for home and office from a computer you already have.</b> A machine running <b>AiSense</b> sits between the provider's modem and your devices as firewall and router (running on Ubuntu). Everything is done on its web page. Inspired by pfSense, AiSense is written entirely from scratch in Go and filters packets with nftables of the Linux kernel.</p>
+<h4>Why AiSense exists</h4>
+<p>It started with jobs that look small.</p>
+<p>You are out and want to see the cameras at home. "All I need is a VPN." So you install a package, create a tunnel, make keys, assign it as an interface, add the phone as a peer, open a port on WAN, add rules on the new interface, then write the phone's configuration file yourself. Late at night the phone says it is on and nothing opens. Is it the rule, the address, the networks or a key? You check them one by one, again.</p>
+<p>Another day you want the cameras on a network of their own. Create a VLAN, assign it, enable it, give it an address, turn DHCP on on another page, write rules on yet another. Forget one step and the cameras do not come up, and nothing tells you which one.</p>
+<p>Then an Internet line flickers during working hours. There are two, and still you have to enter monitor addresses, a gateway group and priorities, and remember to point the rules at that group.</p>
+<p>And the worst one: you change a rule from far away, press apply, and the page stops answering. You have just locked yourself out.</p>
+<p>Firewalls such as pfSense do all of this, and do it well, and AiSense learned a great deal from them. What wears you out is not a missing feature but having to remember every step and its order. People who have done networking for years still miss one; somebody who only wants the network at home or at work to run has it much harder.</p>
+<p>AiSense was born from one question: <b>the steps that always have to be done, and are always done the same way, why not let the program do them?</b></p>
+<table>
+<tr><th>You want</th><th>With AiSense</th></tr>
+<tr><td>To get home from outside</td><td>Turn the VPN on, add the device, scan the QR code. Keys, addresses, the open port, routes and DNS are made for you</td></tr>
+<tr><td>A network of its own for cameras or guests</td><td>Create the VLAN, assign it, turn DHCP on; the ports for DHCP and DNS open with it. Where those machines may go is still your rule to make</td></tr>
+<tr><td>Two Internet lines</td><td>A broken one is noticed and the traffic moves to the one that works</td></tr>
+<tr><td>A port opened for a device</td><td>The matching rule is made with it</td></tr>
+<tr><td>Two offices joined</td><td>The text to paste on the other end is ready</td></tr>
+<tr><td>A wrong change</td><td>Without your confirmation the previous settings come back</td></tr>
+</table>
+<p>Done for you does not mean done behind your back: what is created follows fixed rules and is <b>shown to you in full</b>. You decide <b>what you want</b>; the program takes care of what is repetitive and easy to get wrong.</p>
 <h4>In short</h4>
 <table>
 <tr><th>Point</th><th>Which means</th></tr>
@@ -1079,10 +1287,10 @@ sudo reboot</pre>
 <ul>
 <li>The <b>Report a problem</b> button on this page, or <a href="https://github.com/vanthoi/AiSense">GitHub</a> and <a href="https://discord.gg/gE9pJ86jUd">Discord</a>.</li>
 <li>The page shows the running version; name it when you report.</li>
-<li>If AiSense is useful to you, you can support its author VanThoi with the address in the <b>Support AiSense</b> box on that page (entirely voluntary).</li>
 </ul>
 </article></div><p id="none" data-w="none" hidden>Nothing matches.</p></main>
 </div>
+<button type="button" id="fab" aria-controls="side">☰ <span data-w="contents">Contents</span></button>
 <footer><div class="wrap"><a href="./" data-w="home">Home</a> · <a href="https://github.com/vanthoi/AiSense">GitHub</a> · <a href="https://discord.gg/gE9pJ86jUd">Discord</a></div></footer>
 <script>
 (() => {
@@ -1095,7 +1303,17 @@ sudo reboot</pre>
   const narrow = matchMedia('(max-width:860px)');
   const fold = () => { side.open = !narrow.matches; };
   narrow.addEventListener('change', fold); fold();
-  side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a')) side.open = false; });
+  const header = document.querySelector('header'), burger = header.querySelector('.burger');
+  const menu = open => { header.classList.toggle('open', open); burger.setAttribute('aria-expanded', String(open)); };
+  const float = open => { side.classList.toggle('float', open); side.open = open || !narrow.matches; };
+  burger.onclick = () => { float(false); menu(!header.classList.contains('open')); };
+  $('fab').onclick = () => { menu(false); float(!side.classList.contains('float')); };
+  side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a')) float(false); });
+  document.addEventListener('click', e => {
+    if (!header.contains(e.target) || e.target.closest('.top a')) menu(false);
+    if (side.classList.contains('float') && !side.contains(e.target) && !e.target.closest('#fab')) float(false);
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { menu(false); float(false); } });
   // Without accents, so that "tuong lua" finds "tường lửa".
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   const find = () => {

@@ -26,7 +26,7 @@ func TestPPPoEFollows(t *testing.T) {
 	old := HAStateFile
 	defer func() { HAStateFile = old; compile.SetInCharge(false) }()
 	d := t.TempDir()
-	p := Paths{filepath.Join(d, "config.json"), d, filepath.Join(d, "dnsmasq"), filepath.Join(d, "netplan"), filepath.Join(d, "peer"), filepath.Join(d, "resolved.conf"), filepath.Join(d, "networkd"), filepath.Join(d, "wifi"), filepath.Join(d, "ssh"), "", "", "", "", "", ""}
+	p := Paths{filepath.Join(d, "config.json"), d, filepath.Join(d, "dnsmasq"), filepath.Join(d, "netplan"), filepath.Join(d, "peer"), filepath.Join(d, "resolved.conf"), filepath.Join(d, "networkd"), filepath.Join(d, "wifi"), filepath.Join(d, "ssh"), "", "", "", "", "", "", ""}
 	c := config.Default([]config.Interface{
 		{ID: "wan", Name: "WAN", Device: "wan0", MAC: "00:0c:29:00:00:01", Type: "wan", Mode: "dhcp"},
 		{ID: "lan", Name: "LAN", Device: "lan0", MAC: "00:0c:29:00:00:02", Type: "lan", Mode: "static", Address: "192.168.1.1/24"},

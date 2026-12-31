@@ -110,6 +110,9 @@ type Server struct {
 	Reporter    *notify.Reporter
 	ups         upsState
 	pair        pairState
+	PeerPort    int // of the other machine of a pair; 0 is the usual one
+	SitePort    int // for tests; 0 is config.SitePort
+	site        sitePair
 	watch       diag.Watch     // speeds of the connections
 	keys        []sshd.Account // SSH keys found in the home directories
 	keysAt      time.Time
@@ -138,19 +141,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/login", s.login)
 	mux.HandleFunc("GET /api/portal/preview", s.portalPreview)
 	mux.HandleFunc("POST /api/logout", func(w http.ResponseWriter, r *http.Request) { s.auth.logout(r); reply(w, true, nil) })
-	// The other machine of a pair has no session: these check who it is themselves.
-	mux.HandleFunc("GET /api/ha/challenge", func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.haChallenge(r)
-		reply(w, v, err)
-	})
-	mux.HandleFunc("GET /api/ha/peer", func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.haAnswer(r)
-		reply(w, v, err)
-	})
-	mux.HandleFunc("POST /api/ha/sync", func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.haReceive(w, r)
-		reply(w, v, err)
-	})
 	api := func(pattern string, h handler) {
 		s.routes = append(s.routes, pattern)
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
@@ -430,6 +420,8 @@ func (s *Server) Handler() http.Handler {
 	s.pppoeRoutes(api)
 	api("GET /api/ha", s.haState)
 	api("POST /api/ha/maintenance", s.haMaintenance)
+	api("POST /api/ha/resolve", s.haResolve)
+	s.siteRoutes(api)
 	s.sshRoutes(api)
 	api("GET /api/disk", s.diskUsage)
 	full("POST /api/disk/clean", s.cleanPackages)

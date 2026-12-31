@@ -49,10 +49,11 @@ type Paths struct {
 	Journald                                         string // file for how long logs are kept; "" leaves it alone
 	DNSQuiet                                         string // unit settings of dnsmasq; "" leaves them alone
 	DNSJournal                                       string // settings of the part of the journal dnsmasq writes to
+	AptAuto                                          string // settings of Ubuntu's own updates; "" leaves them alone
 }
 
 func DefaultPaths() Paths {
-	return Paths{"/etc/aisense/config.json", "/var/lib/aisense", "/etc/dnsmasq.d/aisense.conf", "/etc/netplan/90-aisense.yaml", "/etc/aisense/pppoe.json", "/etc/systemd/resolved.conf.d/aisense.conf", "/etc/systemd/network", "/run/aisense-wifi", "/etc/ssh", "/var/lib/aisense-dns/block.servers", "/etc/chrony", "/etc/localtime", "/etc/systemd/journald.conf.d/aisense.conf", "/run/systemd/system/dnsmasq.service.d/aisense.conf", "/run/systemd/journald@dnsmasq.conf.d/aisense.conf"}
+	return Paths{"/etc/aisense/config.json", "/var/lib/aisense", "/etc/dnsmasq.d/aisense.conf", "/etc/netplan/90-aisense.yaml", "/etc/aisense/pppoe.json", "/etc/systemd/resolved.conf.d/aisense.conf", "/etc/systemd/network", "/run/aisense-wifi", "/etc/ssh", "/var/lib/aisense-dns/block.servers", "/etc/chrony", "/etc/localtime", "/etc/systemd/journald.conf.d/aisense.conf", "/run/systemd/system/dnsmasq.service.d/aisense.conf", "/run/systemd/journald@dnsmasq.conf.d/aisense.conf", "/etc/apt/apt.conf.d/52aisense-unattended"}
 }
 
 func (p Paths) draft() string   { return filepath.Join(p.State, "draft.json") }
@@ -540,6 +541,7 @@ func (e *Engine) steps(c, prev *config.Config) error {
 	e.ha(c)
 	e.ipsec(c, prev)
 	e.journald(c)
+	e.ubuntuAuto(c)
 	e.states(c)
 	e.advanced(c)
 	e.offload(c, prev)
@@ -858,9 +860,6 @@ func (e *Engine) setDraft(c *config.Config, rev int) error {
 			n.PPPoE.Password = o.PPPoE.Password
 		}
 	}
-	if c.HA.Password == "" {
-		c.HA.Password = e.draft.HA.Password
-	}
 	for i := range c.Wireless {
 		if o := e.draft.WiFi(c.Wireless[i].MAC); o != nil && c.Wireless[i].Password == "" {
 			c.Wireless[i].Password = o.Password
@@ -1029,9 +1028,6 @@ func savedSecrets(c *config.Config) []string {
 	if c.ACME.Token != "" {
 		l = append(l, "acme")
 	}
-	if c.HA.Password != "" {
-		l = append(l, "ha")
-	}
 	for _, d := range c.DDNS {
 		if d.Password != "" {
 			l = append(l, "ddns:"+d.ID)
@@ -1114,7 +1110,6 @@ func (e *Engine) Snapshot() Snapshot {
 	s.Draft.HideOffboxSecrets()
 	s.Draft.HideAuthSecrets()
 	s.Draft.ACME.Token = ""
-	s.Draft.HA.Password = ""
 	s.Draft.Blocklists.GeoKey = ""
 	for i := range s.Draft.DDNS {
 		s.Draft.DDNS[i].Password = ""

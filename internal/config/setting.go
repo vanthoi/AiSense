@@ -384,6 +384,9 @@ func (c *Config) set(o *Operation, secrets map[string]string) error {
 			}
 		}
 	}
+	n.HA.PeerKey = c.HA.PeerKey // who is trusted is put in by hand
+	n.HA.TwoWay = c.HA.TwoWay
+	n.Site = c.Site // who fetches from whom is set by hand
 	*c = n
 	return nil
 }

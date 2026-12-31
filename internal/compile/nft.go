@@ -269,6 +269,7 @@ func (g *gen) input() {
 		g.p("\t\tct status dnat udp dport 123 accept")
 	}
 	g.haInput()
+	g.placesInput()
 	g.portalInput()
 	g.igmpInput()
 	g.ipsecInput()
@@ -730,6 +731,22 @@ func (g *gen) packets() {
 }
 
 // haInput lets the other machine of the pair be heard.
+// placesInput lets the places that fetch settings reach this machine: from the
+// networks here and through tunnels, not from WAN. A rule on WAN can open it,
+// for two places without a tunnel; only a paired machine gets an answer.
+func (g *gen) placesInput() {
+	if g.c.Site.Role != "source" || len(g.c.Site.Receivers) == 0 {
+		return
+	}
+	for _, i := range g.c.Interfaces {
+		if i.Type != "wan" && !i.Disabled {
+			g.p("\t\tiifname %q tcp dport %d accept comment \"site sync\"", i.L3(), config.SitePort)
+		}
+	}
+	g.p("\t\tiifname { \"vpn0\" } tcp dport %d accept comment \"site sync\"", config.SitePort)
+	g.p("\t\tmeta secpath exists tcp dport %d accept comment \"site sync\"", config.SitePort)
+}
+
 func (g *gen) haInput() {
 	if !g.c.HA.Enabled {
 		return
@@ -740,5 +757,5 @@ func (g *gen) haInput() {
 	}
 	g.p("\t\tiifname %q ip saddr %s ip protocol vrrp accept comment \"ha\"", link, g.c.HA.Peer)
 	g.p("\t\tiifname %q ip saddr %s udp dport %d accept comment \"ha\"", link, g.c.HA.Peer, config.SyncPort)
-	g.p("\t\tiifname %q ip saddr %s tcp dport %d accept comment \"ha\"", link, g.c.HA.Peer, g.c.Web.Port)
+	g.p("\t\tiifname %q ip saddr %s tcp dport %d accept comment \"ha\"", link, g.c.HA.Peer, config.PairPort)
 }

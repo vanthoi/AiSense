@@ -70,8 +70,6 @@ func maxBody(path string) int64 {
 		return 200 << 20 // plugins, encoded as text twice
 	} else if strings.HasSuffix(path, "/import/pfsense") {
 		return 32 << 20 // a config.xml with certificates, encoded as text
-	} else if path == "/api/ha/sync" {
-		return maxSync
 	}
 	return 1 << 20
 }

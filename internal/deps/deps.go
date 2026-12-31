@@ -34,6 +34,7 @@ var needs = []need{
 	{"systemd-resolved", "resolvectl"},
 	{"kmod", "modprobe"},
 	{"apt", "apt-cache"},
+	{"apt", "apt-config"},
 	{"apt", "apt-get"},
 	{"apt", "apt-mark"},
 	{"dpkg", "dpkg"},

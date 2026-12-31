@@ -1,10 +1,9 @@
 package web
 
 // The primary of a pair copies its settings to the secondary over the link
-// between them. It asks the secondary for a challenge and a digest of what it
-// runs; when either side changed since the last copy, it sends the chosen parts,
-// encrypted with the shared password, with the challenge inside. The password
-// itself never crosses the link, and an old copy cannot be sent again.
+// between them, see hapair.go. It asks the secondary for a digest of what it
+// runs, and sends the chosen parts when either side changed since the last
+// copy, unless somebody changed them on the secondary, see haconflict.go.
 
 import (
 	"bytes"
@@ -18,10 +17,9 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"slices"
-	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -42,16 +40,21 @@ type pairState struct {
 	// On the secondary: an installation is running, and when one last failed.
 	installing bool
 	tried      time.Time
-	nonce      []byte // of the challenge the secondary last gave
 	// key makes the digests the secondary gives out say nothing about the
 	// settings; they only show a change.
 	key []byte
 	// What the other machine last said, and when.
-	peer PeerState
-	seen time.Time
-	// shared is derived from the password, which signs the answers.
-	sharedFor string
-	shared    []byte
+	peer  PeerState
+	seen  time.Time
+	keyMu sync.Mutex
+	cert  tls.Certificate // this machine's key for the pair
+	// On the primary, when the secondary was changed by hand: the parts that
+	// differ, what it runs then, and what the administrator chose.
+	differ    []string
+	theirs    []byte
+	overwrite []byte // write over it while it runs this
+	taken     []byte // its settings were put into the draft here
+	mineThen  []byte // what this machine ran then
 }
 
 // other is what the other machine last said, and whether that was just now.
@@ -94,7 +97,7 @@ func (s *Server) fromPeer(r *http.Request) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !c.HA.Enabled || c.HA.Role != "secondary" || clientIP(r) != c.HA.Peer {
+	if !c.HA.Enabled || c.HA.Role != "secondary" || clientIP(r) != c.HA.Peer || !isPeer(r.TLS, c) {
 		trace.Detail("copy of settings refused from %s", from(r))
 		return nil, httpError{403, "only the primary of this pair may do this, and only to the secondary"}
 	}
@@ -139,8 +142,12 @@ func (s *Server) digest(c *config.Config) ([]byte, error) {
 }
 
 type challenge struct {
-	Nonce, Digest []byte
-	Lacking       []string `json:",omitempty"`
+	Digest  []byte
+	Lacking []string `json:",omitempty"`
+	// Changed lists the copied parts changed on the secondary by hand, and Now
+	// is what it runs of the parts asked about.
+	Changed []string `json:",omitempty"`
+	Now     []byte   `json:",omitempty"`
 }
 
 func (s *Server) haChallenge(r *http.Request) (any, error) {
@@ -152,14 +159,14 @@ func (s *Server) haChallenge(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := make([]byte, 24)
-	rand.Read(n)
-	s.pair.mu.Lock()
-	s.pair.nonce = n
-	s.pair.mu.Unlock()
+	changed, _ := s.edited(c)
+	now, err := s.partSum(c, strings.Split(r.URL.Query().Get("parts"), ",")...)
+	if err != nil {
+		return nil, err
+	}
 	// The primary asks every few seconds, so a missing program is seen soon.
 	s.installFollowed(r, c)
-	return challenge{n, d, lacking(c)}, nil
+	return challenge{Digest: d, Lacking: lacking(c), Changed: changed, Now: now}, nil
 }
 
 func (s *Server) haReceive(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -167,27 +174,22 @@ func (s *Server) haReceive(w http.ResponseWriter, r *http.Request) (any, error) 
 	if err != nil {
 		return nil, err
 	}
-	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSync))
-	if err != nil {
-		return nil, err
-	}
-	s.auth.hashing.Lock()
-	in, err := backup.Open(b, c.HA.Password)
-	s.auth.hashing.Unlock()
-	if err != nil || in.Sync == nil {
-		return nil, errors.New("the shared password is not the same on both machines")
-	}
-	s.pair.mu.Lock()
-	fresh := s.pair.nonce != nil && hmac.Equal(s.pair.nonce, in.Sync.Nonce)
-	if fresh {
-		s.pair.nonce = nil
-	}
-	s.pair.mu.Unlock()
-	if !fresh {
-		return nil, errors.New("this copy is out of date")
+	var in backup.Content
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSync)).Decode(&in); err != nil || in.Sync == nil || in.Config == nil {
+		return nil, errors.New("invalid request")
 	}
 	if in.Sync.Version != s.Plugins.Version {
 		return nil, fmt.Errorf("the other machine runs AiSense %s, the primary %s: update both", s.Plugins.Version, in.Sync.Version)
+	}
+	changedHere, had := s.edited(c)
+	if len(changedHere) > 0 && !in.Sync.Force {
+		return nil, errors.New("the settings were changed on the secondary")
+	}
+	// A copy of what was here before it is written over, kept under History.
+	if len(changedHere) > 0 || !had {
+		if _, err := s.Eng.Backup(); err != nil {
+			return nil, err
+		}
 	}
 	changed, err := s.Eng.Follow(in.Config, in.Sync.Parts)
 	if err != nil {
@@ -211,31 +213,22 @@ func (s *Server) haReceive(w http.ResponseWriter, r *http.Request) (any, error) 
 	if err != nil {
 		return nil, err
 	}
+	if err := s.keepReceived(now, in.Sync.Parts); err != nil {
+		return nil, err
+	}
 	d, err := s.digest(now)
 	return challenge{Digest: d}, err
 }
 
-// peerClient talks to the other machine of the pair.
-func peerClient() *http.Client {
-	return &http.Client{Timeout: 2 * time.Minute, Transport: &http.Transport{
-		// The certificate is the machine's own. What is sent is encrypted and
-		// signed with the shared password, so a stranger learns nothing.
-		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12},
-		TLSHandshakeTimeout: 10 * time.Second,
-		DialContext:         (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
-		DisableKeepAlives:   true,
-	}}
-}
-
 // HASync keeps the two machines of a pair together.
 func (s *Server) HASync(ctx context.Context) {
+	go s.servePair(ctx)
 	go s.watchPeer(ctx)
 	s.copySettings(ctx)
 }
 
 // copySettings runs on the primary and keeps the secondary's settings like its own.
 func (s *Server) copySettings(ctx context.Context) {
-	client := peerClient()
 	var sent, theirs []byte // what was copied last, and what the other then ran
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
@@ -248,39 +241,71 @@ func (s *Server) copySettings(ctx context.Context) {
 		c, err := s.Eng.Confirmed()
 		if err != nil || !c.HA.Enabled || c.HA.Role != "primary" || len(c.HA.Copy) == 0 {
 			sent, theirs = nil, nil
+			s.pair.disagree(nil, nil)
 			if err == nil && (!c.HA.Enabled || c.HA.Role == "primary") {
 				s.pair.note(nil)
 			}
 			continue
 		}
-		sent, theirs, err = s.copyToPeer(ctx, client, c, sent, theirs)
+		sent, theirs, err = s.copyToPeer(ctx, c, sent, theirs)
 		if ctx.Err() == nil {
 			s.pair.note(err)
 		}
 	}
 }
 
-func (s *Server) copyToPeer(ctx context.Context, client *http.Client, c *config.Config, sent, theirs []byte) ([]byte, []byte, error) {
-	url := "https://" + net.JoinHostPort(c.HA.Peer, strconv.Itoa(c.Web.Port)) + "/api/ha/"
+func (p *pairState) disagree(parts []string, theirs []byte) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.differ, p.theirs = parts, theirs
+}
+
+var errChangedThere = errors.New("the settings were changed on the secondary: choose which to keep")
+
+func (s *Server) copyToPeer(ctx context.Context, c *config.Config, sent, theirs []byte) ([]byte, []byte, error) {
+	client, err := s.peerClient(c, 2*time.Minute)
+	if err != nil {
+		return sent, theirs, err
+	}
+	url := s.peerURL(c)
 	mine, accounts, err := s.shared(c, c.HA.Copy)
 	if err != nil {
 		return nil, nil, err
 	}
 	// The parts are in the sum too, so choosing others sends again.
-	sum := sha256.Sum256(append(mine, fmt.Sprint(c.HA.Copy, c.HA.Password)...))
+	sum := sha256.Sum256(append(mine, fmt.Sprint(c.HA.Copy, c.HA.PeerKey)...))
 	var ask challenge
-	if err := call(ctx, client, "GET", url+"challenge", nil, &ask); err != nil {
+	if err := call(ctx, client, "GET", url+"challenge?parts="+strings.Join(c.HA.Copy, ","), nil, &ask); err != nil {
 		return sent, theirs, err
+	}
+	now, err := s.partSum(c, c.HA.Copy...)
+	if err != nil {
+		return nil, nil, err
+	}
+	settled, err := s.partSum(c, applied(c.HA.Copy)...)
+	if err != nil {
+		return nil, nil, err
 	}
 	s.pair.mu.Lock()
 	// Only names known here are shown.
 	s.pair.lacking = slices.DeleteFunc(ask.Lacking, func(n string) bool { _, ok := optional[n]; return !ok })
+	// Changed there, and not the same as here by now.
+	// A part no longer copied is each machine's own business.
+	ask.Changed = slices.DeleteFunc(ask.Changed, func(p string) bool { return !slices.Contains(c.HA.Copy, p) })
+	differ := len(ask.Changed) > 0 && !bytes.Equal(ask.Now, now)
+	force := len(ask.Changed) > 0 && (!differ || bytes.Equal(s.pair.overwrite, ask.Now) ||
+		bytes.Equal(s.pair.taken, ask.Now) && !bytes.Equal(s.pair.mineThen, settled))
 	s.pair.mu.Unlock()
-	if bytes.Equal(sum[:], sent) && bytes.Equal(ask.Digest, theirs) {
+	if differ && !force {
+		s.pair.disagree(ask.Changed, ask.Now)
+		return nil, nil, errChangedThere
+	}
+	s.pair.disagree(nil, nil)
+	if !force && bytes.Equal(sum[:], sent) && bytes.Equal(ask.Digest, theirs) {
 		return sent, theirs, nil
 	}
-	b, err := backup.Seal(&backup.Content{Config: c, Users: accounts,
-		Sync: &backup.Sync{Nonce: ask.Nonce, Version: s.Plugins.Version, Parts: c.HA.Copy}}, c.HA.Password, s.Plugins.Version)
+	b, err := json.Marshal(&backup.Content{Config: c, Users: accounts,
+		Sync: &backup.Sync{Version: s.Plugins.Version, Parts: c.HA.Copy, Force: force}})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -288,6 +313,9 @@ func (s *Server) copyToPeer(ctx context.Context, client *http.Client, c *config.
 	if err := call(ctx, client, "POST", url+"sync", b, &after); err != nil {
 		return nil, nil, err
 	}
+	s.pair.mu.Lock()
+	s.pair.overwrite, s.pair.taken, s.pair.mineThen = nil, nil, nil
+	s.pair.mu.Unlock()
 	s.pair.done()
 	log.Printf("High availability: settings copied to the other machine")
 	return sum[:], after.Digest, nil
