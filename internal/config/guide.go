@@ -104,6 +104,7 @@ var hints = map[string]string{
 	"rules.dst_port":                `destination port, range like 1000-2000 or @alias; tcp or udp only`,
 	"rules.src_not":                 `true: every sender except src`,
 	"rules.dst_not":                 `true: every destination except dst`,
+	"rules.cut":                     `true also ends the connections that are open already, for block and reject`,
 	"rules.log":                     `write matching connections to the firewall log`,
 	"rules.description":             `what the rule is for, in the user's language`,
 	"rules.gateway":                 `send passed traffic through this WAN or gateway group ID; empty is the usual way`,

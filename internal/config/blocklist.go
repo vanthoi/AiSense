@@ -49,6 +49,21 @@ type BlockList struct {
 	Disabled  bool   `json:"disabled,omitempty"`
 }
 
+// HaGeZi's lists left GitHub (December 2026); the author's mirror carries on.
+// Addresses saved earlier are moved, so that a list in use keeps updating.
+const (
+	hageziGone = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/"
+	hageziNow  = "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/"
+)
+
+func (c *Config) moveLists() {
+	for i := range c.Blocklists.Lists {
+		if rest, ok := strings.CutPrefix(c.Blocklists.Lists[i].URL, hageziGone); ok {
+			c.Blocklists.Lists[i].URL = hageziNow + rest
+		}
+	}
+}
+
 var ListGroups = []string{"", "ads", "tracking", "malware", "attack", "spam", "family", "other"}
 
 var (

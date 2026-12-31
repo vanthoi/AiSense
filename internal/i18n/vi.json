@@ -4116,5 +4116,12 @@
  "the packages could not be downloaded; the reason is in the lines above. Check the Internet connection and the free space. Nothing was changed": "không tải được gói; lý do ghi ở các dòng phía trên. Kiểm tra kết nối Internet và dung lượng trống. Chưa thay đổi gì",
  "installing packages failed; the reason is in the lines above. Network cards and firewall were not changed": "cài gói thất bại; lý do ghi ở các dòng phía trên. Chưa đổi card mạng hay tường lửa",
  "Installing the packages that come with AiSense...": "Đang cài các gói đi kèm AiSense...",
- "The packages that come with AiSense are not enough for this machine: getting them from Ubuntu.": "Gói đi kèm AiSense không đủ cho máy này: đang lấy từ Ubuntu."
+ "The packages that come with AiSense are not enough for this machine: getting them from Ubuntu.": "Gói đi kèm AiSense không đủ cho máy này: đang lấy từ Ubuntu.",
+ "Cut open connections": "Cắt kết nối đang mở",
+ "Also end the connections that are open already": "Cắt cả những kết nối đang mở",
+ "A new block rule normally stops new connections only; those already open go on until they are closed. Ticked, they are ended when the change is applied: use it to shut out a machine that was taken over. Connections to this firewall itself are never cut.": "Bình thường luật chặn mới chỉ ngăn kết nối mới, kết nối đang mở vẫn chạy tới khi tự đóng. Đánh dấu thì chúng bị cắt ngay khi áp dụng: dùng để khóa một máy đã bị chiếm quyền. Kết nối tới chính tường lửa không bao giờ bị cắt.",
+ "Cuts open connections": "Cắt kết nối đang mở",
+ "Not needed: the rule “{0}” in front of it already does this.": "Thừa: luật “{0}” đứng trước đã làm việc này.",
+ "Never applies: the rule “{0}” in front of it matches the same first. Move this one above it.": "Không bao giờ khớp: luật “{0}” đứng trước đã bắt hết. Hãy đưa luật này lên trên nó.",
+ "only a block or reject rule for incoming traffic can cut open connections": "chỉ luật chặn hoặc từ chối cho chiều đi vào mới cắt được kết nối đang mở"
 }

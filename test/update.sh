@@ -55,6 +55,12 @@ said() { grep -q "$1" "$R/var/lib/aisense/update-result.json"; }
 apply() { sh "$SCRIPT" apply "$W/pkg" --yes; }
 
 echo "-- updates"
+links() { grep -c 'try-restart aisense-pppoe' "$W/calls" 2>/dev/null; }
+linked() { printf '#!/bin/sh\ncase "$1$2" in version) echo %s;; version--pppoe) echo pppoe:%s;; esac\n' "$2" "$3" >"$1"; chmod +x "$1"; }
+machine ""; linked "$R/usr/local/sbin/aisense" 1.0.0 aaa; linked "$W/pkg/aisense" 2.0.0 aaa
+ok "the same PPPoE code: it is not cut"    sh -c "sh $SCRIPT apply $W/pkg --yes && ! grep -q 'try-restart aisense-pppoe' $W/calls"
+machine ""; linked "$R/usr/local/sbin/aisense" 1.0.0 aaa; linked "$W/pkg/aisense" 2.0.0 bbb
+ok "other PPPoE code: started again"       sh -c "sh $SCRIPT apply $W/pkg --yes && grep -q 'try-restart aisense-pppoed' $W/calls"
 machine ""
 ok "a version that works stays"            apply
 ok "  and it is the new one"               is new-config etc/aisense/config.json

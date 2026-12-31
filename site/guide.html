@@ -453,6 +453,8 @@ sudo ./install.sh</pre>
 <li><b>Everyone but this source</b> and <b>Everything but this destination</b> invert a field. <b>Advanced</b> holds connection limits and the schedule.</li>
 <li><b>Floating</b> rules cover several interfaces and are read first.</li>
 <li><b>Write to the log</b> shows what a rule catches under System Logs.</li>
+<li><b>Cut open connections</b> (Block/Reject): a new block normally stops new connections only; ticked, the open ones end too when applied. Connections to the firewall itself are not cut.</li>
+<li>A rule that one in front of it covers entirely is marked <b>Never applies</b> or <b>Not needed</b> under it.</li>
 <li><b>Automatic rules</b> are those AiSense opens for functions that are on; each names what made it.</li>
 <li><b>Source/Destination</b> can be: anything, the firewall itself, a whole interface network, an interface address, a machine with an IP, an alias, or an IP or network you type.</li>
 <li>Example, web only for the LAN: a pass rule for TCP/UDP to ports 80, 443 on top, then turn off the default "LAN can go anywhere". DNS from AiSense stays open while the LAN has DHCP.</li>
@@ -1241,7 +1243,8 @@ sudo ./install.sh</pre>
 </article>
 <article id="about"><h3><a href="#about">About</a></h3>
 <p class="path">Menu: System › About</p>
-<p><b>Build your own firewall for home and office from a computer you already have.</b> A machine running <b>AiSense</b> sits between the provider's modem and your devices as firewall and router (running on Ubuntu). Everything is done on its web page. Inspired by pfSense, AiSense is written entirely from scratch in Go and filters packets with nftables of the Linux kernel.</p>
+<p><b>Protect your home and company in the age of AI.</b> Without a strong enough firewall, your computers, cameras, IoT devices and personal data are always in the sights of hackers. <b>AiSense</b> helps you protect them, like a gatekeeper on duty day and night.</p>
+<p class="warn">A firewall does not replace updates, antivirus software, strong passwords and care with deceptive mail.</p>
 <h4>Why AiSense exists</h4>
 <p>It started with jobs that look small.</p>
 <p>You are out and want to see the cameras at home. "All I need is a VPN." So you install a package, create a tunnel, make keys, assign it as an interface, add the phone as a peer, open a port on WAN, add rules on the new interface, then write the phone's configuration file yourself. Late at night the phone says it is on and nothing opens. Is it the rule, the address, the networks or a key? You check them one by one, again.</p>
@@ -1261,6 +1264,9 @@ sudo ./install.sh</pre>
 </table>
 <p>Done for you does not mean done behind your back: what is created follows fixed rules and is <b>shown to you in full</b>. You decide <b>what you want</b>; the program takes care of what is repetitive and easy to get wrong.</p>
 <h4>In short</h4>
+<ul>
+<li>Runs on Ubuntu, managed from a web page. Inspired by pfSense, written from scratch in Go, filtering with nftables of the Linux kernel.</li>
+</ul>
 <table>
 <tr><th>Point</th><th>Which means</th></tr>
 <tr><td>Safe to change</td><td>A change that cuts you off undoes itself; an update that fails goes back to the version before</td></tr>

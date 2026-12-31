@@ -500,6 +500,9 @@ type Rule struct {
 	Gateway       string `json:"gateway,omitempty"`
 	GatewayStrict bool   `json:"gateway_strict,omitempty"`
 	Schedule      string `json:"schedule,omitempty"` // counts only then
+	// Cut ends the open connections a block or reject rule speaks of, when the
+	// rule is put in. Without it they go on until they are closed.
+	Cut bool `json:"cut,omitempty"`
 	// A floating rule (Interface "float") counts on several interfaces, all
 	// when none is named, before their own rules. Out turns it around: it
 	// counts for what leaves through them, AiSense's own traffic included.
@@ -649,6 +652,7 @@ func Parse(b []byte) (*Config, error) {
 		return nil, fmt.Errorf("the configuration could not be read: %w", err)
 	}
 	c.Normalize()
+	c.moveLists()
 	if c.NAT.OldReflection {
 		c.NAT.OldReflection = false
 		for i := range c.PortForwards {
@@ -1052,6 +1056,9 @@ func (c *Config) validateRule(r Rule) error {
 		return fmt.Errorf("interface %q does not exist", r.Interface)
 	case len(r.Ifaces) > 0 || r.Out:
 		return errors.New("only a floating rule has several interfaces or a direction")
+	}
+	if r.Cut && (r.Action == "pass" || r.Out) {
+		return errors.New("only a block or reject rule for incoming traffic can cut open connections")
 	}
 	if err := c.checkGateway(r.Gateway); err != nil {
 		return err

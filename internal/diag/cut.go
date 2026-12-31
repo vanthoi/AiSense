@@ -3,6 +3,7 @@ package diag
 import (
 	"encoding/binary"
 	"net/netip"
+	"slices"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -11,6 +12,49 @@ import (
 // Cut forgets the connections that began in one of the networks from and do not
 // end at this machine (own), so that their next packet meets the rules again.
 func Cut(from []netip.Prefix, own []netip.Addr) (int, error) {
+	return CutMatching([]Match{{Src: End{Nets: from}}}, own)
+}
+
+// End is one end of a connection: in Nets (anywhere when empty) and not in Not.
+type End struct{ Nets, Not []netip.Prefix }
+
+// Match says which connections to forget. The source is who began it, the
+// destination who really answers, after any address translation.
+type Match struct {
+	Src, Dst           End
+	Family             string // "4", "6" or both
+	Protos             []byte // any when empty
+	SrcPorts, DstPorts [][2]uint16
+}
+
+func (e End) holds(a netip.Addr) bool {
+	in := func(l []netip.Prefix) bool {
+		return slices.ContainsFunc(l, func(p netip.Prefix) bool { return p.Contains(a) })
+	}
+	return (len(e.Nets) == 0 || in(e.Nets)) && !in(e.Not)
+}
+
+func inPorts(l [][2]uint16, p uint16) bool {
+	return len(l) == 0 || slices.ContainsFunc(l, func(r [2]uint16) bool { return r[0] <= p && p <= r[1] })
+}
+
+// matches looks at both directions of one connection. What ends at this machine
+// is left alone, so that nobody is cut off from its administration.
+func (m Match) matches(orig, reply tuple, own []netip.Addr) bool {
+	if slices.Contains(own, orig.dst) && reply.src == orig.dst {
+		return false
+	}
+	to, port := reply.src, reply.sport
+	if !to.IsValid() {
+		to, port = orig.dst, orig.dport
+	}
+	return (m.Family != "4" || orig.src.Is4()) && (m.Family != "6" || orig.src.Is6()) &&
+		(len(m.Protos) == 0 || slices.Contains(m.Protos, orig.proto)) &&
+		m.Src.holds(orig.src) && m.Dst.holds(to) && inPorts(m.SrcPorts, orig.sport) && inPorts(m.DstPorts, port)
+}
+
+// CutMatching forgets the connections that one of the matches speaks of.
+func CutMatching(matches []Match, own []netip.Addr) (int, error) {
 	fd, err := unix.Socket(unix.AF_NETLINK, unix.SOCK_RAW|unix.SOCK_CLOEXEC, unix.NETLINK_NETFILTER)
 	if err != nil {
 		return 0, err
@@ -20,16 +64,9 @@ func Cut(from []netip.Prefix, own []netip.Addr) (int, error) {
 	var doomed [][]byte // requests
 	err = dump(fd, func(m []byte) {
 		a := attrs(m[4:])
-		t := parseTuple(a[1])
-		mine := false
-		for _, o := range own {
-			mine = mine || t.dst == o
-		}
-		for _, p := range from {
-			if !mine && p.Contains(t.src) {
-				doomed = append(doomed, deletion(m[0], a[1], a[18])) // 18: the zone
-				return
-			}
+		orig, reply := parseTuple(a[1]), parseTuple(a[2])
+		if slices.ContainsFunc(matches, func(x Match) bool { return x.matches(orig, reply, own) }) {
+			doomed = append(doomed, deletion(m[0], a[1], a[18])) // 18: the zone
 		}
 	})
 	if err != nil {

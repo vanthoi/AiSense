@@ -2,6 +2,16 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
+## 0.22.6 (31/12/2026)
+
+**Thêm**
+- Luật Chặn/Từ chối có ô **Cắt kết nối đang mở**: cắt ngay khi áp dụng, đúng nguồn, đích, giao thức, cổng của luật.
+- Danh sách luật báo luật **không bao giờ khớp** vì luật đứng trước đã bắt hết (hoặc thừa, nếu cùng hành động).
+
+**Sửa**
+- Danh sách chặn HaGeZi (Pro, Threat Intelligence) không tải được vì GitHub khóa tài khoản tác giả. Chuyển sang bản GitLab của tác giả; link đã lưu trên máy được đổi tự động.
+- Cập nhật AiSense không còn khởi động lại PPPoE (rớt mạng vài giây) khi mã PPPoE không đổi. Lần cập nhật đầu tiên lên bản này vẫn khởi động lại một lần.
+
 ## 0.22.5 (31/12/2026)
 
 **Thêm**

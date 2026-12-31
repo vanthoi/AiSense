@@ -178,6 +178,28 @@ sleep 3; ok "before its time the rule does not count" grep -q 1 "$W/open"
 ok "at its time the open connection ends" bash -c "for i in \$(seq 100); do grep -q cut '$W/open' && exit 0; sleep 1; done; exit 1"
 no "and no new one is let through" $L timeout 4 python3 -c 'import socket; socket.create_connection(("9.9.9.20",9100),2)'
 put "c['rules'].pop(0); c.pop('schedules')" >/dev/null; apply; kill $ECHO $TALK 2>/dev/null
+echo "-- a new block rule and what is open already"
+$I python3 -c 'import socket,threading
+s=socket.socket(); s.setsockopt(1,2,1); s.bind(("9.9.9.20",9101)); s.listen()
+def echo(c):
+    while d:=c.recv(100): c.send(d)
+while True: threading.Thread(target=echo,args=(s.accept()[0],),daemon=True).start()' & ECHO=$!
+sleep 1; rm -f "$W/open"
+$L python3 -c 'import socket,time,sys
+c=socket.create_connection(("9.9.9.20",9101),3); c.settimeout(2); n=0
+try:
+    while True:
+        c.send(b"x"); assert c.recv(1); n+=1; open(sys.argv[1],"w").write(str(n)); time.sleep(0.3)
+except Exception: open(sys.argv[1],"w").write("cut")' "$W/open" & TALK=$!
+block() { put "c['rules']=[r for r in c['rules'] if r['id']!='b8']; c['rules'].insert(0,dict(id='b8',enabled=True,interface='lan',action='block',proto='tcp',src='any',src_port='',dst='9.9.9.20',dst_port='$1',log=False,description='stop',cut=$2))" >/dev/null; apply; }
+alive() { local a=$(cat "$W/open"); sleep 2; test "$(cat "$W/open")" != cut -a "$(cat "$W/open")" != "$a"; }
+sleep 1; block 9101 False
+ok "an ordinary block leaves it open"       alive
+block 9999 True
+ok "cutting another port leaves it open"    alive
+block 9101 True
+ok "cutting this one ends it"               bash -c "for i in \$(seq 30); do grep -q cut '$W/open' && exit 0; sleep 0.5; done; exit 1"
+put "c['rules']=[r for r in c['rules'] if r['id']!='b8']" >/dev/null; apply; kill $ECHO $TALK 2>/dev/null
 echo "-- speed limit per machine"
 head -c 8000000 /dev/zero > "$W/www/big"
 took() { local a=$(date +%s%N); $L curl -sf -m 60 -o /dev/null http://203.0.113.9/big || return 1; echo $(( ($(date +%s%N)-a)/1000000 )); }

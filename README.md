@@ -6,7 +6,11 @@ English | [Tiếng Việt](README.vi.md)
 
 ▶ [Watch the introduction video](https://youtu.be/FQQq5qJR3Bs)
 
-**Build your own firewall for home and office from a computer you already have.** A firewall and router for Ubuntu, managed from a web page, with an AI assistant. It is inspired by the way pfSense works but written from scratch in Go on top of nftables: it contains no pfSense code and is not affiliated with Netgate.
+**Protect your home and company in the age of AI.** Without a strong enough firewall, your computers, cameras, IoT devices and personal data are always in the sights of hackers. **AiSense** helps you protect them, like a gatekeeper on duty day and night. A firewall and router you set up yourself on Ubuntu, managed from a web page, with an AI assistant. It is inspired by the way pfSense works but written from scratch in Go on top of nftables: it contains no pfSense code and is not affiliated with Netgate.
+
+## Is the provider’s modem enough?
+
+It is made to get you online: seldom updated, with only a basic firewall. Put AiSense behind it (best with the modem in bridge mode) for protection against probing, blocking of bad sites, encrypted DNS, a network of their own for cameras and IoT, and a view of what each device does.
 
 ## What it does
 

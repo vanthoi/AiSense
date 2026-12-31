@@ -59,6 +59,15 @@ restore() {
 
 active() { systemctl is-active --quiet "$1"; }
 
+# Whether the PPPoE services of two programs differ. Starting them again cuts the
+# line, so it is done only then; a program that cannot tell counts as different.
+differs() {
+    a=$("$1" version --pppoe 2>/dev/null)
+    b=$("$2" version --pppoe 2>/dev/null)
+    case $a in pppoe:*) [ "$a" != "$b" ] ;; *) return 0 ;; esac
+}
+restart_others() { for u in $OTHERS; do systemctl try-restart "$u"; done; }
+
 # Keeps in the log what the parts themselves said, before they are replaced.
 evidence() {
     say "---- state of the parts when it failed"
@@ -77,6 +86,8 @@ back() {
     say "going back"
     old=$(cat "$KEEP/version" 2>/dev/null)
     new=$(cat "$KEEP/pending" 2>/dev/null)
+    changed=
+    if differs "$KEEP/aisense" "$BIN"; then changed=1; fi
     systemctl stop aisense aisense-web
     if restore; then
         why=$1
@@ -86,7 +97,7 @@ back() {
     fi
     systemctl daemon-reload
     systemctl restart aisense aisense-web
-    for u in $OTHERS; do systemctl try-restart "$u"; done
+    [ -z "$changed" ] || restart_others
     rm -f "$KEEP/pending"
     result false "$old" "$new" "$why"
 }
@@ -162,7 +173,11 @@ apply() {
     else
         (cd "$dir" && AISENSE_ON_TRIAL=1 ./install.sh "$@") >>"$LOG" 2>&1
     fi || { back "the installation failed"; return 1; }
-    for u in $OTHERS; do systemctl try-restart "$u"; done
+    if differs "$KEEP/aisense" "$BIN"; then
+        restart_others
+    else
+        say "PPPoE is unchanged and keeps running"
+    fi
     say "step 4: trying $new for at least $STEADY seconds"
     if check "$new"; then
         rm -f "$KEEP/pending"

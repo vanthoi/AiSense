@@ -6,7 +6,11 @@
 
 ▶ [Xem video giới thiệu](https://youtu.be/SmKYiCilrH4)
 
-**Tự dựng tường lửa cho nhà và công ty từ máy tính bạn đang có.** Tường lửa và router chạy trên Ubuntu, quản lý qua web, có trợ lý AI. Lấy cảm hứng từ cách làm việc của pfSense nhưng viết mới hoàn toàn bằng Go trên nftables: không chứa mã pfSense và không liên quan tới Netgate.
+**Tự bảo vệ nhà và công ty trước thời đại AI.** Máy tính, camera, thiết bị IoT và dữ liệu cá nhân luôn nằm trong tầm ngắm của tin tặc khi không có tường lửa đủ mạnh. **AiSense** giúp bạn bảo vệ chúng, như một người gác cổng ngày đêm. Tự dựng tường lửa và router trên Ubuntu, quản lý qua web, có trợ lý AI. Lấy cảm hứng từ cách làm việc của pfSense nhưng viết mới hoàn toàn bằng Go trên nftables: không chứa mã pfSense và không liên quan tới Netgate.
+
+## Modem nhà mạng đã đủ chưa?
+
+Modem nhà mạng được làm ra để đưa Internet vào nhà: thường ít được cập nhật và chỉ có tường lửa căn bản. Đặt AiSense phía sau (tốt nhất chuyển modem sang chế độ bridge) để có chống dò quét, chặn trang độc hại, mã hóa DNS, tách mạng cho camera và IoT, và biết máy nào đang làm gì.
 
 ## Có gì
 

@@ -2,6 +2,16 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
+## 0.22.6 (31 December 2026)
+
+**Added**
+- Block and Reject rules have **Cut open connections**: ended when applied, matching the rule's source, destination, protocol and ports.
+- The rule list marks rules that **never apply** because a rule in front covers them (or are not needed, if the action is the same).
+
+**Fixed**
+- The HaGeZi block lists (Pro, Threat Intelligence) could not be downloaded since GitHub suspended the author's account. They now come from the author's GitLab mirror; addresses already saved are moved by themselves.
+- An update of AiSense no longer restarts PPPoE (the line drops for a moment) when the PPPoE code is unchanged. The first update to this version still restarts it once.
+
 ## 0.22.5 (31 December 2026)
 
 **Added**

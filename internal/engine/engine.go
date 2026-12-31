@@ -723,6 +723,7 @@ func (e *Engine) Apply() error {
 	e.trial, e.deadline, e.lastErr = next, time.Now().Add(d), ""
 	// Noted now: a time that begins before the next look would else go unseen.
 	e.schedules(next)
+	e.cutNew(next, e.running)
 	e.timer = time.AfterFunc(d, func() {
 		e.mu.Lock()
 		defer e.mu.Unlock()
@@ -994,6 +995,7 @@ func (e *Engine) SetPassword(hash string) error {
 }
 
 type Snapshot struct {
+	Shadowed map[string]string `json:"shadowed,omitempty"` // rules of the draft that can never apply
 	Draft    *config.Config    `json:"config"`
 	Rev      int               `json:"rev"`
 	Dirty    bool              `json:"dirty"`
@@ -1083,6 +1085,7 @@ func (e *Engine) Snapshot() Snapshot {
 		s.Seconds = max(0, int(time.Until(e.deadline).Seconds()))
 	}
 	s.Dirty = !e.draft.Equal(live)
+	s.Shadowed = e.draft.Shadowed()
 	s.Live = map[string]string{}
 	for _, i := range live.Interfaces {
 		s.Live[i.ID] = i.Address
