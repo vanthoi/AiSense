@@ -66,6 +66,7 @@ func (s *Server) load(r *http.Request, file []byte, password string) (any, error
 			notes = append(notes, fmt.Sprintf("Claude API key: %v", err))
 		}
 	}
+	s.Eng.RestoreVouchers(c.Vouchers)
 	skipped, err := s.Users.Restore(c.Users)
 	s.accountsChanged()
 	if err != nil {

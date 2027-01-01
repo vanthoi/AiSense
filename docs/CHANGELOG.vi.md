@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
-## 0.22.6 (31/12/2026)
+## 0.22.6 (01/01/2027)
 
 **Thêm**
 - Quy tắc Chặn/Từ chối có ô **Cắt kết nối đang mở**: cắt ngay khi áp dụng, đúng nguồn, đích, giao thức, cổng của quy tắc.
@@ -19,7 +19,12 @@
 - Cập nhật qua web xong thì xóa bản đã tải về (khoảng 50 MB trên đĩa).
 - Trên điện thoại, các bảng xếp lại thành thẻ hai cột thẳng hàng; trang Gateways ghi rõ dòng nào IPv4, dòng nào IPv6.
 - Trang Tổng quan trên máy tính xếp lại hai cột; thanh CPU, bộ nhớ, ổ đĩa không còn trông như đầy.
+- WireGuard "Tự tạo địa chỉ": thiết bị nay dùng IPv6 cho trang có cả hai. Địa chỉ cũ (`fd…`) bị xếp sau IPv4 nên gần như không dùng IPv6. Mạng đã đặt trước giữ địa chỉ cũ; muốn đổi thì chọn "Lấy địa chỉ từ WAN", lưu, chọn lại "Tự tạo địa chỉ", rồi quét lại mã QR.
+- Hai chức năng không còn dùng chung được một địa chỉ (cổng mạng, IP ảo, WireGuard, OpenVPN, IPsec, máy chủ PPPoE, site-to-site); thông báo ghi rõ chức năng nào đang giữ. Dải IPv6 tự sinh tự né dải đã dùng.
+- Số ping (Tổng quan và Gateways) ghi rõ ping đến đâu, ví dụ "đến DNS Google"; nút "i" liệt kê các địa chỉ được ping, số đó chỉ đúng với các máy chủ ấy, và đổi ở đâu.
+- Bản sao lưu nay có cả mã voucher của captive portal. Nạp bản sao lưu hay lịch sử cũ không bị từ chối vì những chỗ trùng địa chỉ mà bản cũ cho phép.
 - Bấm Áp dụng hai lần liền không còn hiện lỗi "thay đổi trước vẫn đang chờ xác nhận": nút tắt trong lúc đang áp dụng.
+- Đồ thị Giám sát ghi mức cao nhất của khoảng đang chọn thay vì trần của thang đo (100%); ở 30 ngày và 1 năm là phút cao nhất, không phải trung bình giờ cao nhất.
 
 ## 0.22.5 (31/12/2026)
 

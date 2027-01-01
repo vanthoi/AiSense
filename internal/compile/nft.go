@@ -190,9 +190,11 @@ func (g *gen) nat() {
 					g.p("\t\toifname %q meta nfproto ipv4 masquerade", i.L3())
 				}
 			}
-			if i.IPv6.NAT && i.IPv6.Mode != "" {
+			nat66 := i.IPv6.NAT && i.IPv6.Mode != ""
+			if nat66 {
 				g.p("\t\toifname %q ip6 saddr fc00::/7 masquerade", i.L3())
-			} else if six, ok := g.c.VPN.Net6(); ok && g.c.VPN.Enabled && six.Addr().IsPrivate() && i.IPv6.Mode != "" {
+			}
+			if six, ok := g.c.VPN.Net6(); ok && g.c.VPN.Enabled && config.Private(six.Addr()) && i.IPv6.Mode != "" && !(nat66 && six.Addr().IsPrivate()) {
 				// Devices of the VPN have no address of the provider's.
 				g.p("\t\toifname %q ip6 saddr %s masquerade", i.L3(), six.Masked())
 			}

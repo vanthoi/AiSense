@@ -427,6 +427,7 @@ sudo ./install.sh</pre>
 <li>Choose the <b>Default gateway</b>: Automatic, a group or one WAN. Save, Apply.</li>
 </ol>
 <ul>
+<li><b>Where does the ping go?</b> The target stands next to the time, for example "to DNS Google"; the <b>i</b> lists the pinged addresses and links to where they are changed. The time applies to those servers only.</li>
 <li><b>Sticky connections</b> keeps each machine on one line while the load is shared.</li>
 <li>To send some machines another way, choose a <b>Gateway</b> in a firewall rule; tick <b>Only by this gateway</b> if no other line may be used.</li>
 <li><b>Static routes</b> reach networks behind another router.</li>
@@ -743,13 +744,31 @@ sudo ./install.sh</pre>
 <li>Phone: install the WireGuard app and scan the <b>QR code</b>. Computer: <b>Download file</b> and import it.</li>
 </ol>
 <ul>
-<li><b>IPv6 for devices</b>: own addresses (recommended) or from the WAN; with the latter, scan again when the provider changes the prefix.</li>
+<li><b>IPv6 for devices</b>: own addresses (recommended) or from the WAN, see below.</li>
 <li>A device can be turned off without deleting it.</li>
 </ul>
+<p><b>IPv4 and IPv6 in one profile</b></p>
+<p>With IPv6 turned on, one QR code carries both. The device may connect to this firewall over IPv4 and still use IPv6 inside the tunnel, also on a network that has no IPv6 of its own. With <b>Everything, Internet included</b>, sites that have IPv6 are reached by IPv6, the others by IPv4, and DNS is answered by AiSense. With <b>Internal network only</b>, just the internal network goes through the tunnel; sites and DNS stay on the device's own connection.</p>
+<table>
+<tr><th>IPv6 for devices</th><th>When the provider gives a new IPv6 prefix (PPPoE reconnects)</th></tr>
+<tr><td><b>Own addresses</b> (recommended): fixed addresses from <code>2001:db8:a153:77::/64</code>, which exist only inside the tunnel. The Internet sees the IPv6 address of the firewall (NAT).</td><td>Nothing to do: the addresses in the QR code do not change.</td></tr>
+<tr><td><b>From the WAN</b>: public addresses out of the provider's prefix.</td><td>Scan the QR code again.</td></tr>
+</table>
+<ul>
+<li>A network set up before 0.22.6 keeps its old <code>fd…</code> addresses, which phones rank below IPv4, so IPv6 is hardly used. To change: choose <b>From the WAN</b>, Save, choose <b>Own addresses</b>, Save, <b>Apply</b>, then scan the QR codes again.</li>
+<li><b>Where the device connects to</b> is a separate matter. A fixed public IPv4 address, or a Dynamic DNS name that has an IPv4 (A) entry, keeps working after a reconnect. If the IPv4 address itself changes, turn the VPN off and on again on the phone once the name has followed (a minute or two). A QR code that holds a changing IP address has to be scanned again.</li>
+<li>A device set to <b>connect over IPv6</b> needs a Dynamic DNS name with an IPv6 (AAAA) entry. The IPv6 address of the firewall usually changes when PPPoE reconnects: turn the VPN off and on again once the name has followed. With <b>IPv6 only, IPv4 cut off</b>, sites without IPv6 do not open.</li>
+</ul>
+<p><b>Example: two profiles on one phone</b></p>
+<ol start="1">
+<li><b>Everyday profile</b>: Add device, What goes through the VPN: <b>Everything, Internet included</b>, Addresses: <b>IPv4 and IPv6</b>, Connects over: <b>IPv4</b>.</li>
+<li><b>IPv6 only profile</b>: first give the firewall a name with an IPv6 (AAAA) entry under Services › Dynamic DNS, and enter it in <b>IPv6 address to connect to</b> on the WireGuard page. Then add a second device: Addresses: <b>IPv6 only, IPv4 cut off</b>, Connects over: <b>IPv6</b>.</li>
+<li>Save, Apply, and scan both QR codes in the WireGuard app. Turn on only one of them at a time.</li>
+</ol>
 <p class="warn">The QR code and file hold a private key: give them only to the owner of the device.</p>
 <p class="self">AiSense does by itself</p><ul>
 <li class="s">Makes the keys, picks a VPN network that overlaps none of yours, opens the UDP port on WAN, gives devices routes and DNS, adjusts MSS.</li>
-<li class="s">With no address entered, the Dynamic DNS name or the WAN address is used.</li>
+<li class="s">With no address entered, the Dynamic DNS name of the same kind is used (an IPv4 name for a device that connects over IPv4), and without one the WAN address.</li>
 <li class="s">Only a device with a key gets an answer. Access to the LAN, Internet and admin page follows the choice of each device.</li>
 </ul>
 </article>
@@ -815,7 +834,7 @@ sudo ./install.sh</pre>
 <article id="monitor"><h3><a href="#monitor">Monitoring and graphs</a></h3>
 <p class="path">Menu: Status › Monitoring, Traffic graph, Device traffic</p>
 <ul>
-<li><b>Monitoring</b>: traffic and load over 1 day, 7 days, 30 days, 1 year; what is on the disk.</li>
+<li><b>Monitoring</b>: traffic and load over 1 day, 7 days, 30 days, 1 year; what is on the disk. Each graph gives the highest value of the chosen period; CPU, memory and disk are always drawn from 0 to 100%.</li>
 <li><b>Traffic graph</b>: live per interface, and who is using the line.</li>
 <li><b>Device traffic</b>: what each device moved by day and month, kept 400 days.</li>
 </ul>
@@ -855,6 +874,7 @@ sudo ./install.sh</pre>
 </ol>
 <p><b>Restore</b>: choose the file, enter the password, <b>Load backup into draft</b>, review, <b>Apply</b>. On a new machine install AiSense first; WAN and LAN move to its cards.</p>
 <ul>
+<li>A backup also holds the vouchers of the captive portal, and one made by an older version loads into a newer one.</li>
 <li>The backup also holds: the names and kinds you gave to devices, the blocks on each machine, and the settings of <b>Sites and apps</b> (the tab under Status › Monitoring that shows which machine uses which sites and apps). The counted figures are not backed up.</li>
 <li>On a new machine WAN and LAN move to its cards, and you are asked to install the programs of services that are on.</li>
 <li><b>Reset rules and services</b>: as newly installed, keeping cards, users, SSH and VPN.</li>
@@ -1072,8 +1092,10 @@ sudo ./install.sh</pre>
 </ol>
 <ul>
 <li>LAN machines must use the shared address as their gateway.</li>
+<li>A firewall gives way to the other one when a WAN card of its own has no signal.</li>
+<li><b>Internet lost: HA switches to the backup WAN by itself.</b> With a <a href="#routing">backup WAN</a> connected to both firewalls, the one in charge pings through each line and moves to the one that works, also while cable and signal are fine.</li>
 </ul>
-<p class="warn">Not yet: a shared IPv6 address, and a WAN with a link but no Internet. Run the same version on both.</p>
+<p class="warn">Not yet: a shared IPv6 address. Run the same version on both.</p>
 <p class="warn">A pair set up before 0.22.5 has to be <b>paired once</b> after the update (step 3). Until then no settings are copied; taking over the shared addresses when a machine fails works as before.</p>
 <p class="self">AiSense does by itself</p><ul>
 <li class="s">Copies the chosen settings, keeps open connections across a change-over, opens the sync ports on the link only.</li>
@@ -1133,7 +1155,7 @@ sudo ./install.sh</pre>
 <tr><td>Table of open connections (conntrackd, port 3780)</td><td><b>Not encrypted</b>: whoever can listen on the link sees addresses and ports in use</td></tr>
 <tr><td>Claim of the shared addresses (VRRP)</td><td><b>Not encrypted or authenticated</b>, sent on the networks that have a shared address; a stranger on those can forge it and disrupt</td></tr>
 </table>
-<p class="warn">Connect the two with a direct cable, not through a shared switch.</p>
+<p class="warn">The two can be linked by a direct cable or through a switch. A direct cable is recommended, not required: the table of connections is not encrypted, and on a cable of its own nobody else can reach it. Through a switch, give the link a VLAN of its own. pfSense (pfsync) works the same way.</p>
 </article>
 <article id="sitesync"><h3><a href="#sitesync">Sync between places (two offices)</a></h3>
 <p class="path">Menu: System › Sync between places</p>

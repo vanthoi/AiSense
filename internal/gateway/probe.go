@@ -188,18 +188,18 @@ func (p *prober) send(targets []netip.Addr) {
 }
 
 // result is that of the best target: one that does not answer proves nothing.
-func (p *prober) result(now time.Time) (last time.Time, loss int, delay time.Duration) {
+func (p *prober) result(now time.Time) (last time.Time, loss int, delay time.Duration, best netip.Addr) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	first := true
-	for _, h := range p.to {
+	for a, h := range p.to {
 		if h.last.After(last) {
 			last = h.last
 		}
 		l, d := h.quality(now)
 		if first || l < loss || l == loss && d < delay {
-			loss, delay, first = l, d, false
+			loss, delay, best, first = l, d, a, false
 		}
 	}
-	return last, loss, delay
+	return last, loss, delay, best
 }

@@ -16,6 +16,7 @@ import (
 
 	"aisense/internal/activity"
 	"aisense/internal/config"
+	"aisense/internal/engine"
 	"aisense/internal/plugin"
 	"aisense/internal/users"
 )
@@ -38,6 +39,8 @@ type Content struct {
 	AIModels   map[string]string `json:"ai_models,omitempty"`
 	Plugins    []plugin.Backup   `json:"plugins"`
 	Users      []users.User      `json:"users"`
+	// Vouchers of the captive portal, made and handed out by the admin.
+	Vouchers []engine.Voucher `json:"vouchers,omitempty"`
 	// Monitoring is what was set under Sites and apps and for the devices.
 	Monitoring *activity.Kept `json:"monitoring,omitempty"`
 	// Announced are the names machines gave when asked, by hardware address.

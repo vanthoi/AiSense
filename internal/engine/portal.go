@@ -184,6 +184,19 @@ func (e *Engine) MakeVouchers(n, hours int, note string) error {
 	return nil
 }
 
+// RestoreVouchers adds the codes of a backup that are not here. What is known
+// here stays: a code may have been used since the backup was made.
+func (e *Engine) RestoreVouchers(list []Voucher) {
+	h := e.open()
+	defer h.Unlock()
+	for _, v := range list {
+		if len(h.Vouchers) < maxVouchers && !slices.ContainsFunc(h.Vouchers, func(o Voucher) bool { return o.Code == v.Code }) {
+			h.Vouchers = append(h.Vouchers, v)
+		}
+	}
+	e.keepHeld(h)
+}
+
 // RemoveVoucher deletes a code; the device that used it is signed out.
 func (e *Engine) RemoveVoucher(code string) error {
 	h := e.open()

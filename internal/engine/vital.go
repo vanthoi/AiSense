@@ -60,7 +60,7 @@ func (e *Engine) BlockOutside(ip string, d time.Duration) error {
 		return errors.New("that is not an IP address")
 	}
 	a = a.Unmap().WithZone("")
-	if !a.IsGlobalUnicast() || a.IsPrivate() || shared.Contains(a) || e.Inside(a) {
+	if !a.IsGlobalUnicast() || config.Private(a) || shared.Contains(a) || e.Inside(a) {
 		return errors.New("only addresses of the Internet can be blocked this way")
 	}
 	if d < time.Minute || d > 24*time.Hour {

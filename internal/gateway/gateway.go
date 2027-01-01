@@ -39,7 +39,8 @@ type Line struct {
 	Gateway string    `json:"gateway,omitempty"`
 	Pinged  bool      `json:"pinged"`
 	Loss    int       `json:"loss"`
-	Delay   float64   `json:"delay"` // milliseconds
+	Delay   float64   `json:"delay"`            // milliseconds
+	Target  string    `json:"target,omitempty"` // the address that time is to
 	Since   time.Time `json:"since,omitzero"`
 }
 
@@ -344,8 +345,12 @@ func (m *Monitor) judge(c *config.Config, six, multi, ping bool, routes []route)
 				l.probe.send(targets)
 				l.sent = now
 			}
-			last, loss, delay := l.probe.result(now)
+			last, loss, delay, best := l.probe.result(now)
 			v.Pinged, v.Loss, v.Delay = true, loss, float64(delay.Microseconds())/1000
+			v.Target = ""
+			if delay > 0 {
+				v.Target = best.String()
+			}
 			h := w.Health
 			if !multi {
 				h.Down = max(h.EffectiveDown(), aloneDown)

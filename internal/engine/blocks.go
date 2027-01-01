@@ -188,7 +188,7 @@ func (e *Engine) count(now time.Time, bans []Ban) {
 
 // outside says whether an address is one of the Internet.
 func outside(a netip.Addr) bool {
-	return a.IsGlobalUnicast() && !a.IsPrivate() && !shared.Contains(a)
+	return a.IsGlobalUnicast() && !config.Private(a) && !shared.Contains(a)
 }
 
 // Quarantine cuts a device inside off the Internet, for an hour at most.

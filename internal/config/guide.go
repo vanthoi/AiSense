@@ -291,7 +291,7 @@ var hints = map[string]string{
 	"watchdog.seconds":              `seconds between checks; 0 is 30`,
 	"vpn.enabled":                   `WireGuard VPN into this network`,
 	"vpn.address":                   `this firewall's address inside the VPN with size, "10.8.0.1/24"`,
-	"vpn.address6":                  `IPv6: "fd10:77::1/64" (own addresses), "wan" (from the provider's prefix) or empty (IPv4 only)`,
+	"vpn.address6":                  `IPv6: "2001:db8:a153:77::1/64" (own addresses), "wan" (from the provider's prefix) or empty (IPv4 only)`,
 	"vpn.host6":                     `name or IPv6 address for devices that connect over IPv6`,
 	"vpn.peers.via":                 `empty (to host) | ipv6 (to host6)`,
 	"vpn.port":                      `UDP port; 0 is 51820`,

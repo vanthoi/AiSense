@@ -77,6 +77,18 @@ func (v VPN) EffectivePort() int {
 	return v.Port
 }
 
+// OwnVPN6 is the IPv6 address WireGuard takes when it makes its own. Phones and
+// computers rank an fd address below IPv4, so sites that have both would never
+// be reached by IPv6. The block kept for documentation is routed nowhere, is
+// ranked like any public one, and leaves through this machine by NAT.
+const OwnVPN6 = "2001:db8:a153:77::1/64"
+
+var ownBlock = netip.MustParsePrefix("2001:db8:a153::/48")
+
+// Private says whether an address is one of the inside: private, or of the
+// block WireGuard makes its own addresses from.
+func Private(a netip.Addr) bool { return a.IsPrivate() || ownBlock.Contains(a) }
+
 // Net6 is the IPv6 address of this machine inside the VPN, when there is one.
 func (v VPN) Net6() (netip.Prefix, bool) {
 	p, err := netip.ParsePrefix(v.Address6)

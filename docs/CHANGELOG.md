@@ -2,7 +2,7 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
-## 0.22.6 (31 December 2026)
+## 0.22.6 (1 January 2027)
 
 **Added**
 - Block and Reject rules have **Cut open connections**: ended when applied, matching the rule's source, destination, protocol and ports.
@@ -17,6 +17,11 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 - After an update from the web page the downloaded package is deleted (about 50 MB of disk).
 - On a phone, tables are cards with two aligned columns; the Gateways page says which line is IPv4 and which IPv6.
 - The overview on a wide screen is in columns again; the CPU, memory and disk bars no longer look full.
+- Monitoring graphs say the highest value of the chosen period instead of the top of the scale (100%); over 30 days and 1 year it is the highest minute, not the highest hourly average.
+- WireGuard with "Own addresses": devices now use IPv6 for sites that have both. The old addresses (`fd…`) were ranked below IPv4, so IPv6 was hardly used. Networks already set up keep their address; to change, choose "Addresses from WAN", save, choose "Own addresses" again, then scan the QR codes again.
+- Two features can no longer take the same addresses (interfaces, virtual IPs, WireGuard, OpenVPN, IPsec, PPPoE server, site-to-site); the message names the one that holds them. IPv6 networks made automatically skip those in use.
+- The ping time (Overview and Gateways) says where it goes, for example "to DNS Google"; an "i" lists the pinged addresses, that the time applies to those servers only, and where to change them.
+- Backups now carry the vouchers of the captive portal. Loading an older backup or history entry is not refused because of addresses that the older version allowed to clash.
 - Pressing Apply twice no longer shows "an earlier change is still waiting to be confirmed": the button is off while applying.
 
 ## 0.22.5 (31 December 2026)

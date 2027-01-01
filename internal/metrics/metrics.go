@@ -3,6 +3,7 @@
 package metrics
 
 import (
+	"cmp"
 	"context"
 	"encoding/gob"
 	"maps"
@@ -29,6 +30,8 @@ const (
 type Sample struct {
 	T int64              `json:"t"` // Unix seconds
 	V map[string]float64 `json:"v"`
+	// Max is kept for an hour only: the highest minute in it.
+	Max map[string]float64 `json:"-"`
 }
 
 // Stat sums up one value over a period.
@@ -63,7 +66,34 @@ func Open(path string) *Store {
 			s.kept = kept{}
 		}
 	}
+	// Hours saved without their highest get it from the minutes still there.
+	for i, h := range s.Hours {
+		if h.Max != nil {
+			continue
+		}
+		from, _ := slices.BinarySearchFunc(s.Minutes, h.T, func(x Sample, t int64) int { return cmp.Compare(x.T, t) })
+		to := from
+		for to < len(s.Minutes) && s.Minutes[to].T < h.T+3600 {
+			to++
+		}
+		if to > from {
+			s.Hours[i].Max = highest(s.Minutes[from:to])
+		}
+	}
 	return s
+}
+
+// highest is the largest of each key over the samples that have it.
+func highest(l []Sample) map[string]float64 {
+	m := map[string]float64{}
+	for _, x := range l {
+		for k, v := range x.V {
+			if old, ok := m[k]; !ok || v > old {
+				m[k] = v
+			}
+		}
+	}
+	return m
 }
 
 // mean averages each key over the samples that have it.
@@ -94,7 +124,7 @@ func (s *Store) Add(x Sample) {
 	for i > 0 && s.Minutes[i-1].T >= hour {
 		i--
 	}
-	h := Sample{T: hour, V: mean(s.Minutes[i:])}
+	h := Sample{T: hour, V: mean(s.Minutes[i:]), Max: highest(s.Minutes[i:])}
 	if n := len(s.Hours); n > 0 && s.Hours[n-1].T == hour {
 		s.Hours[n-1] = h
 	} else {
@@ -121,15 +151,22 @@ func (s *Store) Since(now time.Time, d time.Duration, n int) Report {
 	l := all[i:]
 	r := Report{Samples: []Sample{}, Stats: map[string]Stat{}, Hourly: hourly}
 	values := map[string][]float64{}
+	peak := map[string]float64{}
 	for _, x := range l {
 		for k, v := range x.V {
 			values[k] = append(values[k], v)
+			if m, ok := x.Max[k]; ok {
+				v = m
+			}
+			if old, ok := peak[k]; !ok || v > old {
+				peak[k] = v
+			}
 		}
 	}
 	for k, v := range values {
-		st := Stat{Min: math.Inf(1), Max: math.Inf(-1), Last: v[len(v)-1]}
+		st := Stat{Min: math.Inf(1), Max: peak[k], Last: v[len(v)-1]}
 		for _, x := range v {
-			st.Min, st.Max, st.Avg = min(st.Min, x), max(st.Max, x), st.Avg+x/float64(len(v))
+			st.Min, st.Avg = min(st.Min, x), st.Avg+x/float64(len(v))
 		}
 		sorted := slices.Clone(v)
 		slices.Sort(sorted)

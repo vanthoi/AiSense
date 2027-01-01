@@ -55,7 +55,7 @@ func (l *Logins) Fail(ip, where string, now time.Time) {
 	if p.Disabled {
 		return
 	}
-	inside := a.IsPrivate() || l.Eng.Inside(a)
+	inside := config.Private(a) || l.Eng.Inside(a)
 	if a.IsLinkLocalUnicast() && a.Is6() {
 		inside = !slices.ContainsFunc(cfg.WANs(), func(w config.Interface) bool { return zone == w.L3() })
 	}

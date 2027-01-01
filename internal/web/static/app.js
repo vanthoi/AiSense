@@ -691,7 +691,7 @@ function home() {
     h('div', { class: 'meter' + (frac > .9 ? ' full' : frac > .75 ? ' high' : '') }, svg('svg', { 'aria-hidden': 'true' }, svg('rect', { width: Math.min(100, frac * 100).toFixed(1) + '%', height: 6 }))));
   const mode = { static: t('static IP'), dhcp: 'DHCP', pppoe: 'PPPoE', external: t('not managed') };
   const check = (state, title, text, cls) => h('li', { class: cls || '' }, h('span', { class: state }, icon({ good: 'ok', bad: 'no', warn: 'alert' }[state])), h('div', {}, h('b', {}, title), h('div', {}, text)));
-  const link = i => { const k = c.interfaces.find(x => x.id === i.id), w = S.wans.find(x => x.id === i.id), ok = i.up && !i.problem && i.addresses.length; return check(ok ? w && w.v4.state !== 'up' ? 'warn' : 'good' : 'bad', i.name + (k ? ` (${mode[k.mode]})` : ''), [upFor(i.id) && h('div', { class: 'dim' }, upFor(i.id)), ts(i.problem) || (!i.up ? t('No cable') : i.addresses.filter(a => !a.startsWith('fe80')).join(', ') || t('No address yet')), w && ok ? h('div', { class: 'dim' }, lineText(w.v4, w.active)) : null]); };
+  const link = i => { const k = c.interfaces.find(x => x.id === i.id), w = S.wans.find(x => x.id === i.id), ok = i.up && !i.problem && i.addresses.length; return check(ok ? w && w.v4.state !== 'up' ? 'warn' : 'good' : 'bad', i.name + (k ? ` (${mode[k.mode]})` : ''), [upFor(i.id) && h('div', { class: 'dim' }, upFor(i.id)), ts(i.problem) || (!i.up ? t('No cable') : i.addresses.filter(a => !a.startsWith('fe80')).join(', ') || t('No address yet')), w && ok ? h('div', { class: 'dim' }, lineText(w.v4, w.active), k ? pingHelp(k) : null) : null]); };
   const never = S.audit.last.startsWith('0001'), bad = incidents();
   const alerts = [...S.warnings.map(ts), ...(s.forwarding ? [] : [t('IP forwarding is off: LAN machines cannot reach the Internet.')]),
     ...bad.slice(0, 3).map(i => i.fixed ? t('{0}: {1} (repaired). See Diagnostics, Rule check.', when(i.time), ts(i.what)) : t('{0}: {1}. See Diagnostics, Rule check.', when(i.time), ts(i.what))), ...(S.log_error ? [t('Logs cannot be collected: {0}', ts(S.log_error))] : [])];
@@ -1893,7 +1893,7 @@ function vpnPage() {
       ['ipv6', t('IPv6 for devices'), 'select', [['', t('No, IPv4 only')], ['own', t('Own addresses (recommended)')], ['wan', t('Addresses from WAN')]], t('Nothing else to set: the addresses, the open port and the rules are made by themselves. Own addresses never change, and the Internet sees the address of this firewall. Addresses from WAN are public ones out of what your provider gives a LAN: choose this only if that stays the same, because after it changes every device has to scan its QR code again. After a change here devices scan it again too.')],
       ['mtu', 'MTU', 'select', [['0', auto], ['1380', '1380'], ['1340', '1340'], ['1280', t('1280 (safest)')]], t('The largest packet inside the VPN. Automatic fits your WAN. Choose 1280 if the VPN connects but some pages or apps hang, which happens on some mobile networks. A smaller value costs a little speed and does not affect ping. After a change every device has to scan its QR code again.')]]]],
     { enabled: !!v.enabled, host: v.host || '', host6: v.host6 || '', port: String(v.port || 51820), address: freeNet(v.address, '10.77.0.1/24'), ipv6: v.address6 === 'wan' ? 'wan' : v.address6 ? 'own' : '', mtu: String(v.mtu || 0) },
-    x => edit(c => { if (!/^\d+$/.test(x.port)) throw new Error(t('The port must be a number.')); c.vpn = { ...(c.vpn || {}), enabled: x.enabled, host: x.host, host6: x.host6.trim(), port: +x.port, address: x.address, address6: x.ipv6 === 'wan' ? 'wan' : !x.ipv6 ? '' : c.vpn?.address6 && c.vpn.address6 !== 'wan' ? c.vpn.address6 : 'fd10:77::1/64', mtu: +x.mtu };
+    x => edit(c => { if (!/^\d+$/.test(x.port)) throw new Error(t('The port must be a number.')); c.vpn = { ...(c.vpn || {}), enabled: x.enabled, host: x.host, host6: x.host6.trim(), port: +x.port, address: x.address, address6: x.ipv6 === 'wan' ? 'wan' : !x.ipv6 ? '' : c.vpn?.address6 && c.vpn.address6 !== 'wan' ? c.vpn.address6 : freeNet6('2001:db8:a153:77::1/64'), mtu: +x.mtu };
       if (!x.ipv6) c.vpn.peers = c.vpn.peers?.map(({ ip6, family, ...p }) => p);
       else if (x.ipv6 === 'wan') c.vpn.peers = c.vpn.peers?.map(({ ip6, ...p }) => p); }),
     (k, x) => k === 'vpn' || k === 'enabled' || x.enabled, t('Saved to the draft. Press Apply to put it into effect.')),
@@ -2073,7 +2073,7 @@ function ifaceStatus() {
 
 // Several ways to the Internet, like pfSense's System, Routing.
 let routeTab = 'gateways', wayState = null;
-const lineText = (l, active) => l.state === 'up' ? [active ? t('in use') : t('ready, not in use'), l.pinged && l.delay ? `${l.delay.toFixed(l.delay < 10 ? 1 : 0)} ms` : '', l.loss ? t('{0}% lost', l.loss) : ''].filter(Boolean).join(' · ') : l.state === 'down' ? ts(l.why) : t('none');
+const lineText = (l, active) => l.state === 'up' ? [active ? t('in use') : t('ready, not in use'), l.pinged && l.delay ? msTo(l) : '', l.loss ? t('{0}% lost', l.loss) : ''].filter(Boolean).join(' · ') : l.state === 'down' ? ts(l.why) : t('none');
 function routingPage() {
   const tabs = [['gateways', t('Gateways'), gatewaysTab], ['groups', t('Gateway groups'), gatewayGroupsTab], ['static', t('Static routes'), staticTab]];
   const pick = k => { if (document.querySelector('.page-form.dirty') && !confirm(t('Leave without saving?'))) return; routeTab = k; drawPage(); };
@@ -2086,6 +2086,27 @@ const watchWays = (box, draw) => {
   let timer = null; if (wayState) draw(wayState);
   load().then(() => { timer = setInterval(() => { if (!box.isConnected) clearInterval(timer); else if (!document.hidden && !document.querySelector('dialog')) load(); }, 2000); });
 };
+// Whose address is pinged, for those everyone knows.
+const pingNames = { '1.1.1.1': 'DNS Cloudflare', '1.0.0.1': 'DNS Cloudflare', '2606:4700:4700::1111': 'DNS Cloudflare', '8.8.8.8': 'DNS Google', '8.8.4.4': 'DNS Google', '2001:4860:4860::8888': 'DNS Google', '9.9.9.9': 'DNS Quad9' };
+const pingName = a => pingNames[a] ? `${pingNames[a]} (${a})` : a;
+const msTo = l => l.target ? t('{0} ms to {1}', l.delay.toFixed(l.delay < 10 ? 1 : 0), pingNames[l.target] || l.target) : `${l.delay.toFixed(l.delay < 10 ? 1 : 0)} ms`;
+// Behind the "i" next to a ping time: where the ping goes and where that is set.
+function pingHelp(w) {
+  const show = () => {
+    const own = w.health?.monitor || [];
+    const d = h('dialog', {}, h('form', { method: 'dialog' }, h('h3', {}, t('Ping of {0}', w.name)), h('div', { class: 'help-text' },
+      w.health?.off ? h('p', {}, t('This WAN is not monitored: nothing is pinged. Only a pulled cable or a lost address counts as a failure.'))
+        : [h('p', {}, t('AiSense pings the addresses below through this WAN. The time shown is how long they take to answer:')),
+          h('ul', {}, (own.length ? own : ['1.1.1.1', '8.8.8.8', '2606:4700:4700::1111', '2001:4860:4860::8888']).map(a => h('li', {}, pingName(a)))),
+          h('p', {}, own.length ? t('These were entered by hand.') : t('These are the automatic ones, of Cloudflare and Google. The IPv6 ones are used when the WAN has IPv6.')),
+          h('p', {}, t('Once a second when there are several WANs, every 5 seconds when there is only one. A PPPoE line that connects on demand is not pinged.'))],
+      h('p', {}, t('This time is to the servers above only. It does not apply to other servers: a game, a website or a meeting may answer faster or slower.')),
+      h('p', {}, ...t('To change: Routing, {0}, the pencil of this WAN, Monitor IP. Then press Apply.', '\u0001').split('\u0001').flatMap((part, n) => n ? [h('button', { type: 'button', class: 'link', onclick: () => { d.close(); go('gateways'); } }, 'Gateways'), part] : [part]))),
+    h('div', { class: 'row' }, h('button', { class: 'primary' }, t('Close')))));
+    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+  };
+  return h('button', { type: 'button', class: 'info', 'aria-label': t('Where does the ping go?'), onclick: show }, 'i');
+}
 const lineBadge = l => badge(l.state === 'up' ? 'pass' : l.state === 'down' ? 'block' : '', l.state === 'up' ? t('Online') : l.state === 'down' ? t('Offline') : t('none'));
 function gatewayDialog(w) {
   const g = w.health || {}, auto = (v, d) => v ? String(v) : d;
@@ -2111,8 +2132,8 @@ function gatewaysTab(only) {
       // With both families every line says which one it is, not the address alone.
       const tagged = f => each(l => [lines.length > 1 ? family(l) : null, f(l)]);
       return h('tr', {}, td([h('button', { type: 'button', class: 'link', onclick: () => go('iface:' + w.id) }, w.name), s?.active ? h('div', { class: 'dim' }, t('in use')) : null]), td(each(l => [family(l), l.gateway || '–']), 'mono'),
-        td(s ? tagged(l => [lineBadge(l), l.state === 'down' ? h('div', { class: 'dim' }, ts(l.why)) : null]) : h('span', { class: 'dim' }, t('Not in effect yet. Press Apply.'))), td(tagged(l => l.pinged && l.delay ? l.delay.toFixed(1) + ' ms' : '–')), td(tagged(l => l.pinged ? l.loss + '%' : '–')),
-        td(w.health?.off ? t('Not monitored') : w.health?.monitor?.join(', ') || t('Automatic')), td(h('span', { class: 'row tools' }, tool('edit', t('Edit'), () => gatewayDialog(w)))));
+        td(s ? tagged(l => [lineBadge(l), l.state === 'down' ? h('div', { class: 'dim' }, ts(l.why)) : null]) : h('span', { class: 'dim' }, t('Not in effect yet. Press Apply.'))), td(tagged(l => l.pinged && l.delay ? msTo(l) : '–')), td(tagged(l => l.pinged ? l.loss + '%' : '–')),
+        td(h('span', {}, w.health?.off ? t('Not monitored') : w.health?.monitor?.join(', ') || t('Automatic'), pingHelp(w))), td(h('span', { class: 'row tools' }, tool('edit', t('Edit'), () => gatewayDialog(w)))));
     })));
     log.replaceChildren(...(v.events.length ? [h('section', { class: 'panel' }, h('h3', {}, t('Recent changes')), table([t('Time'), t('Name'), t('State')], v.events.slice(0, 15).map(e => h('tr', {}, td(when(e.time)), td(e.name), td(e.up ? badge('pass', t('Online')) : [badge('block', t('Offline')), h('div', { class: 'dim' }, ts(e.why))])))))] : []));
   });
@@ -3044,7 +3065,7 @@ function monitorPage() {
     const plot = svg('svg', { class: 'graph', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': `${title}, ${t('at most {0}', show(stat.max))}` }, fades(), svg('line', { x1: 0, x2: W, y1: H - 1, y2: H - 1 }), svg('path', { class: 'wash', fill: 'url(#fade-one)', d: path.area }), svg('path', { d: path.line }), mark);
     plot.addEventListener('pointermove', e => { const want = t0 + span * (e.offsetX / plot.clientWidth), r = have.reduce((a, b) => Math.abs(b.t - want) < Math.abs(a.t - want) ? b : a); value.textContent = show(r.v[key]); at.textContent = when(r.t * 1000); mark.setAttribute('x1', x(r)); mark.setAttribute('x2', x(r)); });
     plot.addEventListener('pointerleave', () => { value.textContent = show(stat.last); at.textContent = t('now'); mark.setAttribute('x1', -9); mark.setAttribute('x2', -9); });
-    return h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, title), h('span', {}, value, ' ', at)), h('small', { class: 'dim' }, t('top of the graph: {0}', show(max))), plot);
+    return h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, title), h('span', {}, value, ' ', at)), h('small', { class: 'dim' }, t('highest: {0}', show(stat.max))), plot);
   };
   const load = () => api('GET', 'metrics?hours=' + monitorHours, undefined, true).then(r => {
     const rows = r.samples, list = kinds[monitorKind].filter(([k]) => r.stats[k]);
@@ -3825,6 +3846,14 @@ function freeNet(own, preferred) {
   return '';
 }
 
+// The same for IPv6: the next /64 nothing else has.
+function freeNet6(preferred) {
+  const c = S.config, used = JSON.stringify([(c.interfaces || []).map(i => i.ipv6?.address), c.vpn?.address6, c.openvpn?.address6, c.ipsec?.mobile?.network6,
+    (c.virtual_ips || []).map(v => v.address), (c.routing?.static || []).map(r => r.network), (c.ipsec?.tunnels || []).map(x => x.remote)]).toLowerCase();
+  const [, head, n, tail] = /^(.*:)(\d+)(::1\/64)$/.exec(preferred);
+  for (let k = +n; ; k++) if (!used.includes(`${head}${k}::`)) return `${head}${k}${tail}`;
+}
+
 // A box that hides the rows of a list not matching what is typed, for lists that
 // can grow to hundreds. kept remembers the text while the page is drawn anew.
 const findKept = {};
@@ -3907,7 +3936,7 @@ function openvpnPage() {
   ]]], { enabled: v.enabled, proto: v.proto || '', port: v.port || '', host: v.host || '', address: freeNet(v.address, '10.78.0.1/24'), ipv6: v.address6 === 'wan' ? 'wan' : v.address6 ? 'own' : '', host6: v.host6 || '', cipher: v.cipher || '', digest: v.digest || '', tls_min: v.tls_min || '', rekey: v.rekey || '' },
   async f => {
     if (f.enabled) await ensureInstalled('openvpn', 'openvpn');
-    await save(o => Object.assign(o, { address6: f.ipv6 === 'wan' ? 'wan' : !f.ipv6 ? '' : o.address6 && o.address6 !== 'wan' ? o.address6 : 'fd10:78::1/64', host6: f.host6.trim(),
+    await save(o => Object.assign(o, { address6: f.ipv6 === 'wan' ? 'wan' : !f.ipv6 ? '' : o.address6 && o.address6 !== 'wan' ? o.address6 : freeNet6('fd10:78::1/64'), host6: f.host6.trim(),
       users: o.users?.map(({ family, via, ...u }) => ({ ...u, ...(f.ipv6 && family ? { family } : {}), ...(via ? { via } : {}) })),
       enabled: f.enabled, proto: f.proto, port: +f.port || 0, host: f.host, address: f.address, cipher: f.cipher, digest: f.digest, tls_min: f.tls_min, rekey: +f.rekey || 0 }));
   }, (k, f) => k === 'main' || k === 'enabled' || f.enabled, t('Saved to the draft'));
@@ -3996,7 +4025,7 @@ function ipsecPage() {
   ]]], { enabled: m.enabled, host: m.host || '', network: freeNet(m.network, '10.79.0.0/24'), ipv6: m.network6 === 'wan' ? 'wan' : m.network6 ? 'own' : '', access: m.access || 'home', enc: m.enc || '', hash: m.hash || '', dh: m.dh || '' },
   async f => {
     if (f.enabled) await ensureInstalled('ipsec', 'IPsec');
-    await save(o => { o.mobile = { ...o.mobile, network6: f.ipv6 === 'wan' ? 'wan' : !f.ipv6 ? '' : o.mobile?.network6 && o.mobile.network6 !== 'wan' ? o.mobile.network6 : 'fd10:79::1/64', enabled: f.enabled, host: f.host.trim(), network: f.network, access: f.access, enc: f.enc, hash: f.hash, dh: f.dh }; });
+    await save(o => { o.mobile = { ...o.mobile, network6: f.ipv6 === 'wan' ? 'wan' : !f.ipv6 ? '' : o.mobile?.network6 && o.mobile.network6 !== 'wan' ? o.mobile.network6 : freeNet6('fd10:79::1/64'), enabled: f.enabled, host: f.host.trim(), network: f.network, access: f.access, enc: f.enc, hash: f.hash, dh: f.dh }; });
   }, (k, f) => k === 'mobile' || k === 'enabled' || f.enabled, t('Saved to the draft'));
   const userForm = (n, u) => dialog(n < 0 ? t('Add a user') : t('Edit the user'), [['name', t('User name'), 'text', 'lan'],
     ['password', t('Password'), 'password', u.id && has('ipsecpass:' + u.id) ? '••••••••' : t('At least 8 characters')], ['on', t('Enable'), 'check']],

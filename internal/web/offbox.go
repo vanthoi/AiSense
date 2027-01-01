@@ -90,6 +90,7 @@ func (s *Server) content() (*backup.Content, error) {
 	}
 	provider, keys, models := s.AI.Keys()
 	content := &backup.Content{Config: c, ClaudeKey: keys[ai.Claude], AIProvider: provider, AIKeys: keys, AIModels: models, Plugins: plugins, Users: accounts}
+	_, content.Vouchers = s.Eng.Portal()
 	if s.Activity != nil {
 		content.Monitoring = s.Activity.Export()
 	}

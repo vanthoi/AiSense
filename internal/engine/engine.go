@@ -810,7 +810,7 @@ func (e *Engine) LoadHistory(name string) error {
 		return err
 	}
 	c.Unseal()
-	return e.setDraft(c, -1)
+	return e.setDraft(c, -1, c.Clone())
 }
 
 // Confirmed returns the confirmed config with readable passwords, for a backup.
@@ -836,12 +836,13 @@ func (e *Engine) Restore(c *config.Config) (notes []string, err error) {
 		}
 	}
 	e.mu.Unlock()
-	return notes, e.setDraft(n, -1)
+	return notes, e.setDraft(n, -1, c)
 }
 
 func (e *Engine) SetDraft(c *config.Config, rev int) error { return e.setDraft(c, rev) }
 
-func (e *Engine) setDraft(c *config.Config, rev int) error {
+// had are configurations whose overlaps are old ones, such as a loaded backup.
+func (e *Engine) setDraft(c *config.Config, rev int, had ...*config.Config) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if rev >= 0 && rev != e.rev {
@@ -914,7 +915,7 @@ func (e *Engine) setDraft(c *config.Config, rev int) error {
 	if err := e.checkCards(c); err != nil {
 		return err
 	}
-	if err := config.NewOverlap(e.running, c); err != nil {
+	if err := config.NewOverlap(c, append(had, e.running, e.draft)...); err != nil {
 		return err
 	}
 	if err := e.Check(c); err != nil {
@@ -955,7 +956,7 @@ func (e *Engine) tryOps(ops []config.Operation, secrets ...map[string]string) (*
 	if err != nil {
 		return nil, err
 	}
-	if err := config.NewOverlap(e.running, n); err != nil {
+	if err := config.NewOverlap(n, e.running, e.draft); err != nil {
 		return nil, err
 	}
 	return n, e.Check(n)

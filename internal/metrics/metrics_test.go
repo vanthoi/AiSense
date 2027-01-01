@@ -36,3 +36,28 @@ func TestStore(t *testing.T) {
 		t.Error("not kept")
 	}
 }
+
+func TestPeakFollowsPeriod(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.gob")
+	s := Open(path)
+	for i, v := range []float64{90, 5, 5} {
+		s.Add(Sample{T: int64(36000 + 60*i), V: map[string]float64{"cpu": v}})
+	}
+	s.Add(Sample{T: 90000, V: map[string]float64{"cpu": 40}})
+	now := time.Unix(90000, 0)
+	if c := s.Since(now, time.Hour, 200).Stats["cpu"]; c.Max != 40 {
+		t.Error("one hour", c)
+	}
+	// The long periods read hours, which are averages; the peak must not be one.
+	if c := s.Since(now, 30*24*time.Hour, 200).Stats["cpu"]; c.Max != 90 {
+		t.Error("30 days", c)
+	}
+	// A file saved before hours had their highest.
+	for i := range s.Hours {
+		s.Hours[i].Max = nil
+	}
+	s.save()
+	if c := Open(path).Since(now, 30*24*time.Hour, 200).Stats["cpu"]; c.Max != 90 {
+		t.Error("old file", c)
+	}
+}

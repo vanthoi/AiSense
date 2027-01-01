@@ -2,18 +2,42 @@
 
 [Tiếng Việt](TESTING.vi.md)
 
-This page records what was tested, how, what passed and what has **not** been tested. AiSense is young: it has been tested in virtual machines and network namespaces, not yet in long daily use on real hardware. Keep a way back to your old firewall.
+This page records what was tested, how, what passed and what has **not** been tested. AiSense is young: it has been tested in virtual machines and network namespaces, and is in daily use on a real mini PC. Keep a way back to your old firewall.
 
 ## Test levels
 
 | Level | What it does | How to run |
 |---|---|---|
-| Unit tests | Settings, rule generation, protocols, web API, access control (about 210 test functions; a few need a real RADIUS or LDAP server) | `make test` |
+| Unit tests | Settings, rule generation, protocols, web API, access control (about 340 test functions; a few need a real RADIUS or LDAP server) | `make test` |
 | Network tests | Real packets through real nftables, dnsmasq, WireGuard, OpenVPN and strongSwan in throwaway network namespaces, without root | `make e2e` |
 | Web page tests | A headless browser drives the pages, on a desktop and a phone size | local scripts, not published |
 | Virtual machines | Ubuntu 26.04 in VMware, including a pair of firewalls | by hand and by script |
 
 The network tests cover: the basic firewall, attack protection, WireGuard, IPv6, several WANs (also with identical router addresses), site-to-site, WAN flapping and undo, recovery after a broken system update, block lists, UPnP, IGMP, OpenVPN, IPsec, NAT, advanced settings, per-device traffic, Let's Encrypt, captive portal and PPPoE server.
+
+## On real hardware
+
+| Machine | Use |
+|---|---|
+| Mini PC: Intel Core i3-N305 (8 cores), 16 GB RAM, 256 GB NVMe SSD, 3 × 2.5 GbE (Intel I226-V) and 2 × 10 GbE SFP+ (Intel 82599ES); Ubuntu 26.04.1 LTS, kernel 7.0 | Runs continuously as a working firewall |
+
+Tried on it: WireGuard from a phone on 5G, with the phone using the DNS of AiSense through the tunnel. PPPoE restarted while in use: IPv4 and IPv6 working again within about 10 seconds, the Dynamic DNS name updated, VPN devices connected again.
+
+## Versions 0.22.5 and 0.22.6 (31 December 2026 and 1 January 2027)
+
+| Test | Result |
+|---|---|
+| Full network tests, final 0.22.6 | 686 passed, none failed |
+| Install without Internet on a clean Ubuntu from the ISO; 58 pages of the admin page opened | Passed, no page failed |
+| Upgrade 0.22.5 to 0.22.6 without Internet; a pair, the secondary first | Passed, roles unchanged |
+| Backups made with 0.22.0, 0.22.4 and 0.22.5 loaded into 0.22.6 on a fresh system | Passed: applied, no setting changed, users back (aliases, rules, port forward, fixed address, virtual IP, WireGuard, DNS names) |
+| A backup of 0.22.6 carries the vouchers of the captive portal | Passed |
+| "Cut open connections" of a block rule, with real packets | Passed |
+| Encrypted DNS not answering: plain DNS for the time being, then encrypted again | Passed: names kept resolving |
+| An update leaves PPPoE connected when its code is unchanged | Passed |
+| WireGuard own addresses: a machine with IPv4 and IPv6 takes IPv6 first (Linux) | Passed |
+| PPPoE restarted on the real machine while in use | Passed: the IPv6 address of WAN changed, the Dynamic DNS name followed, the addresses inside the VPN stayed, devices connected again |
+| Admin page against someone not signed in and a view-only account | Passed: every API refuses the first; the second changes nothing and is sent no password or private key; requests from another site are refused; five wrong passwords lock out |
 
 ## Test round of 27 December 2026 (version 0.22.1)
 
@@ -22,6 +46,8 @@ Environment: Ubuntu 26.04.1 LTS, kernel 7.0, two VMware virtual machines with 4 
 **Automated:** unit tests, all 20 network tests and the web page tests for interface assignments, several WANs, general pages, VPN, IPv6, block lists and high availability passed.
 
 ### High availability (two machines)
+
+**Every high availability test that was run passed**, including those of the later rounds further down. The few cases not yet tried on a pair are listed under [Not tested yet](#not-tested-yet).
 
 | Test | Result |
 |---|---|
@@ -53,7 +79,6 @@ Environment: Ubuntu 26.04.1 LTS, kernel 7.0, two VMware virtual machines with 4 
 ### Known small problems
 
 - With a full disk the same error is logged every 15 seconds.
-- The overview shows how full the disk is but does not warn when it is nearly full.
 
 ## Security checks
 
@@ -81,21 +106,27 @@ Environment: Ubuntu 26.04.1 LTS, kernel 7.0, two VMware virtual machines with 4 
 | A really full disk (95%) | Passed: old logs and downloaded packages removed, logs in use untouched, warning at the bell while still full |
 | Updating Ubuntu from the web page and from the installer | Passed |
 
+## Later high availability tests (virtual machines)
+
+| Test | Result |
+|---|---|
+| IPsec tunnel to another place, moving to the other machine of the pair | Passed after a fix: 1 packet lost |
+| Pairing by code and copying between the two (0.22.5) | Passed, 77 of 77 checks |
+
 ## Not tested yet
 
 - A real PPPoE connection moving to the other machine (covered by a unit test only).
-- VPN tunnels to other sites on a pair (covered by a unit test only).
-- Long daily use on real hardware.
+- WireGuard and OpenVPN tunnels to other sites on a pair (covered by a unit test only).
+- Heavy load on real hardware.
 
 ## Not supported in high availability
 
 - Shared IPv6 addresses.
 - Plugins and their settings are not copied to the secondary, and they also run on the machine standing by.
-- A WAN that has a signal but no Internet does not cause a change-over.
 
 ## Known security limits
 
-- High availability uses VRRP, which has no real authentication: a hostile device in the same network as a shared address could make both firewalls give it up. Connection states on the link between the two machines are not encrypted. Use a direct cable for that link, and do not share it.
+- Settings between the two firewalls are encrypted and authenticated (TLS 1.3, paired keys); nobody in between can push settings. High availability also uses VRRP, which has no real authentication: a hostile device in the same network as a shared address could make both firewalls give it up. Connection states are not encrypted; a direct cable for the link is recommended (a switch works too), and then this matters little ([why](HA.md#the-link-a-direct-cable-is-recommended-a-switch-works-too)).
 - A plugin with full rights can do anything on the firewall. AiSense does not review plugin code.
 - The ntopng plugin starts with the password `admin`; sign in and change it right after installing.
 
