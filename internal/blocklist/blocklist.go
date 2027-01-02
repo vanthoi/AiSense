@@ -197,6 +197,26 @@ func (s *Store) update(ctx context.Context, l config.BlockList, byHand bool) (bo
 	return changed, err
 }
 
+// Prune removes the saved copies of lists that are no longer configured.
+func (s *Store) Prune(keep []config.BlockList) {
+	s.busy.Lock()
+	defer s.busy.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	files, _ := os.ReadDir(s.Dir)
+	for _, f := range files {
+		ext := filepath.Ext(f.Name())
+		id := strings.TrimSuffix(f.Name(), ext)
+		if (ext != ".json" && ext != ".list") || slices.ContainsFunc(keep, func(l config.BlockList) bool { return l.ID == id }) {
+			continue
+		}
+		delete(s.lists, id)
+		if err := os.Remove(s.file(id, ext)); err != nil {
+			trace.Warnf("block list %s: %v", id, err)
+		}
+	}
+}
+
 func (s *Store) save(id, ext string, b []byte) error {
 	if err := os.MkdirAll(s.Dir, 0o700); err != nil {
 		return err

@@ -320,11 +320,12 @@ h1{text-wrap:balance}
   <p data-t="143">What it then does: shuts out port probing and password guessing; blocks bad and advertising sites from lists; encrypts your DNS queries (DNS over TLS, a built-in on/off option), which provider modems usually cannot; lets you in from outside over VPN; shows what each device does. A firewall does not replace updates, antivirus software, strong passwords and care with deceptive mail.</p>
   <ol class="steps">
     <li data-t="144"><b>Install Ubuntu Server</b> on the machine: start it from a USB stick and follow the questions on screen. Everything on its disk is erased.</li>
-    <li data-t="145"><b>Install AiSense:</b> get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a> and copy-paste the commands below, with your version number in place of X.Y.Z. When asked, say which port goes to the Internet and which to your own network.</li>
+    <li data-t="145"><b>Install AiSense:</b> get the <code>.tar.gz</code> and <code>.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a> and copy-paste the commands below, with the version you downloaded in the first line. When asked, say which port goes to the Internet and which to your own network.</li>
     <li data-t="146"><b>Finish in your browser:</b> after the restart, everything else is done on a web page.</li>
   </ol>
-<div class="term"><span class="bar"><i></i><i></i><i></i><em>Ubuntu</em><button type="button" id="copy"><span data-t="147">Copy</span></button></span><pre id="cmd">sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256
-tar xzf aisense-X.Y.Z-linux-amd64.tar.gz &amp;&amp; cd aisense-X.Y.Z-linux-amd64
+<div class="term"><span class="bar"><i></i><i></i><i></i><em>Ubuntu</em><button type="button" id="copy"><span data-t="147">Copy</span></button></span><pre id="cmd">V=0.22.7   # the version to install
+sha256sum -c aisense-$V-linux-amd64.tar.gz.sha256
+tar xzf aisense-$V-linux-amd64.tar.gz &amp;&amp; cd aisense-$V-linux-amd64
 sudo ./install.sh
 sudo reboot</pre></div>
   <p data-t="148">Then open <code>https://&lt;LAN address&gt;:8443</code>. The certificate is self-signed, so the browser warns you.</p>

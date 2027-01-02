@@ -31,11 +31,12 @@ Ba bước: **(1)** cài Ubuntu Server lên máy (khởi động từ USB, trả
 
 Cần **Ubuntu Server 26.04 trở lên** (nên chọn *minimized*), máy 64-bit (x86-64 hoặc ARM64, ARM64 chưa thử trên máy thật), **ít nhất 2 card mạng**, máy dành riêng. Gói cài mang sẵn phần mềm cần thiết nên cài được khi chưa có Internet.
 
-Tải hai file `.tar.gz` và `.tar.gz.sha256` ở [Releases](https://github.com/vanthoi/AiSense/releases), đổi `X.Y.Z` thành số phiên bản:
+Tải hai file `.tar.gz` và `.tar.gz.sha256` ở [Releases](https://github.com/vanthoi/AiSense/releases). Ở dòng đầu, ghi số phiên bản bạn đã tải:
 
 ```bash
-sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256   # phải báo OK
-tar xzf aisense-X.Y.Z-linux-amd64.tar.gz && cd aisense-X.Y.Z-linux-amd64
+V=0.22.7   # số phiên bản cần cài
+sha256sum -c aisense-$V-linux-amd64.tar.gz.sha256   # phải báo OK
+tar xzf aisense-$V-linux-amd64.tar.gz && cd aisense-$V-linux-amd64
 sudo ./install.sh --lang vi   # hỏi chọn auto hoặc gán thủ công
 sudo reboot
 ```

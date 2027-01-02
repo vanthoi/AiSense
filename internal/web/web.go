@@ -594,7 +594,13 @@ func (s *Server) selfUpdate(r *http.Request) (any, error) {
 	}
 	v := s.release()
 	log.Printf("update to AiSense %s started from %s", v.Version, from(r))
-	return true, s.Updater.Install(v.Release)
+	var in struct {
+		PPPoE bool `json:"pppoe"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	return true, s.Updater.Install(v.Release, in.PPPoE)
 }
 
 // trouble is what is going wrong now and will be noticed by the users soon.

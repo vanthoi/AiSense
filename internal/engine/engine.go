@@ -747,6 +747,7 @@ func (e *Engine) Confirm() error {
 	}
 	e.timer.Stop()
 	e.trial, e.running = nil, next
+	e.Lists.Prune(slices.Concat(next.Blocklists.Lists, e.draft.Blocklists.Lists))
 	return e.writeBoot()
 }
 

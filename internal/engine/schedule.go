@@ -3,6 +3,7 @@ package engine
 import (
 	"net/netip"
 	"os"
+	"strings"
 	"time"
 
 	"aisense/internal/compile"
@@ -67,7 +68,17 @@ func (e *Engine) schedules(c *config.Config) (stricter []config.Rule) {
 // sources are the networks a rule speaks of; all of its interface when that
 // cannot be told.
 func sources(c *config.Config, r config.Rule) []netip.Prefix {
+	// A network of this machine has its IPv6 addresses too.
+	six := func(id string) []netip.Prefix {
+		if i := c.Iface(id); i != nil && i.Type != "wan" {
+			return linkNets6(i.L3())
+		}
+		return nil
+	}
 	if n, ok := c.Networks(r.Src); ok && !r.SrcNot {
+		if id, is := strings.CutSuffix(r.Src, ":net"); is {
+			n = append(n, six(id)...)
+		}
 		return n
 	}
 	ids := []string{r.Interface}
@@ -78,8 +89,12 @@ func sources(c *config.Config, r config.Rule) []netip.Prefix {
 			}
 		}
 	}
+	if g := c.Group(r.Interface); g != nil {
+		ids = g.Members
+	}
 	var out []netip.Prefix
 	for _, id := range ids {
+		out = append(out, six(id)...)
 		if id == config.PPPoERules {
 			n, _ := c.Networks(c.PPPoEServer.Address)
 			out = append(out, n...)

@@ -85,10 +85,11 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--dim);fon
 <p>You need a dedicated machine with <b>Ubuntu Server 26.04 or newer</b> (choose <i>minimized</i>), 64-bit, with <b>at least 2 network cards</b>. The package carries what it needs and uses that first, so it installs without Internet. If something fails, the reason is shown on the screen.</p>
 <ol start="1">
 <li>Download the <code>.tar.gz</code> and <code>.tar.gz.sha256</code> files from <a href="https://github.com/vanthoi/AiSense/releases">Releases</a>.</li>
-<li>Run these, with your version number in place of <code>X.Y.Z</code>:</li>
+<li>Run these; in the first line, put the version you downloaded:</li>
 </ol>
-<pre>sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256
-tar xzf aisense-X.Y.Z-linux-amd64.tar.gz &amp;&amp; cd aisense-X.Y.Z-linux-amd64
+<pre>V=0.22.7   # the version to install
+sha256sum -c aisense-$V-linux-amd64.tar.gz.sha256
+tar xzf aisense-$V-linux-amd64.tar.gz &amp;&amp; cd aisense-$V-linux-amd64
 sudo ./install.sh
 sudo reboot</pre>
 <ol start="3">
@@ -118,14 +119,13 @@ sudo reboot</pre>
 <li>Sit at the machine, or open its console (virtual machine, IPMI). After removal <b>the machine's IP address may change</b>, and an open SSH session or web page will not reconnect.</li>
 <li>If the machine is the firewall of a whole network, put the replacement in place first: after removal and a restart the inside network gets no addresses and no Internet through this machine.</li>
 <li>In <b>Diagnostics › Backup &amp; restore</b>, download a <b>backup file</b> to your computer and note its password. Do this even if you mean to keep the settings.</li>
-<li>Find the unpacked package folder (<code>aisense-X.Y.Z-linux-amd64</code>). If it is gone, download <b>the version that is running</b> from the <a href="https://github.com/vanthoi/AiSense/releases">Releases page</a>; <code>aisense version</code> tells which.</li>
+<li>Find the unpacked package folder (<code>aisense-*-linux-amd64</code>). If it is gone, download <b>the version that is running</b> from the <a href="https://github.com/vanthoi/AiSense/releases">Releases page</a>; <code>aisense version</code> tells which.</li>
 </ol>
 <h4>Clean removal</h4>
 <ol start="1">
 <li>Go to the package folder and run:</li>
 </ol>
-<pre>cd aisense-X.Y.Z-linux-amd64
-sudo ./uninstall.sh --purge</pre>
+<pre>sudo ./uninstall.sh --purge</pre>
 <ol start="2">
 <li>Wait for the line saying it was removed with its settings, accounts and logs.</li>
 <li>If you are connected by SSH, <b>do not close this session</b>: open a second one and check that you can sign in.</li>
@@ -158,8 +158,7 @@ sudo apt autoremove</pre>
 <ol start="1">
 <li>Go to the package folder and run:</li>
 </ol>
-<pre>cd aisense-X.Y.Z-linux-amd64
-sudo ./uninstall.sh --keep</pre>
+<pre>sudo ./uninstall.sh --keep</pre>
 <ol start="2">
 <li>Wait for the line saying it was removed and its settings are still in <code>/etc/aisense</code> and <code>/var/lib/aisense</code>.</li>
 <li>On SSH, open a second session and sign in to check, then <code>sudo reboot</code>.</li>
@@ -176,7 +175,8 @@ sudo ./uninstall.sh --keep</pre>
 <ol start="1">
 <li>Use a package of <b>the same or a newer version</b>, on the same machine, without reinstalling Ubuntu (the key that opens the passwords belongs to this Ubuntu installation):</li>
 </ol>
-<pre>cd aisense-X.Y.Z-linux-amd64
+<pre>V=0.22.7   # the version to install
+cd aisense-$V-linux-amd64
 sudo ./install.sh</pre>
 <ol start="2">
 <li>The installer asks <b>whether to use the earlier settings again</b>. Answer <code>y</code> (or Enter). With <code>n</code> they are moved aside to <code>/etc/aisense.old-&lt;date&gt;</code> and you get a new installation.</li>
@@ -271,7 +271,7 @@ sudo ./install.sh</pre>
 <li>Answers to an allowed connection pass by themselves: no return rules.</li>
 <li>Invalid packets are dropped.</li>
 </ul>
-<p class="warn">A new block rule does not end connections that are already open; they end when closed. A scheduled rule whose blocking time starts does end them.</p>
+<p class="warn">Taking a permission away also ends the connections that used it: a pass rule or port forward deleted, switched off or narrowed, and a VPN user removed or given less. A new block rule ends what it matches when <b>Cut open connections</b> is ticked (it is for new rules). Other connections are left alone.</p>
 </article>
 <article id="auto-guard"><h3><a href="#auto-guard">Protection that is already on</a></h3>
 <p>With nothing configured, attack protection runs on WAN with these defaults, adjustable under Firewall › Attack protection.</p>
@@ -475,7 +475,7 @@ sudo ./install.sh</pre>
 <tr><td>LAN machines reaching the admin page and SSH</td><td>Yes</td><td>A rule on the LAN tab does not beat the anti-lockout rule. Use <b>Blocked machines</b> (DHCP Server), or from 0.22.5 the list <b>Only these addresses may administer</b> (General settings)</td></tr>
 <tr><td>Two machines on the <b>same network</b> seeing each other</td><td>No</td><td>They talk through the switch or Wi-Fi, not through the firewall. Separate them by VLAN, or use port isolation on the switch and client isolation on the access point</td></tr>
 </table>
-<p class="warn">A new block rule does not cut open connections. Test with a new connection, or restart the blocked machine.</p>
+<p class="warn">Taking a permission away also ends the connections that used it: a pass rule or port forward deleted, switched off or narrowed, and a VPN user removed or given less. A new block rule ends what it matches when <b>Cut open connections</b> is ticked (it is for new rules). Other connections are left alone.</p>
 <h4>Less for inside machines to reach</h4>
 <p>The rule "LAN to anywhere" includes the firewall itself. A company, or a network with guests, should close some:</p>
 <ol start="1">
@@ -1065,7 +1065,7 @@ sudo ./install.sh</pre>
 <article id="updates"><h3><a href="#updates">Updates</a></h3>
 <p class="path">Menu: System › Updates</p>
 <ul>
-<li><b>AiSense</b>: <b>Check now</b>, then update. Only signed releases are taken; one that does not start correctly is rolled back.</li>
+<li><b>AiSense</b>: <b>Check now</b>, then update. Only signed releases are taken; one that does not start correctly is rolled back. PPPoE keeps running unless the new version changed it; tick <b>Also restart PPPoE</b> to restart it anyway (the Internet is away for a few seconds).</li>
 <li><b>Ubuntu</b>: security fixes are installed <b>by themselves</b>. Other updates (libraries, bug fixes) are installed by the administrator with <b>Update Ubuntu</b>; read the log, restart if the page asks.</li>
 <li><b>Install the other updates of Ubuntu by themselves too</b> (off by default): tick it, then <b>Apply</b>. <b>Not recommended</b>, as an update at a busy time, or a faulty library, can slow or stop the firewall. The machine is never restarted by itself.</li>
 <li>The <b>?</b> beside each page title of the admin page opens the matching section of this guide (needs Internet).</li>

@@ -67,7 +67,7 @@ async function api(method, path, body, poll) {
     method, headers: { ...(body !== undefined && { 'Content-Type': 'application/json' }), ...(poll && { 'X-Poll': '1' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(e => { waitBack(); throw e; });
-  if (r.headers.get('X-Down')) waitBack();
+  if (r.headers.get('X-Down')) waitBack('restart');
   const build = r.headers.get('X-UI');
   if (ui && build && build !== ui && !typing()) { location.reload(); return new Promise(() => {}); } // AiSense was updated
   ui ||= build;
@@ -90,20 +90,39 @@ async function api(method, path, body, poll) {
   return v;
 }
 
-// While AiSense restarts, whatever is pressed would be lost: the page is locked
-// until it answers, then signed in again if the session is gone. Not while a
+// While AiSense does not answer, whatever is pressed would be lost: the page is
+// locked until it does, then signed in again if the session is gone. Not while a
 // change waits to be kept: its button has to stay within reach.
-function waitBack() {
-  if (document.querySelector('.waiting') || S?.pending) return;
-  const d = h('dialog', { class: 'waiting', oncancel: e => e.preventDefault() }, h('h3', {}, t('AiSense is restarting')), h('p', {}, t('Wait a moment: the page goes on by itself.')));
+// why: 'reboot' after the button that restarts the machine, 'restart' when
+// AiSense says so itself, nothing when a request just did not arrive.
+function waitBack(why) {
+  if (S?.pending && why !== 'reboot') return;
+  const rank = w => ['restart', 'reboot'].indexOf(w);
+  let d = document.querySelector('.waiting');
+  if (d) { if (rank(why) > rank(d.why)) d.say(why); return; }
+  d = h('dialog', { class: 'waiting', oncancel: e => e.preventDefault() });
+  const since = Date.now(), seconds = () => Math.round((Date.now() - since) / 1000);
+  const count = h('p', { class: 'mono' });
+  const tick = setInterval(() => { count.textContent = t('{0} seconds', seconds()); }, 1000);
+  d.say = w => {
+    d.why = w;
+    count.textContent = t('{0} seconds', seconds());
+    d.replaceChildren(h('h3', {}, w === 'reboot' ? t('Restarting the firewall') : w ? t('AiSense is restarting') : t('No connection to AiSense')),
+      h('p', {}, w ? t('Wait a moment: the page goes on by itself.') : t('The page goes on by itself once it reaches AiSense again.')), ...(w ? [count] : []));
+  };
+  d.say(why);
   document.body.append(d);
   d.showModal();
+  // A machine told to restart still answers for a while: it has to be gone
+  // first. One that never goes does not lock the page for good.
+  let gone = false;
   const again = () => setTimeout(() => fetch('/api/state', { headers: { 'X-Poll': '1' } }).then(r => {
-    if (r.headers.get('X-Down')) return again();
+    if (r.headers.get('X-Down')) { gone = true; if (rank('restart') > rank(d.why)) d.say('restart'); return again(); }
+    if (d.why === 'reboot' && !gone && seconds() < 90) return again();
     const build = r.headers.get('X-UI');
     if (r.status === 401 || ui && build && build !== ui) return location.reload();
-    d.close(); d.remove();
-  }, again), 1500);
+    clearInterval(tick); d.close(); d.remove();
+  }, () => { gone = true; again(); }), 1500);
   again();
 }
 
@@ -846,7 +865,7 @@ function dialog(title, fields, values, save, usable, action = t('Save'), look = 
     e.preventDefault();
     try { await save(f.read()); d.close(); await reload(); }
     catch (x) { err.textContent = x.message; }
-  } }, h('h3', {}, title), h('div', { class: 'form' }, form, look.more || null), err,
+  } }, h('h3', {}, title, look.info ? infoButton(title, look.info) : null), h('div', { class: 'form' }, form, look.more || null), err,
     h('div', { class: 'row' }, h('button', { class: 'primary' }, action), btn(t('Cancel'), () => d.close()))));
   if (boxes.has('schedule')) scheduleInfo(boxes.get('schedule'));
   look.wire?.(boxes);
@@ -855,19 +874,21 @@ function dialog(title, fields, values, save, usable, action = t('Save'), look = 
   d.showModal();
 }
 
+// A round "i" that opens a longer explanation over whatever is on the screen.
+const infoButton = (title, body) => h('button', { type: 'button', class: 'info', 'aria-label': t('How does this work?'), onclick: () => {
+  const d = h('dialog', {}, h('form', { method: 'dialog' }, h('h3', {}, title), h('div', { class: 'help-text' }, body.map(p => h('p', {}, ...linked(p)))),
+    h('div', { class: 'row' }, h('button', { class: 'primary' }, t('Close')))));
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+} }, 'i');
+
 // The "i" beside a choice of schedule: what it is, and the way to where the
 // schedules are made.
 function scheduleInfo(label) {
   const select = label.querySelector('select'), name = label.querySelector('span');
   select.id ||= 'f' + ++fieldId;
   label.htmlFor = select.id; // or a tap on the name would press the "i"
-  name.append(h('button', { type: 'button', class: 'info', 'aria-label': t('How does this work?'), onclick: () => {
-    const d = h('dialog', {}, h('form', { method: 'dialog' }, h('h3', {}, t('Schedules')), h('div', { class: 'help-text' },
-      h('p', {}, t('A schedule is a set of days and hours, such as office hours. What is chosen here counts only at those times.')),
-      h('p', {}, ...linked(t('Add them under [Firewall, Schedules](#schedules), then come back and choose one. Opening that page closes this form without saving it.')))),
-      h('div', { class: 'row' }, h('button', { class: 'primary' }, t('Close')))));
-    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
-  } }, 'i'));
+  name.append(infoButton(t('Schedules'), [t('A schedule is a set of days and hours, such as office hours. What is chosen here counts only at those times.'),
+    t('Add them under [Firewall, Schedules](#schedules), then come back and choose one. Opening that page closes this form without saving it.')]));
 }
 
 // A full-page form like pfSense's: sections, names on the left, each field
@@ -1002,7 +1023,7 @@ function ruleDialog(r, index, iface) {
     ...(S.config.site_sync?.role === 'source' ? [['shared', t('For other places'), 'check', undefined, t('The places that fetch settings from this machine take this rule, and it counts there before their own rules.')]] : []),
     ['cut', t('Cut open connections'), 'check', t('Also end the connections that are open already'), t('A new block rule normally stops new connections only; those already open go on until they are closed. Ticked, they are ended when the change is applied: use it to shut out a machine that was taken over. Connections to this firewall itself are never cut.')],
     ['enabled', t('On'), 'check', undefined, t('Turn off to keep the rule without using it.')], ['log', t('Write to the log'), 'check', undefined, t('Each match appears under Status, System Logs. Useful while testing; leave off for busy rules.')],
-  ], r ? { ...r, ...capValues(r), ifaces: r.ifaces || [], direction: r.out ? 'out' : '' } : { ...capValues(), ifaces: [], direction: '', action: 'pass', interface: iface, proto: 'tcp', src: S.config.interfaces.find(i => i.id === iface)?.type === 'lan' ? iface + ':net' : 'any', dst: 'any', dst_port: '', src_port: '', enabled: true, gateway: '', family: '' },
+  ], r ? { ...r, ...capValues(r), ifaces: r.ifaces || [], direction: r.out ? 'out' : '' } : { ...capValues(), ifaces: [], direction: '', action: 'pass', interface: iface, proto: 'tcp', src: S.config.interfaces.find(i => i.id === iface)?.type === 'lan' ? iface + ':net' : 'any', dst: 'any', dst_port: '', src_port: '', enabled: true, gateway: '', family: '', cut: true },
   v => edit(c => { const { direction, ...n } = { id: r ? r.id : newID(), ...v, ...capNumbers(v), out: v.direction === 'out' }; if (n.interface !== 'float') { delete n.ifaces; delete n.out; } if (!n.cut || n.action === 'pass' || n.out) delete n.cut; if (!wayFor(n)) delete n.gateway; if (!n.gateway) delete n.gateway_strict; if (!hasPorts(v)) n.src_port = n.dst_port = ''; if (r) c.rules[index] = n; else c.rules.push(n); ruleTab = n.interface; }),
   (k, v) => k.startsWith('max_') ? v.action === 'pass' : k === 'cut' ? v.action !== 'pass' && !(v.interface === 'float' && v.direction === 'out') : k === 'ifaces' || k === 'direction' ? v.interface === 'float' : k === 'gateway' ? wayFor(v) : k === 'gateway_strict' ? wayFor(v) && !!v.gateway : !k.endsWith('_port') || hasPorts(v), undefined, { hide: ['gateway', 'gateway_strict', 'ifaces', 'direction'], wire: followSource });
 }
@@ -1114,8 +1135,8 @@ function oneToOneTab() {
   leasesFor('nat');
   const list = S.config.nat?.one_to_one || [];
   const open = (o, k) => dialog(o ? t('Edit 1:1 NAT') : t('Add 1:1 NAT'), [
-    ['interface', 'Interface', 'select', wanOpts()], ['external', t('Outside address'), 'select', wanAddresses(true), t('A virtual IP or the fixed address of the WAN. Add addresses under Virtual IP.')],
-    ['internal', t('Machine inside'), 'pick', { groups: [[t('Machines with an IP'), machines()]], other: t('Enter another IP…'), hint: '192.168.1.10' }],
+    ['interface', 'Interface', 'select', wanOpts(), t('The WAN the outside address belongs to.')], ['external', t('Outside address'), 'select', wanAddresses(true), t('A virtual IP or the fixed address of the WAN. Add addresses under Virtual IP.')],
+    ['internal', t('Machine inside'), 'pick', { groups: [[t('Machines with an IP'), machines()]], other: t('Enter another IP…'), hint: '192.168.1.10' }, t('The one machine that gets this address. Give it a fixed IP so that it does not move.')],
     ['reflection', 'NAT reflection', 'check', undefined, t('Machines inside can use the outside address too.')], ['description', t('Description'), 'text', ''], ['enabled', t('On'), 'check'],
   ], o || { interface: wanOpts()[0]?.[0], external: wanAddresses(true)[0]?.[0] || '', internal: '', enabled: true },
   v => editNAT(n => { const r = { id: o ? o.id : newID(), ...v }; if (o) n.one_to_one[k] = r; else n.one_to_one.push(r); }));
@@ -1477,7 +1498,7 @@ function laggsTab(all) {
     });
     dialog(l ? t('Edit LAGG') : t('Add LAGG'), [
       ['members', t('Ports'), 'checks', opts, t('These cables go to the same switch and count as one link.')],
-      ['mode', t('Mode'), 'select', laggModes()],
+      ['mode', t('Mode'), 'select', laggModes(), t('LACP and load balance need the switch set up for these ports. Failover works with any switch: pick it when unsure.')],
       ...(own ? [] : [useField(l?.id, t('The interface moves to the LAGG with its address, DHCP and rules. For VLANs over it, choose it on the VLAN tab.'))]), noteField],
       l ? { ...l, members: l.members.map(low), use: '' } : { members: [], use: '', mode: 'lacp' },
       ({ use, ...f }) => {
@@ -1500,7 +1521,7 @@ function tunnelsTab(all) {
   const c = S.config, list = c.tunnels || [];
   const own = [...c.interfaces.filter(i => !i.disabled && i.mode === 'static' && i.address && !(c.tunnels || []).some(u => u.id === i.port)).map(i => [i.address.split('/')[0], i.address.split('/')[0] + ' (' + i.name + ')']), ...(c.virtual_ips || []).filter(v => !v.address.includes(':')).map(v => [v.address.split('/')[0], v.address.split('/')[0]])];
   const open = u => dialog(u ? t('Edit tunnel') : t('Add tunnel'), [
-    ['kind', t('Kind'), 'select', tunnelKinds()], ['local', t('This end'), 'select', own, t('A fixed address of this firewall that the other router can reach, usually that of WAN.')],
+    ['kind', t('Kind'), 'select', tunnelKinds(), t('Both ends must use the same kind. Neither encrypts: for traffic over the Internet that must stay private, use IPsec or WireGuard.')], ['local', t('This end'), 'select', own, t('A fixed address of this firewall that the other router can reach, usually that of WAN.')],
     ['remote', t('Other end'), 'text', '203.0.113.9', t('The public address of the other router. It needs the same kind of tunnel back to this one.')], noteField],
     u || { kind: 'gre', local: own[0]?.[0] || '', remote: '' },
     f => edit(x => { x.tunnels ||= []; const n = { id: u?.id || nextID('tunnel', 1, x.tunnels), ...f, remote: f.remote.trim() }; if (u) x.tunnels[x.tunnels.findIndex(y => y.id === u.id)] = n; else x.tunnels.push(n); }));
@@ -1612,7 +1633,7 @@ function wirelessTab(all) {
       ['on', t('Enable'), 'check', undefined, t('Turn off to stop the Wi-Fi and keep its settings.')],
       ['ssid', t('Network name (SSID)'), 'text', 'Home', t('What phones show in their Wi-Fi list, up to 32 characters.')],
       ['password', t('Wi-Fi password'), 'password', w && saved('wifi:' + w.mac) ? kept : '', t('8 to 63 characters. It is stored encrypted and is part of backups.')],
-      ...(placed ? [] : [['join', t('Machines on it belong to'), 'select', [...lans.map(i => [i.id, i.name]), ['new', t('A new, separate network')]], t('With LAN, phones are in the same network as cabled machines; if LAN has a single port, a bridge is made for both. A separate network suits guests: it has its own addresses and no rules, so it reaches nothing until you allow it.')]]),
+      ...(placed ? [] : [['join', t('Machines on it belong to'), 'select', [...(w ? [['', t('Nothing yet')]] : []), ...lans.map(i => [i.id, i.name]), ['new', t('A new, separate network')]], t('With LAN, phones are in the same network as cabled machines; if LAN has a single port, a bridge is made for both. A separate network suits guests: it has its own addresses and no rules, so it reaches nothing until you allow it.')]]),
       ['security', t('Security'), 'select', [['mixed', 'WPA2 + WPA3'], ['wpa3', 'WPA3'], ['wpa2', 'WPA2']], t('WPA2 + WPA3 suits most. WPA3 alone is safest but older devices cannot connect. Choose WPA2 if a device has trouble.')],
       ['country', t('Country'), 'select', countries(), t('The law of the country decides which channels and what power are allowed.')],
       ['band', t('Band'), 'select', [['2.4', '2.4 GHz'], ['5', '5 GHz'], ['6', '6 GHz (Wi-Fi 6E)']], t('2.4 GHz reaches farther and through walls. 5 GHz is much faster nearby. 6 GHz is fastest and least disturbed, but reaches the shortest way, needs WPA3, and only devices with Wi-Fi 6E or 7 can see it.')],
@@ -1623,7 +1644,7 @@ function wirelessTab(all) {
       ['width', t('Channel width'), 'select', [['20', '20 MHz'], ['40', '40 MHz'], ['80', t('80 MHz (5 and 6 GHz)')], ['160', t('160 MHz (6 GHz only)')]], t('Wider is faster but is disturbed more easily. 20 for 2.4 GHz, 80 for 5 GHz, 80 or 160 for 6 GHz.')],
       ['hidden', t('Hide the name'), 'check', undefined, t('People have to type the name to connect. This does not make it safer.')],
       ['isolate', t('Keep Wi-Fi machines apart'), 'check', undefined, t('Machines on this Wi-Fi cannot reach each other, only the rest of the network. Good for guests.')]],
-      w ? { ...w, on: !w.disabled, ch24: w.band === '2.4' ? String(w.channel) : '6', ch5: w.band === '5' ? String(w.channel) : '36', ch6: w.band === '6' ? String(w.channel) : '37', standard: String(w.standard), join: 'lan', width: String(w.width) } : { mac: low(spare[0]?.mac), on: true, ssid: '', join: 'lan', security: 'mixed', country: lang === 'vi' ? 'VN' : (navigator.language.split('-')[1] || 'US').toUpperCase(), band: start, standard: '6', ch24: '6', ch5: '36', ch6: '37', width: start === '5' ? '80' : '20' },
+      w ? { ...w, on: !w.disabled, ch24: w.band === '2.4' ? String(w.channel) : '6', ch5: w.band === '5' ? String(w.channel) : '36', ch6: w.band === '6' ? String(w.channel) : '37', standard: String(w.standard), join: '', width: String(w.width) } : { mac: low(spare[0]?.mac), on: true, ssid: '', join: 'lan', security: 'mixed', country: lang === 'vi' ? 'VN' : (navigator.language.split('-')[1] || 'US').toUpperCase(), band: start, standard: '6', ch24: '6', ch5: '36', ch6: '37', width: start === '5' ? '80' : '20' },
       ({ on, ch24, ch5, ch6, join, ...f }) => { const g = gen(f, f.band); if (!g) throw new Error(t('This card has no {0} GHz. It can do: {1}.', f.band, wifiAbility(card(f)))); return edit(x => {
         const mac = w?.mac || f.mac, n = { ...w, ...f, mac, disabled: !on, channel: +{ 2.4: ch24, 5: ch5, 6: ch6 }[f.band], width: +f.width, standard: f.band === '6' ? 6 : Math.min(+f.standard, Math.max(g, 5)), security: f.band === '6' ? 'wpa3' : f.security };
         x.wireless ||= [];
@@ -2671,7 +2692,7 @@ function powerPage() {
   // Enter or a double click cannot take the network down.
   const ask = (action, title, question, yes, done) => () => {
     const no = btn(t('Cancel'), () => d.close()), d = h('dialog', {}, h('h3', {}, title), h('p', {}, question),
-      h('div', { class: 'row' }, btn(yes, () => { d.close(); act(() => api('POST', 'power', { action }), done); }, 'danger'), no));
+      h('div', { class: 'row' }, btn(yes, () => { d.close(); act(async () => { await api('POST', 'power', { action }); if (action === 'reboot') waitBack('reboot'); }, done); }, 'danger'), no));
     d.addEventListener('close', () => d.remove());
     document.body.append(d);
     d.showModal();
@@ -2799,11 +2820,11 @@ function guestsPage() {
     ['tell', t('Send a message about a new device'), 'check', undefined, t('Only for a device that joins an internal network. Joining the guest network sends nothing.')],
     ['auto', t('Make a new device a guest at once'), 'check', undefined, t('An internal device that changes its address counts as new too.')],
     ['', t('What a guest may do'), 'title'],
-    ['internet', t('Use the Internet'), 'check'],
+    ['internet', t('Use the Internet'), 'check', undefined, t('Off: guests get an address but cannot go out.')],
     ['networks', t('Own networks it may reach'), 'checks', own(), t('Devices on the same switch or Wi-Fi still reach each other: that does not pass the firewall.')],
     ['except', t('Addresses it may reach'), 'lines', undefined, t('Such as a printer. One on each line.')],
     ['ports', t('Ports of the Internet'), 'text', t('All'), t('For example 80,443. Empty: every port.')],
-    ['rate', t('Speed limit (Mbit/s)'), 'text', t('None')],
+    ['rate', t('Speed limit (Mbit/s)'), 'text', t('None'), t('For each guest device, in both directions. Empty: no limit.')],
     ['schedule', t('Internet hours'), 'select', [['', t('Always')], ...(S.config.schedules || []).map(s => [s.id, s.name])]],
     ['forget', t('Forget after days away'), 'text', t('Never'), t('Guests and devices not looked at yet.')],
   ], { enabled: !!g.enabled, watch: g.watch || [], tell: !g.quiet, auto: !!g.auto, internet: !g.no_internet, networks: g.networks || [], except: g.except || [], ports: g.ports || '', rate: g.rate ? String(g.rate) : '', schedule: g.schedule || '', forget: g.forget_days ? String(g.forget_days) : '' },
@@ -3095,7 +3116,7 @@ function limitPanel() {
   const c = S.config, list = c.limits || [];
   const number = v => { const x = v.trim().replace(',', '.'); if (x && !/^\d+(\.\d+)?$/.test(x)) throw new Error(t('{0} must be a number.', v)); return Number(x); };
   const form = (n, l) => dialog(n < 0 ? t('Add a limit') : t('Edit the limit'), [['name', t('Name'), 'text', ''], ['target', t('Machine or network'), 'pick', limitPick, t('A machine, a whole network or an alias. A machine should have a fixed address, under Status, DHCP leases.')],
-    ['down', t('Download speed (Mbit/s)'), 'text', t('Not limited')], ['up', t('Upload speed (Mbit/s)'), 'text', t('Not limited')],
+    ['down', t('Download speed (Mbit/s)'), 'text', t('Not limited'), t('The most the machine may receive. Empty: not limited.')], ['up', t('Upload speed (Mbit/s)'), 'text', t('Not limited'), t('The most it may send. Empty: not limited.')],
     ['shared', t('Together'), 'check', t('All addresses share this speed'), t('Off: every machine of the network gets this speed for itself.')], ['on', t('Enable'), 'check']],
     { ...(l.target && { target: l.target }), name: l.name || '', down: String(l.down || ''), up: String(l.up || ''), shared: !!l.shared, on: !l.disabled },
     v => edit(x => { const e = { id: l.id || 'l' + Date.now().toString(36), target: v.target, name: v.name, down: number(v.down), up: number(v.up), shared: v.shared, disabled: !v.on }; x.limits ||= []; if (n < 0) x.limits.push(e); else x.limits[n] = e; }), undefined, undefined, { two: true });
@@ -3218,8 +3239,14 @@ function selfUpdatePanel(again) {
   const box = h('div', {}), actions = h('span', { class: 'row' }), rel = S.release || {};
   const check = S.user.admin ? btn(t('Check now'), again, rel.newer ? '' : 'primary') : null;
   let was = '', seen = false;
-  const start = () => confirm(t('Download and install AiSense {0}? The network may stop for a few seconds. If the new version does not work, the one that runs now comes back by itself.', rel.version) + (S.config.ha?.enabled ? '\n\n' + t('This machine is one of a pair: update the backup first, try it, then the master.') : '')) &&
-    act(() => api('POST', 'self-update'), '').then(watch);
+  // With PPPoE in use, the dialog also offers to start it on the new version.
+  const ppp = S.config.pppoe_server?.enabled || wansOf(S.config).some(w => w.mode === 'pppoe');
+  const start = () => {
+    const words = t('Download and install AiSense {0}? The network may stop for a few seconds. If the new version does not work, the one that runs now comes back by itself.', rel.version);
+    const pair = S.config.ha?.enabled ? t('This machine is one of a pair: update the backup first, try it, then the master.') : '';
+    dialog(t('Update AiSense'), ppp ? [['pppoe', t('Also restart PPPoE'), 'check', undefined, t('PPPoE restarts by itself only when the new version changed it; otherwise the connection keeps running untouched. Ticked, it is restarted in any case: the Internet is away for a few seconds, and an address that is not fixed may change.')]] : [],
+      {}, async v => { await api('POST', 'self-update', { pppoe: !!v.pppoe }); watch(); }, undefined, t('Update'), { more: h('p', {}, words, pair ? ' ' + pair : '') });
+  };
   const show = s => {
     const last = s.last;
     box.replaceChildren(...[
@@ -3847,7 +3874,7 @@ function usagePage() {
 // Virtual IP: more addresses on an interface, for example several public ones.
 function vipPage() {
   const c = S.config, list = c.virtual_ips || [], can = c.interfaces.filter(i => ['static', 'dhcp'].includes(i.mode) && !i.disabled), ifName = id => c.interfaces.find(i => i.id === id)?.name || id;
-  const form = (n, v) => dialog(n < 0 ? t('Add a virtual IP') : t('Edit the virtual IP'), [['interface', t('Interface'), 'select', can.map(i => [i.id, i.name])], ['address', t('Address and network size'), 'text', '203.0.113.10/32'], ['note', t('Description'), 'text', '']],
+  const form = (n, v) => dialog(n < 0 ? t('Add a virtual IP') : t('Edit the virtual IP'), [['interface', t('Interface'), 'select', can.map(i => [i.id, i.name]), t('The port that gets the extra address, usually WAN.')], ['address', t('Address and network size'), 'text', '203.0.113.10/32', t('An address your provider gave you, or a free one of this network. /32 for a single address.')], ['note', t('Description'), 'text', '']],
     { interface: can[0]?.id, ...v }, x => edit(cfg => { cfg.virtual_ips ||= []; if (n < 0) cfg.virtual_ips.push(x); else cfg.virtual_ips[n] = x; }));
   return [head('Virtual IP', t('More addresses on an interface. A port forward can be given to one of them.'), btn(t('Add'), () => form(-1, {}), 'primary')),
     h('section', { class: 'panel' }, table([t('Address'), t('Interface'), t('Description'), ''], list.map((v, n) => h('tr', {}, td(v.address, 'mono'), td(ifName(v.interface)), td(v.note || ''),
@@ -4186,8 +4213,8 @@ function openvpnPage() {
       enabled: f.enabled, proto: f.proto, port: +f.port || 0, host: f.host, address: f.address, cipher: f.cipher, digest: f.digest, tls_min: f.tls_min, rekey: +f.rekey || 0 }));
   }, (k, f) => k === 'main' || k === 'enabled' || f.enabled, t('Saved to the draft'));
   const userForm = (n, u) => dialog(n < 0 ? t('Add a user') : t('Edit the user'), [['name', t('Name'), 'text', t('For example: phone of Lan'), t('One entry for each person or device.')],
-    ['access', t('May reach'), 'select', [['home', t('Only the networks here')], ['all', t('The Internet through here as well')]]],
-    ['admin', t('May open the admin page and SSH'), 'check'],
+    ['access', t('May reach'), 'select', [['home', t('Only the networks here')], ['all', t('The Internet through here as well')]], t('Only the networks here: the device keeps its own Internet. The Internet through here as well: all it does goes through this firewall, safer on public Wi-Fi.')],
+    ['admin', t('May open the admin page and SSH'), 'check', undefined, t('Tick only for your own devices: they can then manage this firewall from outside.')],
     ['ask_password', t('Ask for a password too'), 'check', undefined, t('Not ticked: whoever has the file gets in. Ticked: the program also asks for this password and the firewall checks it, so a lost file is not enough. After ticking or unticking, download the file again; a changed password needs no new file.')],
     ['password', t('New password'), 'password', (S.secrets || []).includes('ovpnuser:' + u.id) ? '••••••••' : t('At least 10 characters')],
     ...(v.address6 ? [['family', t('Addresses'), 'select', [['', t('IPv4 and IPv6')], ['ipv4', t('IPv4 only')], ['ipv6', t('IPv6 through the VPN, IPv4 outside it')], ['ipv6only', t('IPv6 only, IPv4 cut off')]], t('After a change connect again.')]] : []),
@@ -4244,17 +4271,17 @@ function ipsecPage() {
     ['peer', t('Address of the other side'), 'text', t('Empty: it connects to us'), t('The public name or IP of the second machine.')],
     ['psk', t('Pre-shared key'), 'password', x.id && has('ipsecpsk:' + x.id) ? '••••••••' : t('The same on both sides'), t('A long random password. Type the same one on the second machine.')],
     ['remote', t('Networks of the other side'), 'text', '10.0.0.0/24', t('The LANs behind the second machine. Several: separate with spaces.')], ['local', t('Our networks'), 'text', t('All LANs'), t('What the second machine may reach here. Empty: all LANs.')],
-    ['admin', t('May open the admin page and SSH'), 'check'], ['on', t('Enable'), 'check'],
+    ['admin', t('May open the admin page and SSH'), 'check', undefined, t('Ticked: machines behind the other side can manage this firewall. Tick it only when you trust that whole network.')], ['on', t('Enable'), 'check'],
     ['version', t('Key exchange'), 'select', [['', 'IKEv2'], ['ikev1', 'IKEv1']], t('Keep IKEv2. IKEv1 is only for old devices.')],
     ['local_id', t('Our identifier'), 'text', t('Our address')], ['remote_id', t('Identifier of the other side'), 'text', t('Its address'), t('Only if the second machine asks for particular identifiers.')],
-    ['enc', t('Encryption'), 'select', enc, t('Encryption, hash and groups must match the settings of the second machine. Two AiSense machines match as they are.')], ['hash', t('Hash'), 'select', hash], ['dh', t('DH group'), 'select', [['', 'modp2048 (14)'], ...dh]],
-    ['pfs', t('PFS group'), 'select', [['', t('Same as DH group')], ['off', t('Turned off')], ['modp2048', 'modp2048 (14)'], ...dh]],
-    ['life1', t('Lifetime of phase 1 (seconds)'), 'text', '28800'], ['life2', t('Lifetime of phase 2 (seconds)'), 'text', '3600']],
+    ['enc', t('Encryption'), 'select', enc, t('Encryption, hash and groups must match the settings of the second machine. Two AiSense machines match as they are.')], ['hash', t('Hash'), 'select', hash], ['dh', t('DH group'), 'select', [['', 'modp2048 (14)'], ...dh], t('How the two sides agree on a key. A higher number is stronger and a little slower.')],
+    ['pfs', t('PFS group'), 'select', [['', t('Same as DH group')], ['off', t('Turned off')], ['modp2048', 'modp2048 (14)'], ...dh], t('A fresh key exchange for the data, so that one leaked key does not open what was sent before. Leave as it is unless the other side differs.')],
+    ['life1', t('Lifetime of phase 1 (seconds)'), 'text', '28800', t('How long the login between the two sides lasts before it is made again. Empty: 28800.')], ['life2', t('Lifetime of phase 2 (seconds)'), 'text', '3600', t('How long the key of the data lasts before a new one. Empty: 3600.')]],
     { ...x, psk: '', remote: (x.remote || []).join(' '), local: (x.local || []).join(' '), life1: x.life1 || '', life2: x.life2 || '', on: !x.disabled },
     async f => {
       if (f.on) await ensureInstalled('ipsec', 'IPsec');
       await save(o => { const e = { id: x.id || 't' + Date.now().toString(36).slice(-8), name: f.name, peer: f.peer.trim(), psk: f.psk, remote: nets(f.remote), local: nets(f.local), version: f.version, local_id: f.local_id.trim(), remote_id: f.remote_id.trim(), enc: f.enc, hash: f.hash, dh: f.dh, pfs: f.pfs, life1: +f.life1 || 0, life2: +f.life2 || 0, admin: f.admin, disabled: !f.on }; o.tunnels ||= []; if (n < 0) o.tunnels.push(e); else o.tunnels[n] = e; });
-    }, undefined, undefined, { two: true, fold: 'version' });
+    }, undefined, undefined, { two: true, fold: 'version', info: [t('A tunnel joins the networks here with those behind another firewall over the Internet, encrypted. Set up the same tunnel on the second machine, with the networks the other way round.'), t('At least one side needs an address or a name the other can reach: fill it in there, and leave it empty on the side that only waits.'), t('When it does not connect, compare on both sides: pre-shared key, key exchange, encryption, hash and groups. The log of IPsec says what does not match.')] });
   const tunnelList = h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, t('Tunnels to other networks')), btn(t('Add'), () => tunnelForm(-1, {}), 'primary')),
     table([t('Name'), t('Address of the other side'), t('Networks of the other side'), t('Status'), ''], tunnels.map((x, n) => { const cell = h('td', {}, x.disabled ? badge('warn', t('Turned off')) : '…'); cells.set('t-' + x.id, cell); return h('tr', { class: x.disabled ? 'off' : '' }, td(x.name), td(x.peer || t('It connects to us'), x.peer ? 'mono' : ''), td((x.remote || []).join(', '), 'mono'), cell,
       td(h('span', { class: 'row tools' }, tool('edit', t('Edit'), () => tunnelForm(n, x)), tool('del', t('Delete'), () => confirm(t('Delete {0}?', x.name)) && act(() => save(o => { o.tunnels.splice(n, 1); })))))); }), t('No tunnels.')));

@@ -163,7 +163,7 @@ window.AISENSE_LANG.vi = {
   "<b>Khuyến nghị:</b> cài từ <code>ubuntu-26.04.1-live-server-amd64.iso</code> hoặc mới hơn, chọn <b>Ubuntu Server (minimized)</b>. Máy nhẹ hơn, ít phần mềm phải cập nhật và chạy ổn định.",
   "Cài xong bạn có: chặn kẻ dò cổng và đoán mật khẩu; chặn trang độc hại, quảng cáo theo danh sách; mã hóa câu hỏi tên miền (DNS over TLS, có sẵn tùy chọn bật tắt), điều modem nhà mạng thường không có; vào nhà từ xa qua VPN; thấy mỗi máy đang làm gì. Tường lửa không thay được bản cập nhật, phần mềm diệt virus, mật khẩu mạnh và sự cẩn thận trước thư lừa.",
   "<b>Cài Ubuntu Server</b> lên máy: khởi động từ USB rồi trả lời các câu hỏi trên màn hình. Ổ đĩa của máy sẽ bị xóa hết.",
-  "<b>Cài AiSense:</b> tải file <code>.tar.gz</code> và <code>.sha256</code> ở trang <a href=\"https://github.com/vanthoi/AiSense/releases\">Releases</a> rồi chép dán các lệnh dưới đây, thay X.Y.Z bằng số phiên bản bạn tải. Khi được hỏi, chọn cổng nào cắm Internet, cổng nào cắm mạng trong nhà hay công ty.",
+  "<b>Cài AiSense:</b> tải file <code>.tar.gz</code> và <code>.sha256</code> ở trang <a href=\"https://github.com/vanthoi/AiSense/releases\">Releases</a> rồi chép dán các lệnh dưới đây, ghi số phiên bản bạn tải vào dòng đầu. Khi được hỏi, chọn cổng nào cắm Internet, cổng nào cắm mạng trong nhà hay công ty.",
   "<b>Làm tiếp trên trình duyệt:</b> sau khi máy khởi động lại, mọi việc còn lại làm trên trang web.",
   "Chép",
   "Sau đó mở <code>https://&lt;địa chỉ LAN&gt;:8443</code>. Chứng chỉ tự ký nên trình duyệt sẽ cảnh báo.",

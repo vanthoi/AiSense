@@ -64,6 +64,7 @@ linked() { printf '#!/bin/sh\ncase "$1$2" in version) echo %s;; version--pppoe) 
 machine ""; linked "$R/usr/local/sbin/aisense" 1.0.0 aaa; linked "$W/pkg/aisense" 2.0.0 aaa
 ok "the same PPPoE code: it is not cut"    sh -c "sh $SCRIPT apply $W/pkg --yes && ! grep -q 'try-restart aisense-pppoe' $W/calls"
 machine ""; linked "$R/usr/local/sbin/aisense" 1.0.0 aaa; linked "$W/pkg/aisense" 2.0.0 bbb
+ok "asked for on the page: started again" sh -c ": > $W/calls && AISENSE_PPPOE_RESTART=1 sh $SCRIPT apply $W/pkg --yes && grep -q 'try-restart aisense-pppoe' $W/calls"
 ok "other PPPoE code: started again"       sh -c "sh $SCRIPT apply $W/pkg --yes && grep -q 'try-restart aisense-pppoed' $W/calls"
 machine ""
 ok "a version that works stays"            apply

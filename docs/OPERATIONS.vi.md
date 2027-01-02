@@ -10,7 +10,8 @@ AiSense hỏi `vanthoi/AiSense` trên GitHub mỗi ngày. Bạn chưa đồng ý
 - **Cài tay** (máy đang chạy 0.22.0 trở về trước phải làm một lần, vì chưa có nút cập nhật): tải bản mới, sao lưu (Chẩn đoán, Sao lưu & khôi phục), rồi chạy lệnh dưới đây. Card và cấu hình giữ nguyên; lỗi thì cũng tự quay lại.
 
 ```bash
-tar xzf aisense-X.Y.Z-linux-amd64.tar.gz && cd aisense-X.Y.Z-linux-amd64
+V=0.22.7   # số phiên bản cần cài
+tar xzf aisense-$V-linux-amd64.tar.gz && cd aisense-$V-linux-amd64
 sudo ./install.sh --lang vi
 ```
 
@@ -77,12 +78,11 @@ Có hai cách gỡ. Cả hai đều xóa chương trình, dịch vụ và quy t�
 1. Ngồi trước máy, hoặc mở console (máy ảo, IPMI). Sau khi gỡ, **địa chỉ IP của máy có thể đổi** và phiên SSH hay trang web đang mở sẽ không nối lại được.
 2. Nếu máy đang làm tường lửa cho cả mạng: cắm thiết bị thay thế trước, vì sau khi gỡ và khởi động lại, mạng trong không còn được cấp địa chỉ và không ra Internet qua máy này.
 3. Vào **Chẩn đoán › Sao lưu & khôi phục**, tải một **file sao lưu** về máy tính của bạn và ghi lại mật khẩu sao lưu. Kể cả khi định giữ cấu hình, nên có bản này.
-4. Tìm thư mục gói đã giải nén (`aisense-X.Y.Z-linux-amd64`). Không còn thì tải lại **đúng phiên bản đang chạy** ở [trang Releases](https://github.com/vanthoi/AiSense/releases); xem phiên bản bằng lệnh `aisense version`.
+4. Tìm thư mục gói đã giải nén (`aisense-*-linux-amd64`). Không còn thì tải lại **đúng phiên bản đang chạy** ở [trang Releases](https://github.com/vanthoi/AiSense/releases); xem phiên bản bằng lệnh `aisense version`.
 
 ### Gỡ sạch
 1. Vào thư mục gói và chạy:
 ```
-cd aisense-X.Y.Z-linux-amd64
 sudo ./uninstall.sh --purge
 ```
 2. Đợi dòng báo đã gỡ cùng cài đặt, tài khoản và nhật ký.
@@ -116,7 +116,6 @@ Dòng thứ hai chỉ gồm ví dụ các gói của dịch vụ; gói nào máy
 ### Gỡ giữ cấu hình
 1. Vào thư mục gói và chạy:
 ```
-cd aisense-X.Y.Z-linux-amd64
 sudo ./uninstall.sh --keep
 ```
 2. Đợi dòng báo đã gỡ, cài đặt còn trong `/etc/aisense`, `/var/lib/aisense`.
@@ -134,7 +133,8 @@ Những thứ được giữ:
 ### Cài lại sau khi gỡ giữ cấu hình
 1. Dùng gói **cùng phiên bản hoặc mới hơn**, trên đúng máy đó, không cài lại Ubuntu (khóa giải mã mật khẩu gắn với bản Ubuntu đang có):
 ```
-cd aisense-X.Y.Z-linux-amd64
+V=0.22.7   # số phiên bản cần cài
+cd aisense-$V-linux-amd64
 sudo ./install.sh --lang vi
 ```
 2. Trình cài hỏi **có dùng lại cài đặt cũ không**. Trả lời `y` (hoặc Enter) để dùng lại. Trả lời `n` thì bộ cũ được cất sang `/etc/aisense.old-<ngày>` và cài như máy mới.

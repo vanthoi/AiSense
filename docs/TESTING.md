@@ -8,7 +8,7 @@ This page records what was tested, how, what passed and what has **not** been te
 
 | Level | What it does | How to run |
 |---|---|---|
-| Unit tests | Settings, rule generation, protocols, web API, access control (356 test functions; a few need a real RADIUS or LDAP server) | `make test` |
+| Unit tests | Settings, rule generation, protocols, web API, access control (359 test functions; a few need a real RADIUS or LDAP server) | `make test` |
 | Network tests | Real packets through real nftables, dnsmasq, WireGuard, OpenVPN and strongSwan in throwaway network namespaces, without root | `make e2e` |
 | Web page tests | A headless browser drives the pages, on a desktop and a phone size | local scripts, not published |
 | Virtual machines | Ubuntu 26.04 in VMware, including a pair of firewalls | by hand and by script |
@@ -22,6 +22,19 @@ The network tests cover: the basic firewall, attack protection, WireGuard, IPv6,
 | Mini PC: Intel Core i3-N305 (8 cores), 16 GB RAM, 256 GB NVMe SSD, 3 × 2.5 GbE (Intel I226-V) and 2 × 10 GbE SFP+ (Intel 82599ES); Ubuntu 26.04.1 LTS, kernel 7.0 | Runs continuously as a working firewall |
 
 Tried on it: WireGuard from a phone on 5G, with the phone using the DNS of AiSense through the tunnel. PPPoE restarted while in use: IPv4 and IPv6 working again within about 10 seconds, the Dynamic DNS name updated, VPN devices connected again.
+
+## Version 0.22.8 (2 January 2027)
+
+Tested on virtual machines; the update itself also on the real machine.
+
+| Test | Result |
+|---|---|
+| Full network tests | 703 passed, none failed |
+| Every edit form saved without a change, on a configuration that uses most features | One fault found (Wi-Fi), fixed |
+| Settings removed, then Apply: no service file left behind | Passed |
+| A pass rule or port forward removed: its connections end, the others stay | Passed |
+| An Ubuntu update of a library PPPoE uses leaves PPPoE connected | Passed |
+| Update on the real machine with PPPoE restarted as asked | Passed: PPPoE back within seconds |
 
 ## Version 0.22.7 (2 January 2027)
 

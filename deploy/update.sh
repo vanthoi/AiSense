@@ -173,7 +173,7 @@ apply() {
     else
         (cd "$dir" && AISENSE_ON_TRIAL=1 ./install.sh "$@") >>"$LOG" 2>&1
     fi || { back "the installation failed"; return 1; }
-    if differs "$KEEP/aisense" "$BIN"; then
+    if [ -n "${AISENSE_PPPOE_RESTART:-}" ] || differs "$KEEP/aisense" "$BIN"; then
         restart_others
     else
         say "PPPoE is unchanged and keeps running"

@@ -31,11 +31,12 @@ Three steps: **(1)** install Ubuntu Server on the machine (start it from a USB s
 
 Needs **Ubuntu Server 26.04 or newer** (choose *minimized*), a 64-bit machine (x86-64, or ARM64, not yet tried on real hardware), **at least 2 network cards**, dedicated to this. The package brings what it needs, so it installs without Internet.
 
-Download the `.tar.gz` and `.tar.gz.sha256` files from [Releases](https://github.com/vanthoi/AiSense/releases) and replace `X.Y.Z` with the version:
+Download the `.tar.gz` and `.tar.gz.sha256` files from [Releases](https://github.com/vanthoi/AiSense/releases). In the first line, put the version you downloaded:
 
 ```bash
-sha256sum -c aisense-X.Y.Z-linux-amd64.tar.gz.sha256   # must say OK
-tar xzf aisense-X.Y.Z-linux-amd64.tar.gz && cd aisense-X.Y.Z-linux-amd64
+V=0.22.7   # the version to install
+sha256sum -c aisense-$V-linux-amd64.tar.gz.sha256   # must say OK
+tar xzf aisense-$V-linux-amd64.tar.gz && cd aisense-$V-linux-amd64
 sudo ./install.sh          # asks whether to assign cards automatically or by hand
 sudo reboot
 ```

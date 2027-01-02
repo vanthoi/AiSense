@@ -2,6 +2,19 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
+## 0.22.8 (02/01/2027)
+
+**Sửa**
+- Ubuntu cập nhật thư viện mà PPPoE dùng không còn làm PPPoE bị khởi động lại; lần khởi động sau nó mới dùng thư viện mới.
+- Mất kết nối với tường lửa, trang không còn bảo kiểm tra VPN; khi khởi động lại thì đếm giây.
+- Lưu mạng Wi-Fi mà không đổi gì không còn chuyển nó vào LAN.
+- Từ chối giá trị thời gian chặn và múi giờ quá lớn; bản lưu của danh sách chặn đã xóa được dọn.
+
+**Thêm**
+- Xóa hoặc thu hẹp quy tắc, chuyển tiếp cổng, quyền VPN thì cắt các kết nối đang dùng quyền đó.
+- Khi cập nhật AiSense có thể tích để khởi động lại luôn PPPoE.
+- Thêm giải thích dưới các ô nhập và sau nút "i".
+
 ## 0.22.7 (02/01/2027)
 
 **Sửa**

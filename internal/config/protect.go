@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"time"
 )
@@ -49,6 +50,10 @@ func (p Protect) BanTime() time.Duration {
 }
 
 func (p Protect) validate() error {
+	// WithDefaults cuts this one to a week; what was typed is what is checked.
+	if p.BanMinutes > 10080 {
+		return errors.New("blocking time in minutes: at most 10080, which is a week")
+	}
 	d := p.WithDefaults()
 	for _, f := range []struct {
 		name     string

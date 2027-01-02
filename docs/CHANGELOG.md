@@ -2,6 +2,19 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
+## 0.22.8 (2 January 2027)
+
+**Fixed**
+- PPPoE is no longer restarted by an Ubuntu update of a library it uses; it takes the new one the next time it is started.
+- The page no longer says to check the VPN when it loses the firewall; a restart is counted in seconds.
+- Saving a Wi-Fi network without a change no longer moves it into the LAN.
+- Blocking time and time zone values that are too large are refused; the saved copy of a deleted block list is removed.
+
+**Added**
+- Deleting or tightening a rule, port forward or VPN permission ends the connections that used it.
+- Updating AiSense can restart PPPoE too, if ticked.
+- More explanations under fields and behind "i".
+
 ## 0.22.7 (2 January 2027)
 
 **Fixed**

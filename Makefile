@@ -4,7 +4,7 @@ ifneq ($(wildcard $(RAM)),)
 export GOCACHE := $(RAM)
 endif
 export CGO_ENABLED := 0
-VERSION := 0.22.7
+VERSION := 0.22.8
 # One package for every processor, see install.sh. The name stays: installed
 # versions look for it.
 PKG := aisense-$(VERSION)-linux-amd64
@@ -21,8 +21,8 @@ test:
 # Real kernel test in throwaway network namespaces; needs nft and dnsmasq, not root.
 e2e: build
 	go build -o dist/pwhash ./test/pwhash
-	@for t in e2e guard vpn ipv6 wans samewan site wanback rescue block upnp igmp openvpn ipsec nat advanced usage letsencrypt portal pppoeserver update; do (test/$$t.sh > dist/$$t.log 2>&1; echo $$? > dist/$$t.rc) & done; wait; \
-	for t in e2e guard vpn ipv6 wans samewan site wanback rescue block upnp igmp openvpn ipsec nat advanced usage letsencrypt portal pppoeserver update; do cat dist/$$t.log; done; [ "$$(cat dist/e2e.rc dist/guard.rc dist/vpn.rc dist/ipv6.rc dist/wans.rc dist/samewan.rc dist/site.rc dist/wanback.rc dist/rescue.rc dist/block.rc dist/upnp.rc dist/igmp.rc dist/openvpn.rc dist/ipsec.rc dist/nat.rc dist/advanced.rc dist/usage.rc dist/letsencrypt.rc dist/portal.rc dist/pppoeserver.rc dist/update.rc | tr -d '\n')" = 000000000000000000000 ]
+	@for t in e2e guard vpn ipv6 wans samewan site wanback rescue block upnp igmp openvpn ipsec nat advanced usage letsencrypt portal pppoeserver cut update; do (test/$$t.sh > dist/$$t.log 2>&1; echo $$? > dist/$$t.rc) & done; wait; \
+	for t in e2e guard vpn ipv6 wans samewan site wanback rescue block upnp igmp openvpn ipsec nat advanced usage letsencrypt portal pppoeserver cut update; do cat dist/$$t.log; done; [ "$$(cat dist/e2e.rc dist/guard.rc dist/vpn.rc dist/ipv6.rc dist/wans.rc dist/samewan.rc dist/site.rc dist/wanback.rc dist/rescue.rc dist/block.rc dist/upnp.rc dist/igmp.rc dist/openvpn.rc dist/ipsec.rc dist/nat.rc dist/advanced.rc dist/usage.rc dist/letsencrypt.rc dist/portal.rc dist/pppoeserver.rc dist/cut.rc dist/update.rc | tr -d '\n')" = 0000000000000000000000 ]
 
 plugin-example: build
 	cd dist && ./aisense plugin pack ../examples/plugin-hello

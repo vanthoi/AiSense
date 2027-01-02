@@ -72,12 +72,11 @@ There are two ways. Both remove the program, its services and its firewall rules
 1. Sit at the machine, or open its console (virtual machine, IPMI). After removal **the machine's IP address may change**, and an open SSH session or web page will not reconnect.
 2. If the machine is the firewall of a whole network, put the replacement in place first: after removal and a restart the inside network gets no addresses and no Internet through this machine.
 3. In **Diagnostics › Backup & restore**, download a **backup file** to your computer and note its password. Do this even if you mean to keep the settings.
-4. Find the unpacked package folder (`aisense-X.Y.Z-linux-amd64`). If it is gone, download **the version that is running** from the [Releases page](https://github.com/vanthoi/AiSense/releases); `aisense version` tells which.
+4. Find the unpacked package folder (`aisense-*-linux-amd64`). If it is gone, download **the version that is running** from the [Releases page](https://github.com/vanthoi/AiSense/releases); `aisense version` tells which.
 
 ### Clean removal
 1. Go to the package folder and run:
 ```
-cd aisense-X.Y.Z-linux-amd64
 sudo ./uninstall.sh --purge
 ```
 2. Wait for the line saying it was removed with its settings, accounts and logs.
@@ -111,7 +110,6 @@ The second line only gives examples of service packages; leave out what your mac
 ### Removal keeping settings
 1. Go to the package folder and run:
 ```
-cd aisense-X.Y.Z-linux-amd64
 sudo ./uninstall.sh --keep
 ```
 2. Wait for the line saying it was removed and its settings are still in `/etc/aisense` and `/var/lib/aisense`.
@@ -129,7 +127,8 @@ What is kept:
 ### Install again after keeping settings
 1. Use a package of **the same or a newer version**, on the same machine, without reinstalling Ubuntu (the key that opens the passwords belongs to this Ubuntu installation):
 ```
-cd aisense-X.Y.Z-linux-amd64
+V=0.22.7   # the version to install
+cd aisense-$V-linux-amd64
 sudo ./install.sh
 ```
 2. The installer asks **whether to use the earlier settings again**. Answer `y` (or Enter). With `n` they are moved aside to `/etc/aisense.old-<date>` and you get a new installation.

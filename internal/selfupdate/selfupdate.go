@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -130,7 +131,9 @@ func (u *Updater) Failed() *Result {
 }
 
 // Install begins the update to r and returns at once.
-func (u *Updater) Install(r update.Release) error {
+// pppoe asks for the PPPoE services to be started again even when the new
+// version did not change them.
+func (u *Updater) Install(r update.Release, pppoe ...bool) error {
 	if r.Package == "" {
 		return errors.New("this release cannot be installed from here: it has no signed package")
 	}
@@ -147,7 +150,7 @@ func (u *Updater) Install(r update.Release) error {
 	u.stage, u.err = "downloading", ""
 	u.mu.Unlock()
 	go func() {
-		err := u.run(r)
+		err := u.run(r, slices.Contains(pppoe, true))
 		u.mu.Lock()
 		defer u.mu.Unlock()
 		// From here on update.sh tells, by its own files.
@@ -160,7 +163,7 @@ func (u *Updater) Install(r update.Release) error {
 	return nil
 }
 
-func (u *Updater) run(r update.Release) error {
+func (u *Updater) run(r update.Release, pppoe bool) error {
 	ctx, end := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer end()
 	// Where it comes from stands in the log, which the page shows.
@@ -197,7 +200,11 @@ func (u *Updater) run(r update.Release) error {
 		return fmt.Errorf("the package holds version %q, not %s; nothing was installed", v, r.Version)
 	}
 	trace.Detail("installing version %s", r.Version)
-	if err := u.Start("systemd-run", "--quiet", "--collect", "--unit=aisense-update", "--setenv=AISENSE_FROM="+r.Package, "/bin/sh", u.Script, "apply", root, "--yes"); err != nil {
+	args := []string{"--quiet", "--collect", "--unit=aisense-update", "--setenv=AISENSE_FROM=" + r.Package}
+	if pppoe {
+		args = append(args, "--setenv=AISENSE_PPPOE_RESTART=1")
+	}
+	if err := u.Start("systemd-run", append(args, "/bin/sh", u.Script, "apply", root, "--yes")...); err != nil {
 		return err
 	}
 	for range 50 { // until it says that it runs

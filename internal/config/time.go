@@ -18,7 +18,7 @@ type Time struct {
 var reZone = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$`)
 
 func (t Time) validate() error {
-	if t.Zone != "" && !reZone.MatchString(t.Zone) {
+	if t.Zone != "" && (len(t.Zone) > 64 || !reZone.MatchString(t.Zone)) {
 		return fmt.Errorf("invalid time zone %q", t.Zone)
 	}
 	if t.Redirect && !t.Serve {
