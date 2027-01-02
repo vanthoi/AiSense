@@ -64,7 +64,7 @@ func (c *Config) moveLists() {
 	}
 }
 
-var ListGroups = []string{"", "ads", "tracking", "malware", "attack", "spam", "family", "other"}
+var ListGroups = []string{"", "ads", "tracking", "malware", "attack", "spam", "family", "country", "other"}
 
 var (
 	reGeoAccount = regexp.MustCompile(`^[0-9]{1,20}$`)

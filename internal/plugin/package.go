@@ -41,8 +41,10 @@ var Permissions = map[string]string{
 	"block":   "Block addresses of the Internet (up to 7 days for those that come back) and cut your own devices off the Internet (up to 1 hour), without asking. Never your WAN address, gateway, name servers or trusted addresses",
 	"network": "Use the network: it can send out any data it is able to read",
 	"capture": "Read all network traffic of this machine, and use the network",
+	"inline":  "When you switch it on in the settings (IPS): decide which packets pass. It then has the rights to change the network of this machine, so trust it as you trust the firewall itself",
 	"tunnel":  "Let devices of its tunnel reach your network or this firewall, as far as its settings allow",
 	"routing": "Exchange routes with routers (OSPF, BGP): their packets reach this firewall on the cards and from the addresses in its settings",
+	"filter":  "Answer the DNS of the devices you pick on its page and cut them off the Internet, and see the devices of your network",
 	"root":    "Do anything on this machine: it has full rights and can read passwords or change the firewall",
 }
 
@@ -173,6 +175,12 @@ func (m *Manifest) validate() error {
 	}
 	if m.allows("routing") && (!m.allows("root") || compare(m.MinCore, "0.22.1") < 0) {
 		return errors.New("routing needs the permission root and min_core 0.22.1 or newer")
+	}
+	if m.allows("inline") && (!m.allows("capture") || compare(m.MinCore, "0.22.7") < 0) {
+		return errors.New("inline needs the permission capture and min_core 0.22.7 or newer")
+	}
+	if m.allows("filter") && (!m.allows("network") || compare(m.MinCore, "0.22.7") < 0) {
+		return errors.New("filter needs the permission network and min_core 0.22.7 or newer")
 	}
 	seen := map[string]bool{}
 	for _, s := range m.Settings {

@@ -85,6 +85,19 @@ func (m *Manager) api(p *installed) http.Handler {
 		p.actions = nil
 		return out, nil
 	})
+	handle("PUT /v1/filter", "filter", func(r *http.Request) (any, error) {
+		var f Filter
+		if err := strict(r, &f); err != nil {
+			return nil, err
+		}
+		return true, m.setFilter(p, f)
+	})
+	handle("GET /v1/devices", "filter", func(r *http.Request) (any, error) {
+		if m.Devices == nil {
+			return []Device{}, nil
+		}
+		return m.Devices(r.Context()), nil
+	})
 	handle("GET /v1/status", "status", func(*http.Request) (any, error) {
 		c, _ := m.eng.Live()
 		return sysinfo.Read(c), nil
@@ -151,6 +164,10 @@ func (m *Manager) api(p *installed) http.Handler {
 		if err := m.eng.Quarantine(in.IP, time.Duration(in.Minutes)*time.Minute, reason); err != nil {
 			return nil, err
 		}
+		return true, nil
+	})
+	handle("POST /v1/inline", "inline", func(*http.Request) (any, error) {
+		m.heard(p)
 		return true, nil
 	})
 	handle("GET /v1/proposals", "propose", func(*http.Request) (any, error) {
@@ -234,6 +251,72 @@ type Block struct {
 	TLS  bool   `json:"tls,omitempty"`
 	// Or an address elsewhere, such as a sign-in page. https only.
 	URL string `json:"url,omitempty"`
+	// A form: fields the admin fills in and sends back under ID and Key. Text
+	// is its title, Submit the label of its button.
+	ID     string  `json:"id,omitempty"`
+	Key    string  `json:"key,omitempty"`
+	Submit string  `json:"submit,omitempty"`
+	Fields []Field `json:"fields,omitempty"`
+}
+
+// Field is one of a form.
+type Field struct {
+	Key     string   `json:"key"`
+	Label   string   `json:"label"`
+	Type    string   `json:"type"` // text | lines | check | time | many
+	Value   string   `json:"value,omitempty"`
+	Options []Choice `json:"options,omitempty"` // of many: the boxes to tick
+	Help    string   `json:"help,omitempty"`    // behind an "i"
+}
+
+// Choice is one box of a field of many.
+type Choice struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+	Icon  string `json:"icon,omitempty"` // a name in the icons of the page
+}
+
+// answers reports whether v fills in this form and nothing else.
+func (b Block) answers(v map[string]string) bool {
+	n := 0
+	for _, f := range b.Fields {
+		x, ok := v[f.Key]
+		if !ok {
+			continue
+		}
+		n++
+		switch f.Type {
+		case "check":
+			if x != "true" && x != "false" {
+				return false
+			}
+		case "time":
+			if x != "" && !reClock.MatchString(x) {
+				return false
+			}
+		case "many":
+			for _, one := range strings.Split(x, ",") {
+				if one != "" && !slices.ContainsFunc(f.Options, func(c Choice) bool { return c.Value == one }) {
+					return false
+				}
+			}
+		default:
+			if len(x) > 20000 {
+				return false
+			}
+		}
+	}
+	return n == len(v)
+}
+
+func (b Block) validForm() bool {
+	if !reKey.MatchString(b.ID) || b.Submit == "" || len(b.Fields) == 0 || len(b.Fields) > 30 || len(b.Key) > 64 {
+		return false
+	}
+	return !slices.ContainsFunc(b.Fields, func(f Field) bool {
+		return !reKey.MatchString(f.Key) || f.Label == "" || !slices.Contains([]string{"text", "lines", "check", "time", "many"}, f.Type) ||
+			len(f.Options) > 600 || slices.ContainsFunc(f.Options, func(c Choice) bool { return c.Value == "" || c.Label == "" || strings.Contains(c.Value, ",") })
+	})
 }
 
 // Button is one the admin can press on a row of a table.
@@ -256,7 +339,14 @@ type Tab struct {
 type pageData struct {
 	Blocks []Block `json:"blocks,omitempty"`
 	Tabs   []Tab   `json:"tabs,omitempty"`
+	// Icons are pictures the choices of forms show: SVG in base64, drawn in the
+	// colour of the text, so that no script or style of theirs can act.
+	Icons map[string]string `json:"icons,omitempty"`
 }
+
+var reIcon = regexp.MustCompile(`^[A-Za-z0-9+/]+={0,2}$`)
+
+var reClock = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 
 var rePath = regexp.MustCompile(`^/(([a-zA-Z0-9._~\-?=&][a-zA-Z0-9._~/\-?=&]{0,200})?)$`) // never "//host"
 
@@ -264,6 +354,8 @@ func (b Block) valid() bool {
 	switch b.Type {
 	case "heading", "text", "notice":
 		return b.Text != ""
+	case "form":
+		return b.validForm()
 	case "stats":
 		return len(b.Items) > 0
 	case "link":
@@ -297,6 +389,14 @@ func parsePage(r *http.Request) (json.RawMessage, error) {
 	}
 	if len(in.Tabs) > 8 || slices.ContainsFunc(in.Tabs, func(t Tab) bool { return t.Title == "" || len(t.Blocks) == 0 }) {
 		return nil, errors.New("at most 8 tabs, each with a title and blocks")
+	}
+	if len(in.Icons) > 400 {
+		return nil, errors.New("at most 400 icons")
+	}
+	for _, i := range in.Icons {
+		if len(i) > 24000 || !reIcon.MatchString(i) {
+			return nil, errors.New("an icon is an SVG picture in base64")
+		}
 	}
 	all := in.Blocks
 	for _, t := range in.Tabs {

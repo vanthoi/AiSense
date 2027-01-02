@@ -25,7 +25,7 @@ Ngày trong tuần và giờ, kể cả qua nửa đêm. Quy tắc chỉ tính t
 Lưu đưa thay đổi vào bản nháp. **Áp dụng** cho chạy thử; không bấm **Giữ cấu hình này** kịp thời (60 giây, 180 giây khi đổi địa chỉ) thì cấu hình cũ quay lại. Khởi động lại máy cũng quay lại.
 
 ## Nâng cao
-Hệ thống, Cài đặt chung, Nâng cao: số kết nối tối đa, thời gian giữ kết nối, lọc route tĩnh, TFTP proxy, Don't-Fragment, IP ID ngẫu nhiên, offload của card.
+Hệ thống, Cài đặt chung, Nâng cao: số kết nối tối đa, thời gian giữ kết nối, lọc route tĩnh, TFTP proxy, IP ID ngẫu nhiên, offload của card.
 
 ## Quy tắc của bạn so với quy tắc tự sinh
 
@@ -45,3 +45,23 @@ Bạn không sửa được quy tắc tự sinh, nhưng quy tắc **chặn** c�
 - **Quy tắc không bao giờ khớp** (từ bản 0.22.6): khi một quy tắc đứng trước đã bắt hết những gì quy tắc sau bắt, danh sách ghi ngay dưới quy tắc sau: "Không bao giờ khớp" (hành động khác nhau) hoặc "Thừa" (cùng hành động). Chỉ báo khi chắc chắn từ **một** quy tắc; nhiều quy tắc gộp lại mới che kín, hoặc hai alias chứa nhau, thì không báo.
 
 - **Nguồn theo địa chỉ MAC** (từ bản 0.22.5): trong ô Nguồn, chọn máy ở nhóm "Máy theo địa chỉ MAC" hoặc gõ MAC (nhiều MAC cách nhau dấu phẩy). Máy đổi IP vẫn bị quy tắc bắt. Ví dụ chặn một máy sang VLAN kế toán mà vẫn ra Internet. Chỉ đúng với máy nối thẳng vào LAN hoặc VLAN của tường lửa: sau router hay switch L3 thì tường lửa chỉ thấy MAC của thiết bị đó; MAC cũng giả được. Muốn chặn hẳn một máy cho nhanh thì dùng nút **Chặn** ở Trạng thái › DHCP leases.
+
+## Giới hạn thiết bị
+
+**Menu:** Tường lửa, Giới hạn thiết bị (từ bản 0.22.7). Dành cho camera, đầu ghi, máy kế toán...: chỉ ra được những nơi bạn liệt kê, dù quy tắc cho phép gì ("zero trust egress").
+
+- Chọn thiết bị theo MAC (gồm cả IPv4 và IPv6), địa chỉ IP hoặc dải mạng. Chỉ nhập IPv4 thì IPv6 của thiết bị đó không bị xét.
+- Nơi được phép: tên miền (gồm tên miền con), địa chỉ, dải mạng; có thể chỉ một số cổng. Để trống: không ra Internet. Mạng nội bộ, kể cả đầu kia của đường VPN, không bị ảnh hưởng.
+- Nên **Chỉ ghi log** trước: những gì lẽ ra bị chặn hiện trong log tường lửa, qua đó biết thiết bị cần nơi nào.
+- Tên miền chỉ có tác dụng khi thiết bị dùng AiSense làm DNS: AiSense ghi lại địa chỉ nó trả lời. Trang lớn dùng chung địa chỉ, nên cho một tên có thể lọt cả tên khác cùng địa chỉ.
+- Chỉ xét kết nối mới; kết nối đang mở lúc bấm Áp dụng chạy tiếp đến khi tự đóng. Thiết bị vẫn hỏi AiSense được mọi tên miền, nên không chặn được dữ liệu giấu trong câu hỏi DNS.
+- Chỉ giới hạn những gì thiết bị **tự mở ra**. Mở cổng NAT hoặc UPnP vẫn cho bên ngoài kết nối **vào** thiết bị: kiểm tra NAT và đừng cho thiết bị đó dùng UPnP.
+- Thiết bị còn nhớ câu trả lời DNS cũ: vừa cho phép một tên miền thì chờ vài phút hoặc khởi động lại thiết bị.
+
+## Máy khách
+
+- **Thiết bị lạ:** khi bật theo dõi, máy chưa từng thấy được ghi là mới và được báo. Máy đã thấy đến lúc đó coi là nội bộ.
+- Chọn **Nội bộ**, **Máy khách** hoặc **Chặn**; "Tự chuyển máy lạ vào Máy khách" là công tắc riêng, mặc định tắt.
+- **Máy khách:** dùng Internet hay không, mạng và địa chỉ nội bộ được vào, cổng Internet, giới hạn tốc độ, giờ dùng (theo Lịch), tự quên sau số ngày vắng. Không bao giờ vào trang quản trị hay SSH.
+- **Giới hạn:** máy chung switch hay Wi-Fi vẫn thấy nhau; máy giả địa chỉ của máy nội bộ thì không phát hiện được.
+- **Mạng khách:** nút trên trang Máy khách. Tạo mới là một VLAN (hoặc card rảnh) kèm địa chỉ, DHCP và quy tắc tự sinh, thu hồi khi chọn Không. Với mạng có sẵn chỉ áp giới hạn khách, quy tắc cho phép bạn tự tạo. Quy tắc của bạn không gỡ được giới hạn khách. Switch hoặc Wi-Fi phải dùng đúng số VLAN.

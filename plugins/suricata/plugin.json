@@ -2,9 +2,9 @@
  "api": 1,
  "id": "suricata",
  "name": "Suricata",
- "version": "1.0.0",
- "min_core": "0.22.1",
- "description": "Intrusion detection with Suricata and the free Emerging Threats rules: warns about connections that look like attacks or malware. It can also block the attacking address of the Internet, and cut a device of yours that shows signs of malware off the Internet for a while. Both are off until you turn them on. Needs 1 GB of free RAM or more.",
+ "version": "1.1.0",
+ "min_core": "0.22.7",
+ "description": "Intrusion detection and prevention with Suricata and the free Emerging Threats rules: warns about connections that look like attacks or malware. Switched on, it can drop such packets before they pass (IPS), block the attacking address of the Internet, and cut a device of yours that shows signs of malware off the Internet for a while. All of that is off until you turn it on. Needs 1 GB of free RAM or more.",
  "author": "AiSense",
  "menu": "services",
  "icon": "alert",
@@ -12,7 +12,8 @@
  "permissions": [
   "capture",
   "network",
-  "block"
+  "block",
+  "inline"
  ],
  "packages": [
   "suricata",
@@ -23,6 +24,31 @@
    "key": "cards",
    "label": "Cards to watch",
    "type": "cards"
+  },
+  {
+   "key": "ips",
+   "label": "IPS: drop attack packets before they pass (slower; read the help)",
+   "type": "check"
+  },
+  {
+   "key": "ips_level",
+   "label": "IPS drops",
+   "type": "select",
+   "options": [
+    "malware",
+    "malware and attacks"
+   ],
+   "default": "malware"
+  },
+  {
+   "key": "ips_scope",
+   "label": "IPS inspects (the start only is much faster and protects less)",
+   "type": "select",
+   "options": [
+    "whole connection",
+    "start of each connection"
+   ],
+   "default": "whole connection"
   },
   {
    "key": "block",
@@ -89,20 +115,33 @@
    "Suricata does not start. Its messages are under Logs.": "Suricata không chạy được. Xem thông báo của nó trong Nhật ký.",
    "Block on alerts of level": "Chặn khi cảnh báo ở mức",
    "high and medium": "cao và vừa",
-   "Blocking": "Chặn",
+   "Blocking": "Chặn địa chỉ",
    "On": "Bật",
    "Off": "Tắt",
-   "Blocked, last 24 hours": "Đã chặn trong 24 giờ",
+   "Blocked, last 24 hours": "Địa chỉ đã chặn trong 24 giờ",
    "Only addresses of the Internet that send something here are blocked. Your own networks, WAN address, gateway and name servers never are.": "Chỉ chặn địa chỉ ngoài Internet gửi dữ liệu vào đây. Mạng nội bộ, IP WAN, gateway và DNS của bạn không bao giờ bị chặn.",
    "Blocked addresses are listed under Firewall, Attack protection, where you can let them in again. Attack protection must be on.": "Địa chỉ bị chặn hiện ở Tường lửa, Chống tấn công, có thể mở lại ở đó. Phải bật Chống tấn công.",
-   "Intrusion detection with Suricata and the free Emerging Threats rules: warns about connections that look like attacks or malware. It can also block the attacking address of the Internet, and cut a device of yours that shows signs of malware off the Internet for a while. Both are off until you turn them on. Needs 1 GB of free RAM or more.": "Phát hiện xâm nhập bằng Suricata và bộ quy tắc miễn phí Emerging Threats: cảnh báo các kết nối giống tấn công hoặc mã độc. Có thể chặn địa chỉ bên ngoài đang tấn công, và tạm cắt Internet của máy nội bộ có dấu hiệu nhiễm mã độc. Cả hai mặc định tắt, bạn bật thì mới làm. Cần trống từ 1 GB RAM.",
    "Cut off a device of yours that shows signs of malware": "Cách ly máy nội bộ có dấu hiệu nhiễm mã độc",
    "Cut off, last 24 hours": "Đã cách ly trong 24 giờ",
    "A device that is cut off loses the Internet for a while and keeps the local network. Let it out earlier under Firewall, Attack protection.": "Máy bị cách ly tạm mất Internet, vẫn dùng được mạng nội bộ. Muốn mở sớm thì vào Tường lửa, Chống tấn công.",
    "Block attacking addresses": "Chặn địa chỉ tấn công",
    "High alert: block for (minutes, 1 to 1440)": "Cảnh báo mức cao: chặn trong (phút, 1 đến 1440)",
    "Medium alert: block for (minutes, 1 to 1440)": "Cảnh báo mức vừa: chặn trong (phút, 1 đến 1440)",
-   "Cut off for (minutes, 1 to 60)": "Thời gian cách ly (phút, 1 đến 60)"
+   "Cut off for (minutes, 1 to 60)": "Thời gian cách ly (phút, 1 đến 60)",
+   "Intrusion detection and prevention with Suricata and the free Emerging Threats rules: warns about connections that look like attacks or malware. Switched on, it can drop such packets before they pass (IPS), block the attacking address of the Internet, and cut a device of yours that shows signs of malware off the Internet for a while. All of that is off until you turn it on. Needs 1 GB of free RAM or more.": "Phát hiện và ngăn chặn xâm nhập bằng Suricata và bộ quy tắc miễn phí Emerging Threats: cảnh báo các kết nối giống tấn công hoặc mã độc. Khi bạn bật: chặn gói tấn công trước khi nó đi qua (IPS), chặn địa chỉ bên ngoài đang tấn công, tạm cắt Internet của máy nội bộ có dấu hiệu nhiễm mã độc. Tất cả mặc định tắt. Cần trống từ 1 GB RAM.",
+   "IPS: drop attack packets before they pass (slower; read the help)": "IPS: chặn gói tấn công trước khi nó đi qua (mạng chậm hơn; đọc phần trợ giúp)",
+   "IPS drops": "IPS chặn loại nào",
+   "malware": "mã độc",
+   "malware and attacks": "mã độc và tấn công",
+   "IPS": "IPS",
+   "Packets dropped, last 24 hours": "Gói đã chặn trong 24 giờ",
+   "Action": "Xử lý",
+   "Dropped": "Đã chặn",
+   "Told": "Chỉ báo",
+   "IPS is on: what matches a rule marked to drop does not pass. If a site or game stops working, look here for a dropped entry. Traffic to this firewall itself is not inspected.": "IPS đang bật: gói khớp quy tắc chặn thì không đi qua. Trang web hay game bị lỗi thì tìm dòng \"Đã chặn\" ở đây. Lưu lượng vào chính tường lửa không được kiểm tra.",
+   "IPS inspects (the start only is much faster and protects less)": "IPS xét (chỉ phần đầu thì nhanh hơn nhiều, bảo vệ ít hơn)",
+   "whole connection": "toàn bộ kết nối",
+   "start of each connection": "phần đầu mỗi kết nối"
   }
  }
 }

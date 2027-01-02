@@ -82,6 +82,11 @@ func (s *Server) load(r *http.Request, file []byte, password string) (any, error
 			notes = append(notes, fmt.Sprintf("Sites, apps and device names: %v", err))
 		}
 	}
+	if len(c.Guests) > 0 && s.Guests != nil {
+		if err := s.Guests.Import(c.Guests); err != nil {
+			notes = append(notes, fmt.Sprintf("New devices and guests: %v", err))
+		}
+	}
 	if len(c.Announced) > 0 && s.Announced != nil {
 		s.Announced.Import(c.Announced)
 	}

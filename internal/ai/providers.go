@@ -163,7 +163,7 @@ func (a *Assistant) openaiTurn(ctx context.Context, key, model string, items []j
 			}
 			switch x.Type {
 			case "function_call":
-				results = append(results, raw(map[string]any{"type": "function_call_output", "call_id": x.CallID, "output": a.run(x.Name, x.Arguments)}))
+				results = append(results, raw(map[string]any{"type": "function_call_output", "call_id": x.CallID, "output": a.run(ctx, x.Name, x.Arguments)}))
 			case "message":
 				for _, c := range x.Content {
 					if c.Type == "refusal" {
@@ -226,7 +226,7 @@ func (a *Assistant) geminiTurn(ctx context.Context, key, model string, msgs []js
 			return msgs, strings.TrimSpace(m.Content), nil
 		}
 		for _, x := range m.Calls {
-			msgs = append(msgs, raw(map[string]any{"role": "tool", "tool_call_id": x.ID, "content": a.run(x.Function.Name, x.Function.Arguments)}))
+			msgs = append(msgs, raw(map[string]any{"role": "tool", "tool_call_id": x.ID, "content": a.run(ctx, x.Function.Name, x.Function.Arguments)}))
 		}
 	}
 	return nil, "", errTooMany
@@ -238,12 +238,11 @@ func raw(v any) json.RawMessage {
 }
 
 // run does one tool call; a failure is told to the model, so it can correct itself.
-func (a *Assistant) run(name, args string) string {
-	a.setActivity(name)
+func (a *Assistant) run(ctx context.Context, name, args string) string {
 	if args == "" {
 		args = "{}"
 	}
-	out, err := a.call(name, []byte(args))
+	out, err := a.use1(ctx, name, []byte(args))
 	if err != nil {
 		return "Error: " + err.Error()
 	}

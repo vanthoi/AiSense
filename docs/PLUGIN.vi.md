@@ -96,6 +96,8 @@ Cần `min_core` từ `0.22.0`:
 
 - **Thẻ con:** dùng `{"tabs": [{"title": "…", "blocks": [...]}]}` thay cho `blocks`, tối đa 8 thẻ.
 - **Mở trang web của plugin:** `{"type": "link", "text": "Open", "port": 3000, "path": "/", "tls": false}`. Luôn là địa chỉ của chính máy này; plugin chỉ chọn cổng.
+- **Quyền `filter`** (cần `network` và `min_core` 0.22.7): `GET /v1/devices` liệt kê thiết bị trong mạng và VPN (`name`, `mac`, `ips`, `vpn`); `PUT /v1/filter` với `{"port": 5300-5399, "devices": [MAC hoặc IP], "cut": [...]}` đưa DNS của `devices` về cổng đó của plugin và cắt Internet của `cut`. Giữ đến khi plugin đổi, bị tắt hoặc gỡ; không nằm trong bản sao lưu. Trang của plugin loại này chỉ quản trị viên xem được.
+- **Form** (`min_core` 0.22.7): `{"type":"form","id","key","text","submit","fields":[{"key","label","type","value","help","options":[{"value","label","icon"}]}]}`, mở bằng một nút thành hộp thoại. Kiểu: `text`, `lines`, `check`, `time`, `many`. `GET /v1/actions` trả thêm `values`; `lines` ghép bằng xuống dòng, `many` bằng dấu phẩy. `icon` là tên trong `icons` của trang (SVG dạng base64, vẽ theo màu chữ).
 - **Nút trên dòng:** bảng thêm `"keys": ["k1"]` (mỗi dòng một khóa) và `"actions": [{"id": "block", "label": "Block", "confirm": "…"}]`, tối đa 4 nút. Plugin lấy các lần bấm bằng `GET /v1/actions` (trả `[{"id":"block","key":"k1"}]` và xóa hàng đợi). Chỉ quản trị viên bấm được.
 
 **Mức nhật ký:** đặt trước dòng `<3>` cho lỗi, `<4>` cho cảnh báo, ví dụ `<4>cannot reach the server`. Dòng không có tiền tố là thông tin thường.

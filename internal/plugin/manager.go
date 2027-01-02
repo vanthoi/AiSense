@@ -33,6 +33,9 @@ type installed struct {
 	Installed time.Time         `json:"installed"`
 	Enabled   bool              `json:"enabled"`
 	Values    map[string]string `json:"values"`
+	// Filter is what a filtering plugin asked for. It is about people of the
+	// household, so it is not part of a backup.
+	Filter *Filter `json:"filter,omitempty"`
 
 	page    json.RawMessage
 	actions []Action  // buttons pressed, waiting for the plugin to fetch them
@@ -41,6 +44,7 @@ type installed struct {
 	srv     *http.Server
 	sock    net.Listener
 	seen    time.Time // last API call
+	readyAt time.Time // an intrusion prevention said it inspects
 	errors  []Fault   // newest last
 }
 
@@ -68,6 +72,10 @@ func (m *Manager) called(p *installed, call string, err error) {
 	}
 }
 
+// inline says whether the plugin stands between the cards now. Only then does
+// it get the rights that takes.
+func (p *installed) inline() bool { return p.Manifest.allows("inline") && p.Values["ips"] == "true" }
+
 // unit names the service. Two templates exist so that a plugin without the
 // network permission has no network at all.
 func (p *installed) unit() string {
@@ -75,6 +83,8 @@ func (p *installed) unit() string {
 	switch {
 	case p.Manifest.allows("root"):
 		kind = "root"
+	case p.inline():
+		kind = "ips"
 	case p.Manifest.allows("capture"):
 		kind = "cap"
 	case p.Manifest.allows("network"):
@@ -101,6 +111,8 @@ type Manager struct {
 	Version  string
 	// Published is the list of plugins used when the admin names no other.
 	Published string
+	// Devices lists what a filtering plugin may choose from.
+	Devices func(context.Context) []Device
 
 	eng   *engine.Engine
 	logs  *netlog.Store
@@ -184,7 +196,7 @@ func (m *Manager) save() error {
 	m.mu.Lock()
 	out := map[string]*installed{}
 	for id, p := range m.plugins {
-		n := &installed{Manifest: p.Manifest, Source: p.Source, SHA256: p.SHA256, Installed: p.Installed, Enabled: p.Enabled, Values: maps.Clone(p.Values)}
+		n := &installed{Manifest: p.Manifest, Source: p.Source, SHA256: p.SHA256, Installed: p.Installed, Enabled: p.Enabled, Values: maps.Clone(p.Values), Filter: p.Filter}
 		n.eachPassword(secret.Seal)
 		out[id] = n
 	}
@@ -364,6 +376,7 @@ func (m *Manager) Install(token string, packages func([]string) error) (failed e
 	n := &installed{Manifest: p.Manifest, Source: p.Source, SHA256: p.SHA256, Installed: time.Now(), Enabled: true, Values: map[string]string{}}
 	if old != nil {
 		n.Enabled = old.Enabled
+		n.Filter = old.Filter
 		for _, s := range n.Manifest.Settings { // keep settings that still make sense
 			if v, ok := old.Values[s.Key]; ok && s.check(v) == nil {
 				n.Values[s.Key] = v
@@ -491,9 +504,13 @@ func (m *Manager) SetValues(id string, v map[string]string) error {
 		}
 		next[s.Key] = x
 	}
+	was := p.unit()
 	m.mu.Lock()
 	p.Values = next
 	m.mu.Unlock()
+	if p.Enabled && p.unit() != was { // other rights: another service
+		m.logIf(m.run("", "systemctl", "stop", was))
+	}
 	if err := m.save(); err != nil || !p.Enabled {
 		return err
 	}
@@ -633,6 +650,13 @@ func (m *Manager) Page(id string) (*Page, error) {
 	return &Page{p.page, p.Manifest.Translations}, nil
 }
 
+// Private reports whether the page of a plugin is for administrators alone: a
+// filtering plugin shows what people of the household do.
+func (m *Manager) Private(id string) bool {
+	p, err := m.get(id)
+	return err == nil && p.Manifest.allows("filter")
+}
+
 // Unit returns the plugin's service name, for reading its journal.
 func (m *Manager) Unit(id string) (string, error) {
 	p, err := m.get(id)
@@ -679,7 +703,9 @@ func (m *Manager) Decide(id string, approve bool) error {
 // Action is a button of the plugin's page that the admin pressed.
 type Action struct {
 	ID  string `json:"id"`
-	Key string `json:"key"` // of the row
+	Key string `json:"key"` // of the row or the form
+	// Values are the fields of a form; a list is joined with commas.
+	Values map[string]string `json:"values,omitempty"`
 }
 
 // Press queues a button for the plugin.
@@ -711,6 +737,15 @@ func offered(page json.RawMessage, a Action) bool {
 		blocks = append(blocks, t.Blocks...)
 	}
 	for _, b := range blocks {
+		if b.Type == "form" {
+			if b.ID == a.ID && b.Key == a.Key && b.answers(a.Values) {
+				return true
+			}
+			continue
+		}
+		if a.Values != nil {
+			continue
+		}
 		if slices.ContainsFunc(b.Actions, func(x Button) bool { return x.ID == a.ID }) && slices.Contains(b.Keys, a.Key) {
 			return true
 		}

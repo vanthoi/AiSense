@@ -94,6 +94,9 @@ func (s *Server) content() (*backup.Content, error) {
 	if s.Activity != nil {
 		content.Monitoring = s.Activity.Export()
 	}
+	if s.Guests != nil {
+		content.Guests = s.Guests.Export()
+	}
 	if s.Announced != nil {
 		content.Announced = s.Announced.Names()
 	}

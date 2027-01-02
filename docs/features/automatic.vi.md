@@ -38,7 +38,7 @@ Với AiSense, bạn chỉ cần **bật chức năng mình cần** (DHCP, mở 
 
 - Quy tắc chặn của bạn vẫn được xét trước các quy tắc mở sẵn cho DNS và giờ.
 - Trả lời của kết nối đã được cho phép thì tự đi qua: không cần viết quy tắc chiều về.
-- Gói hỏng (invalid) bị bỏ.
+- Gói hỏng (invalid) bị chặn.
 
 > **Lưu ý:** Thêm quy tắc chặn mới không cắt các kết nối đã mở từ trước; chúng kết thúc khi đóng. Riêng quy tắc theo lịch khi đến giờ chặn thì cắt luôn.
 
@@ -51,17 +51,17 @@ Không cần cấu hình gì, chống tấn công đã chạy trên WAN với c�
 |Mở nhiều kết nối SSH|quá 6 lần mỗi phút từ WAN|Khóa 60 phút|
 |Kẻ quay lại|lần 2, 3, từ lần 4|Khóa 6 giờ, 24 giờ, 7 ngày|
 |Máy trong LAN dò mật khẩu|sai 5 lần|Cấm SSH và trang quản trị 15 phút, Internet vẫn dùng được|
-|Cổng đã mở ra ngoài|300 kết nối mới/phút và 200 kết nối đang mở mỗi địa chỉ; 300 kết nối mới/giây tổng cộng|Bỏ phần vượt|
-|Dội ping|quá 10 gói mỗi giây|Bỏ phần vượt|
+|Cổng đã mở ra ngoài|300 kết nối mới/phút và 200 kết nối đang mở mỗi địa chỉ; 300 kết nối mới/giây tổng cộng|Chặn phần vượt|
+|Dội ping|quá 10 gói mỗi giây|Chặn phần vượt|
 
 - Với IPv6, kẻ tấn công bên ngoài bị tính theo cả dải /64.
 - Chỉ xét kết nối do phía ngoài mở, nên kẻ giả địa chỉ (ví dụ giả máy chủ DNS) không lừa được tường lửa khóa nhầm.
 - Quy tắc nạp lại thì địa chỉ đang bị khóa vẫn bị khóa.
 
 ## Địa chỉ bị cấm: chặn ngay ở cửa, chừa chỗ cho người dùng thật
-Danh sách cấm đứng **đầu tiên**, trước port forward và trước mọi quy tắc của bạn. Đã bị cấm thì gói bị bỏ ngay, không tốn thêm bước xét quy tắc, đếm giới hạn hay theo dõi nào.
+Danh sách cấm đứng **đầu tiên**, trước port forward và trước mọi quy tắc của bạn. Đã bị cấm thì gói bị chặn ngay, không tốn thêm bước xét quy tắc, đếm giới hạn hay theo dõi nào.
 
-- Gói đến từ địa chỉ bị cấm → **bỏ ngay**, kể cả thuộc kết nối họ đã mở trước đó.
+- Gói đến từ địa chỉ bị cấm → **chặn ngay**, kể cả thuộc kết nối họ đã mở trước đó.
 - Quy tắc Cho phép hay port forward của bạn **không** làm địa chỉ đang bị cấm lọt vào.
 - Chỉ xét chiều do phía ngoài mở: trả lời cho kết nối do mạng của bạn mở không bị chặn.
 - Cấm theo mức: lần đầu 60 phút, quay lại thì 6 giờ, 24 giờ, rồi 7 ngày; hết hạn tự mở, không phải dọn tay. Đổi các mức này ở Tường lửa › Chống tấn công.

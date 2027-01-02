@@ -28,6 +28,7 @@ Under Backup & restore, choose the pfSense backup file (`config.xml`). You say w
 | Host name, time zone, time servers | Yes | |
 | **Users and their passwords** | **No** | Never: create them by hand under Users. They are sensitive, and how pfSense stores them may change |
 | Admin password, web and SSH settings, management interface | **No** | This machine keeps its own |
+| pfBlockerNG, Suricata, Snort packages | **No** | Set up by hand: Block lists (countries too) and the Suricata plugin (IDS and IPS) |
 | Other packages, certificates no VPN uses | **No** | Set up by hand; plugins replace some packages |
 
 The report after the import says what was left out of your file, item by item. Check it, and the pages, before pressing Apply. The file holds keys and passwords: do not attach it to a GitHub issue or send it to anyone.

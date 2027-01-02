@@ -33,9 +33,12 @@ The assistant is **optional**. Without an API key nothing is sent anywhere and t
 |---|---|
 |Configuration|Cards and interfaces, aliases, rules, NAT, DHCP, DNS, routing, VPN and the other settings it may change|
 |State|Addresses, CPU, RAM, connection count, rule check results, changes made from outside|
-|Firewall log|Summaries, and single lines when needed (at most 200 at a time)|
+|Internet lines|State, pinged addresses, delay, loss|
+|Information about machines (**asks first**)|Names, IP and MAC addresses, makers, speed, traffic|
+|Connections (**asks first**)|Firewall log (at most 200 lines at a time), VPN devices and sites|
 |Plugins|Name, state and settings, without password fields|
 - It reads only while answering what you sent, and only what it needs.
+- Rows marked **asks first** tell about people: when a question needs one, a form says what would be sent. A yes holds for the conversation; after a no the AI answers without it.
 - **Removed before sending:** passwords, the PPPoE account, API keys, tokens, private and shared keys of VPNs, DDNS update addresses.
 - **Still sent:** IP addresses (your public one too), MAC addresses, device names, domain names, user names and the descriptions you typed.
 

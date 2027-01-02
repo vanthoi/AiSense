@@ -66,6 +66,7 @@ h3 { font-size: 15.5px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools { flex-wrap: nowrap; gap: 4px; justify-content: flex-end; }
 .tools .badge { flex: none; align-self: center; white-space: nowrap; }
+@media (max-width: 640px) { td .row.tools { flex-wrap: wrap; justify-content: flex-start; } }
 .between { justify-content: space-between; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .grid > .panel { margin: 0; }
@@ -160,6 +161,7 @@ label.check > span { margin: 0; color: var(--text); }
 .form h4 { margin: 8px 0 -4px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14.5px; }
 a.button { display: inline-block; padding: 8px 14px; border-radius: 8px; text-decoration: none; }
 a.button.primary { background: var(--accent); color: var(--panel); }
+a.button.small { padding: 3px 10px; font-size: 13px; white-space: nowrap; }
 .row.ask { flex-wrap: wrap; margin-top: 10px; }
 .row.ask select { width: auto; max-width: 100%; }
 .tabs { position: relative; overflow-y: hidden; display: flex; gap: 4px; overflow-x: auto; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
@@ -470,7 +472,7 @@ details.plugin > summary h3 { margin: 0; }
   dialog .form label:not(.check) { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 16px; align-items: center; }
   dialog .form label:not(.check) > span { margin: 0; }
   dialog .form label:has(> textarea) > span { align-self: start; padding-top: 8px; }
-  dialog .form > .pick:has(> .checks), dialog .form > .field > .pick:has(> .checks) { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  dialog .form > .pick:has(> .checks), dialog .form > .field > .pick:has(> .checks), dialog .form .pick:has(> .filtered) { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 16px; align-items: start; }
   dialog .form > label.check, dialog .form > .field > label.check, dialog .form > .field > .help { margin-left: 206px; }
   dialog .form .pick > label input { margin-top: 0; }
   dialog .form .pick > input { width: calc(100% - 206px); margin-left: 206px; }
@@ -630,3 +632,13 @@ dialog .hosts.all .domain { white-space: normal; overflow-wrap: anywhere; }
 /* Everything in the graph was stopped: no green, which reads as let through. */
 .blockview .timeline, .blockview .legend, .blockview .hero { --down: #e0483c; --up: #e39a12; } /* not the bars below: their colours say how much */
 p.lead.above { margin-bottom: 16px; } /* before the panels of a tab */
+/* A long list with a box above it to narrow it. */
+.filtered { display: grid; gap: 8px; min-width: 0; }
+dialog .filtered > input { margin: 0; width: 100%; }
+dialog .filtered > .checks { max-height: 40vh; overflow: auto; }
+.appicon { flex: none; width: 20px; height: 20px; align-self: center; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+.narrow-only { display: none; }
+@media (max-width: 640px) { .narrow-only { display: inline; } }
+small.block { display: block; }
+@media (max-width: 640px) { .sitelist .scrollbox { max-height: none; overflow: visible; } }
+@media (max-width: 640px) { .sitelist .cards tbody tr { padding: 3px 6px; } .sitelist .brands svg.brand { width: 20px; height: 20px; } }

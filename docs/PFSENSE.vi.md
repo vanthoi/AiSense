@@ -28,6 +28,7 @@
 | Tên máy, múi giờ, máy chủ giờ | Có | |
 | **Người dùng và mật khẩu** | **Không** | Không bao giờ: tự tạo ở mục Người dùng. Đây là dữ liệu nhạy cảm, và cách pfSense lưu có thể thay đổi |
 | Mật khẩu quản trị, cài đặt web và SSH, interface quản trị | **Không** | Máy này giữ cài đặt của nó |
+| Gói pfBlockerNG, Suricata, Snort | **Không** | Thiết lập bằng tay: Chặn theo danh sách (cả quốc gia) và plugin Suricata (IDS và IPS) |
 | Gói cài thêm khác, chứng chỉ không VPN nào dùng | **Không** | Thiết lập bằng tay; một số gói có plugin thay thế |
 
 Báo cáo sau khi nhập cho biết từng mục trong tệp của bạn đã bỏ lại. Hãy đọc báo cáo và xem các trang trước khi bấm Áp dụng. Tệp này chứa khóa và mật khẩu: đừng đính kèm vào issue GitHub hay gửi cho ai.

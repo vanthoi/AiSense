@@ -92,8 +92,15 @@ func (e *Engine) load(rs string) error {
 	if e.kernel != nil && strings.Contains(rs, "set "+compile.BanScan) {
 		bans, _ = e.kernel.Bans() // blocked addresses stay blocked
 	}
+	var keep string
+	if e.kernel != nil {
+		keep = e.learned(rs)
+	}
 	if err := e.run(rs, "nft", "-f", "-"); err != nil {
 		return err
+	}
+	if keep != "" {
+		e.logIf(e.run(keep, "nft", "-f", "-"))
 	}
 	e.loaded = rs
 	e.logIf(e.addBans(bans))

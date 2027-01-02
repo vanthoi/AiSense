@@ -263,7 +263,7 @@ var hints = map[string]string{
 	"advanced.icmp_idle":            `seconds an idle ping is kept; 0 follows optimization`,
 	"advanced.same_interface":       `do not filter traffic that comes and goes by the same interface`,
 	"advanced.tftp":                 `interfaces whose machines may use a TFTP server outside`,
-	"advanced.clear_df":             `clear the do-not-fragment bit`,
+	"advanced.clear_df":             `unused, always false`,
 	"advanced.random_id":            `randomise IP packet IDs`,
 	"advanced.alias_minutes":        `minutes between lookups of the names in aliases`,
 	"max_states":                    `most open connections; 0 is the system's choice`,

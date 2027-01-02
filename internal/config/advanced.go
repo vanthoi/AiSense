@@ -19,9 +19,11 @@ type Advanced struct {
 	// unfiltered, for networks behind another router with a way back past us.
 	SameInterface bool     `json:"same_interface,omitempty"`
 	TFTP          []string `json:"tftp,omitempty"` // interfaces whose machines may use a TFTP server outside
-	ClearDF       bool     `json:"clear_df,omitempty"`
-	RandomID      bool     `json:"random_id,omitempty"`
-	AliasMinutes  int      `json:"alias_minutes,omitempty"` // between two looks at the names in aliases
+	// ClearDF does nothing: the kernel ignores writes to the fragment bits. Kept
+	// so that settings saved with it still load.
+	ClearDF      bool `json:"clear_df,omitempty"`
+	RandomID     bool `json:"random_id,omitempty"`
+	AliasMinutes int  `json:"alias_minutes,omitempty"` // between two looks at the names in aliases
 }
 
 // AliasEvery is how often, in minutes, names in aliases are looked up.

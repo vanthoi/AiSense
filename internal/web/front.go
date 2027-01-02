@@ -242,6 +242,7 @@ func (f Front) Handler() http.Handler {
 			if r.Context().Err() == nil {
 				trace.Errorf("the core of AiSense does not answer: %v", err)
 			}
+			w.Header().Set("X-Down", "1") // the page waits instead of taking clicks
 			reply(w, nil, httpError{503, "AiSense is restarting, try again in a moment"})
 		},
 	}

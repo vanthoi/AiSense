@@ -34,11 +34,15 @@ type watched struct {
 // told over after a quiet hour: neither one message that is easily missed, nor
 // one for every address.
 type attack struct {
-	active                bool
-	sent, last            time.Time
-	first, total, waiting int
-	example               engine.Ban
+	active       bool
+	sent, last   time.Time
+	first, total int
+	list         []engine.Ban // not told yet
 }
+
+// A line names this many of the addresses blocked for one reason and counts
+// the rest: a scan can bring thousands.
+const listed = 10
 
 // every is how often it is summed up, 0 never; it is over after that much quiet,
 // an hour when never summed up.
@@ -47,25 +51,50 @@ func (a *attack) look(now time.Time, every time.Duration, fresh []engine.Ban) (o
 	if quiet == 0 {
 		quiet = time.Hour
 	}
-	tell := func(format string, n int) {
-		out = append(out, fmt.Sprintf(format, n, a.example.IP, strings.TrimSpace(a.example.Reason)))
-		a.sent, a.waiting = now, 0
+	// One line for each reason, with its addresses, so that who reads it can
+	// judge whether to go and look; the sum comes last, and is the subject.
+	tell := func(format string) {
+		var why []string
+		ips := map[string][]string{}
+		for _, b := range a.list {
+			r := strings.TrimSpace(b.Reason)
+			if ips[r] == nil {
+				why = append(why, r)
+			}
+			ips[r] = append(ips[r], b.IP)
+		}
+		for _, r := range why {
+			l := ips[r]
+			if len(l) == 1 {
+				out = append(out, fmt.Sprintf("Blocked %s: %s", l[0], r))
+				continue
+			}
+			names := strings.Join(l[:min(len(l), listed)], ", ")
+			if len(l) > listed {
+				names += fmt.Sprintf(", +%d", len(l)-listed)
+			}
+			out = append(out, fmt.Sprintf("%d addresses blocked, %s: %s", len(l), r, names))
+		}
+		if len(a.list) > 1 {
+			out = append(out, fmt.Sprintf(format, len(a.list)))
+		}
+		a.sent, a.list = now, nil
 	}
 	if n := len(fresh); n > 0 {
-		a.example, a.last = fresh[n-1], now
+		a.last = now
+		a.list = append(a.list, fresh...)
 		if !a.active {
 			a.active, a.first, a.total = true, n, n
-			tell("%d addresses were blocked for attacking, such as %s: %s", n)
+			tell("%d addresses were blocked for attacking")
 			return
 		}
 		a.total += n
-		a.waiting += n
 	}
 	if !a.active {
 		return
 	}
-	if every > 0 && a.waiting > 0 && now.Sub(a.sent) >= every {
-		tell("The attack goes on: %d more addresses were blocked, such as %s: %s", a.waiting)
+	if every > 0 && len(a.list) > 0 && now.Sub(a.sent) >= every {
+		tell("The attack goes on: %d more addresses were blocked")
 	}
 	if now.Sub(a.last) >= quiet {
 		a.active = false
@@ -81,7 +110,20 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 	c := s.live()
 	st := sysinfo.Read(c)
 	bad := func(key, kind, text, over string) {
-		problems = append(problems, notify.Problem{Key: key, Kind: kind, Text: text, Over: over})
+		level := notify.Warn
+		if kind == "internet" && !strings.HasPrefix(key, "dns:") || kind == "services" || key == "temp" {
+			level = notify.Danger
+		}
+		icon := ""
+		switch {
+		case key == "temp":
+			icon = "🔥"
+		case strings.HasPrefix(key, "sshkeys:"):
+			icon = "🔑"
+		case strings.HasPrefix(key, "dns:"):
+			icon = "🔒"
+		}
+		problems = append(problems, notify.Problem{Key: key, Kind: kind, Text: text, Over: over, Level: level, Icon: icon})
 	}
 	for _, x := range s.gateways().WANs {
 		if x.V4.State == "down" {
@@ -104,7 +146,7 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 				continue
 			}
 			if old := w.address[i.ID]; old != "" && old != p.Addr().String() {
-				events = append(events, notify.Event{Kind: "internet", Text: fmt.Sprintf("%s has a new IP address: %s", x.Name, p.Addr())})
+				events = append(events, notify.Event{Kind: "internet", Text: fmt.Sprintf("%s has a new IP address: %s", x.Name, p.Addr()), Level: notify.Info, Icon: "🔀"})
 			}
 			w.address[i.ID] = p.Addr().String()
 			break
@@ -154,7 +196,7 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 			s.noteDisks(found)
 			for _, d := range found {
 				if d.Health == "failing" || d.Health == "watch" {
-					w.disks = append(w.disks, notify.Problem{Key: "disk:" + d.Name, Kind: "resources", Text: fmt.Sprintf("The drive %s shows signs of failing: replace it soon", d.Name)})
+					w.disks = append(w.disks, notify.Problem{Key: "disk:" + d.Name, Kind: "resources", Text: fmt.Sprintf("The drive %s shows signs of failing: replace it soon", d.Name), Level: notify.Danger})
 				}
 			}
 		}
@@ -166,7 +208,7 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 		}
 	}
 	if !w.started {
-		events = append(events, notify.Event{Kind: "system", Text: "AiSense has started: the machine or the service was restarted"})
+		events = append(events, notify.Event{Kind: "system", Text: "AiSense has started: the machine or the service was restarted", Level: notify.Info, Icon: "🔄"})
 	}
 	incidents := s.Eng.Audit().Incidents // newest first
 	for k := len(incidents) - 1; k >= 0; k-- {
@@ -189,7 +231,11 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 		w.bans = now
 		_, _, remind := c.Notify.Limits()
 		for _, text := range w.attack.look(time.Now(), remind, fresh) {
-			events = append(events, notify.Event{Kind: "security", Text: text})
+			level := notify.Danger
+			if strings.HasPrefix(text, "The attack is over") {
+				level = notify.Good
+			}
+			events = append(events, notify.Event{Kind: "security", Text: text, Level: level})
 		}
 	}
 	cut := s.Eng.CutOff()
@@ -198,7 +244,7 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 		key := x.MAC + x.Until.String()
 		held[key] = true
 		if w.started && !w.held[key] && x.Reason != "Cut off by hand" {
-			events = append(events, notify.Event{Kind: "security", Text: fmt.Sprintf("The device %s was cut off the Internet for a while: %s", x.IP, x.Reason)})
+			events = append(events, notify.Event{Kind: "security", Text: fmt.Sprintf("The device %s was cut off the Internet for a while: %s", x.IP, x.Reason), Level: notify.Danger, Icon: "⛔"})
 		}
 	}
 	w.held = held
@@ -208,7 +254,7 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 			problems = append(problems, notify.Problem{Key: "offbox", Kind: "system", Text: "The backup could not be sent elsewhere: " + st.Error, Over: "Backups are being sent elsewhere again"})
 		}
 		if v := s.release(); v.Newer && v.Version != st.Told {
-			events = append(events, notify.Event{Kind: "system", Text: fmt.Sprintf("AiSense %s is available: %s", v.Version, v.URL)})
+			events = append(events, notify.Event{Kind: "system", Text: fmt.Sprintf("AiSense %s is available: %s", v.Version, v.URL), Level: notify.Info, Icon: "🆕"})
 			s.Offbox.set(func(st *offboxState) { st.Told = v.Version })
 		}
 	}
@@ -222,7 +268,7 @@ func (s *Server) gather(w *watched) (problems []notify.Problem, events []notify.
 					if len(names) == 0 {
 						names = s.machineNames()
 					}
-					events = append(events, notify.Event{Kind: "security", Text: x.Text(cmp.Or(names[x.MAC], x.MAC))})
+					events = append(events, notify.Event{Kind: "security", Text: x.Text(cmp.Or(names[x.MAC], x.MAC)), Icon: "📤"})
 				}
 			}
 		}
@@ -246,10 +292,12 @@ func (s *Server) Notifying(ctx context.Context) {
 		}
 		c := s.live()
 		if len(notify.Channels(c.Notify)) == 0 {
+			s.takeNews() // nobody to tell
 			*w = watched{address: map[string]string{}, incident: time.Now(), started: w.started}
 			w.started = true // switching it on later is not a restart
 		} else {
 			p, e := s.gather(w)
+			e = append(e, s.takeNews()...)
 			s.Reporter.Look(c.Notify, s.Eng.Time(), p, e)
 			s.Reporter.Flush(ctx, c.Notify, c.Hostname)
 		}
@@ -272,7 +320,8 @@ func (s *Server) testNotify(r *http.Request) (any, error) {
 	if !enabled {
 		return nil, errors.New("switch this channel on and save first")
 	}
-	return true, s.Reporter.Send(r.Context(), c.Notify, channel, "AiSense "+c.Hostname+": "+i18n.In(lang, "test message"), i18n.In(lang, "This is a test. If you read it, notifications work."))
+	said := i18n.In(lang, "This is a test. If you read it, notifications work.")
+	return true, s.Reporter.Send(r.Context(), c.Notify, channel, "✅ AiSense "+c.Hostname+": "+said, "✅ "+said)
 }
 
 func (s *Server) notifyState(*http.Request) (any, error) {

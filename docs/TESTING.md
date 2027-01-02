@@ -8,7 +8,7 @@ This page records what was tested, how, what passed and what has **not** been te
 
 | Level | What it does | How to run |
 |---|---|---|
-| Unit tests | Settings, rule generation, protocols, web API, access control (about 340 test functions; a few need a real RADIUS or LDAP server) | `make test` |
+| Unit tests | Settings, rule generation, protocols, web API, access control (356 test functions; a few need a real RADIUS or LDAP server) | `make test` |
 | Network tests | Real packets through real nftables, dnsmasq, WireGuard, OpenVPN and strongSwan in throwaway network namespaces, without root | `make e2e` |
 | Web page tests | A headless browser drives the pages, on a desktop and a phone size | local scripts, not published |
 | Virtual machines | Ubuntu 26.04 in VMware, including a pair of firewalls | by hand and by script |
@@ -22,6 +22,19 @@ The network tests cover: the basic firewall, attack protection, WireGuard, IPv6,
 | Mini PC: Intel Core i3-N305 (8 cores), 16 GB RAM, 256 GB NVMe SSD, 3 × 2.5 GbE (Intel I226-V) and 2 × 10 GbE SFP+ (Intel 82599ES); Ubuntu 26.04.1 LTS, kernel 7.0 | Runs continuously as a working firewall |
 
 Tried on it: WireGuard from a phone on 5G, with the phone using the DNS of AiSense through the tunnel. PPPoE restarted while in use: IPv4 and IPv6 working again within about 10 seconds, the Dynamic DNS name updated, VPN devices connected again.
+
+## Version 0.22.7 (2 January 2027)
+
+Tested on virtual machines.
+
+| Test | Result |
+|---|---|
+| Full network tests | 685 passed, none failed |
+| Guest network on a VLAN: addresses handed out, admin page, SSH and own networks closed, a printer allowed, speed limit, hours by schedule | Passed |
+| VLAN, PPPoE, bridge, LAGG, GRE, GIF and PPPoE server assigned and removed | Passed, nothing left behind |
+| Message about an unknown device by webhook | Passed |
+| The page is locked while AiSense restarts | Passed |
+| Upgrade 0.22.6 to 0.22.7 | Passed |
 
 ## Versions 0.22.5 and 0.22.6 (31 December 2026 and 1 January 2027)
 

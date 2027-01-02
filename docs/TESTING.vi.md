@@ -8,7 +8,7 @@ Trang này ghi lại đã thử gì, thử ra sao, bài nào đạt và phần n
 
 | Mức | Làm gì | Cách chạy |
 |---|---|---|
-| Unit test | Cấu hình, sinh quy tắc, giao thức, API web, kiểm soát truy cập (khoảng 340 hàm thử; vài bài cần máy chủ RADIUS hoặc LDAP thật) | `make test` |
+| Unit test | Cấu hình, sinh quy tắc, giao thức, API web, kiểm soát truy cập (356 hàm thử; vài bài cần máy chủ RADIUS hoặc LDAP thật) | `make test` |
 | Thử mạng | Gói tin thật đi qua nftables, dnsmasq, WireGuard, OpenVPN, strongSwan thật trong network namespace tạm, không cần root | `make e2e` |
 | Thử trang web | Trình duyệt không màn hình thao tác các trang, cỡ máy tính và cỡ điện thoại | kịch bản chạy trên máy phát triển, chưa công khai |
 | Máy ảo | Ubuntu 26.04 trên VMware, gồm cả cặp hai tường lửa | bằng tay và bằng kịch bản |
@@ -22,6 +22,19 @@ Phần thử mạng gồm: tường lửa cơ bản, chống tấn công, WireGu
 | Mini PC: Intel Core i3-N305 (8 nhân), RAM 16 GB, SSD NVMe 256 GB, 3 cổng 2,5 GbE (Intel I226-V) và 2 cổng SFP+ 10 GbE (Intel 82599ES); Ubuntu 26.04.1 LTS, kernel 7.0 | Chạy liên tục làm tường lửa thật |
 
 Đã thử trên máy này: WireGuard từ điện thoại dùng 5G, điện thoại tra tên qua DNS của AiSense trong đường hầm. Khởi động lại PPPoE khi đang dùng: IPv4 và IPv6 chạy lại sau khoảng 10 giây, tên Dynamic DNS được cập nhật, thiết bị VPN nối lại được.
+
+## Bản 0.22.7 (02/01/2027)
+
+Thử trên máy ảo.
+
+| Bài thử | Kết quả |
+|---|---|
+| Toàn bộ bài thử mạng | 685 đạt, không lỗi |
+| Mạng khách trên VLAN: cấp địa chỉ, chặn trang quản trị, SSH và mạng nội bộ, cho phép máy in, giới hạn tốc độ, giờ theo lịch | Đạt |
+| Gắn rồi gỡ VLAN, PPPoE, bridge, LAGG, GRE, GIF, PPPoE server | Đạt, không còn sót |
+| Thông báo máy lạ qua webhook | Đạt |
+| Trang được khóa trong lúc AiSense khởi động lại | Đạt |
+| Nâng cấp 0.22.6 lên 0.22.7 | Đạt |
 
 ## Bản 0.22.5 và 0.22.6 (31/12/2026 và 01/01/2027)
 

@@ -8,4 +8,4 @@
 - Part of the LAN or a network of its own; machines on it can be kept apart (guests).
 - Needs a card that can be an access point, and the Ubuntu packages `hostapd` and `iw`, which the page installs when asked.
 - Without such a card, an ordinary access point on a LAN port works and needs no settings here.
-- Tried with a simulated Wi-Fi card, not yet with real hardware.
+- Tested on virtual machines.

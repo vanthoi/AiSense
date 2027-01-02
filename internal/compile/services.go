@@ -132,6 +132,9 @@ func Dnsmasq(c *config.Config) string {
 	if !any {
 		w("interface=aisense-none")
 	}
+	for _, l := range limitedDNS(c) {
+		w("%s", l)
+	}
 	return b.String()
 }
 

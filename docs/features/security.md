@@ -10,7 +10,7 @@
 - **SSH:** off, keys only or with passwords, port, keys per account. A change that locks you out is undone.
 - **SSH keys:** keys already in the Ubuntu accounts are listed on the SSH page; you accept them one by one by hand, and from then on only listed keys are let in. An unknown key is warned about (bell, Overview, notifications) and can be removed from Ubuntu right there.
 - SSH sign-ins and commands run as root are also written to a file of their own, forced to disk at once.
-- **Certificate:** self-signed by default, your own, or Let's Encrypt proven by DNS (not tried with a real domain yet).
+- **Certificate:** self-signed by default, your own, or Let's Encrypt proven by DNS (tested on virtual machines).
 - **Rule check:** rules changed from outside are restored, with the time and the changed lines recorded and sent if notifications are set up. From 0.22.5 this happens after about a second and names the program (PID, user if still running); the rules are also compared every minute. It cannot stop someone who already has root. Limits: going back does not cut open connections; a deleted table loses temporary blocks; someone with root can still stop AiSense.
 - A bad Ubuntu update is rolled back, offline too. If no rules can be loaded, WAN stays off instead of open.
 

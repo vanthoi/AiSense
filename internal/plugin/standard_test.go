@@ -39,7 +39,7 @@ func TestPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !offered(page, Action{"block", "k1"}) || offered(page, Action{"block", "k2"}) || offered(page, Action{"other", "k1"}) {
+	if !offered(page, Action{ID: "block", Key: "k1"}) || offered(page, Action{ID: "block", Key: "k2"}) || offered(page, Action{ID: "other", Key: "k1"}) {
 		t.Error("only what the page shows may be pressed")
 	}
 	for _, bad := range []string{`{}`, `{"blocks":[{"type":"text","text":"a"}],"tabs":[{"title":"A","blocks":[{"type":"text","text":"a"}]}]}`,

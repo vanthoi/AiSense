@@ -8,7 +8,7 @@ Like the Packages of pfSense: pick from the [list](https://github.com/vanthoi/Ai
 
 | Plugin | What it does |
 |---|---|
-| Suricata | Intrusion detection (IDS), can block attackers and cut off infected devices; choose the cards to watch |
+| Suricata | Intrusion detection (IDS); optional IPS (drops attack packets, from 0.22.7), blocking of attackers, cutting off infected devices |
 | ntopng | Detailed traffic analysis |
 | Tailscale | Reach your network from anywhere with a Tailscale account |
 | OSPF & BGP | Exchange routes with other routers (FRR) |

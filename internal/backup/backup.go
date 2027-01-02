@@ -17,6 +17,7 @@ import (
 	"aisense/internal/activity"
 	"aisense/internal/config"
 	"aisense/internal/engine"
+	"aisense/internal/guests"
 	"aisense/internal/plugin"
 	"aisense/internal/users"
 )
@@ -45,6 +46,8 @@ type Content struct {
 	Monitoring *activity.Kept `json:"monitoring,omitempty"`
 	// Announced are the names machines gave when asked, by hardware address.
 	Announced map[string]string `json:"announced,omitempty"`
+	// Guests are the devices and what the admin made of each.
+	Guests []guests.Device `json:"guests,omitempty"`
 	// Sync is set on what the primary of a pair sends to the secondary.
 	Sync *Sync `json:"sync,omitempty"`
 }

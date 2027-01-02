@@ -31,7 +31,18 @@ func (e *Engine) ruleset(c *config.Config) (string, error) {
 	if e.Overlays != nil {
 		over = e.Overlays()
 	}
-	return compile.Nftables(e.expand(c.At(e.now())), e.res, over...)
+	now := e.now()
+	x := e.expand(c.At(now))
+	if x.Guests.Enabled && e.GuestDevices != nil || x.Guests.Zone != "" {
+		y := *x
+		if y.Guests.Enabled && e.GuestDevices != nil {
+			y.Guests.Members, y.Guests.Addresses, y.Guests.Blocked = e.GuestDevices()
+		}
+		s := y.Schedule(y.Guests.Schedule)
+		y.Guests.Off = s != nil && !s.Active(now)
+		x = &y
+	}
+	return compile.Nftables(x, e.res, over...)
 }
 
 // schedules notes which scheduled rules count now, and returns those that have

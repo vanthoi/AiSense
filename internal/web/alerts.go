@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"aisense/internal/engine"
+	"aisense/internal/guests"
 	"aisense/internal/sysinfo"
 	"aisense/internal/trace"
 )
@@ -78,6 +79,15 @@ func (s *Server) alerts(incidents []engine.Incident, st sysinfo.Status, now time
 					names = s.machineNames()
 				}
 				out = append(out, alert{Text: w.Text(cmp.Or(names[w.MAC], w.MAC)), Page: "monitor", Time: w.Time})
+			}
+		}
+	}
+	if s.Guests != nil && s.Eng != nil {
+		if live, _ := s.Eng.Live(); live.Guests.Enabled && !live.Guests.Quiet {
+			for _, d := range s.Guests.List() {
+				if (d.Status == guests.New || d.Status == guests.Guest) && d.First.After(seen) && now.Sub(d.First) < alertsKept {
+					out = append(out, alert{Text: "New device on the network: " + deviceName(d), Page: "guests", Time: d.First})
+				}
 			}
 		}
 	}

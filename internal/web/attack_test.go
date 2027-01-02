@@ -23,7 +23,9 @@ func TestAttackNotices(t *testing.T) {
 			said = append(said, s)
 		}
 	}
-	if len(said) != 5 || !strings.HasPrefix(said[0], "1 addresses") || !strings.HasPrefix(said[1], "The attack goes on: 60 ") || !strings.HasSuffix(said[4], "150 addresses were blocked in all") {
+	// The first address at once; each hour one line for the reason and the sum;
+	// at the end the total.
+	if said[0] != "Blocked 203.0.113.5: port scan" || !strings.HasPrefix(said[1], "60 addresses blocked, port scan: 203.0.113.5, ") || !strings.HasSuffix(said[1], ", +50") || said[2] != "The attack goes on: 60 more addresses were blocked" || said[len(said)-1] != "The attack is over: 150 addresses were blocked in all" {
 		t.Fatal(len(said), said)
 	}
 	a = attack{}

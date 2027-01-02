@@ -28,14 +28,14 @@ func TestReport(t *testing.T) {
 		got = append(got, text)
 		return nil
 	}
-	lost := []Problem{{"wan", "internet", "WAN is down", "WAN is up again"}}
+	lost := []Problem{{"wan", "internet", "WAN is down", "WAN is up again", Danger, ""}}
 	at := time.Unix(1_800_000_000, 0)
 	look := func(p []Problem, e ...Event) { r.Look(n, at, p, e); r.Flush(context.Background(), n, "fw") }
 	look(lost) // once is not enough
 	look(nil)
 	look(nil)
 	look(lost)
-	look(lost, Event{"security", "not wanted"})
+	look(lost, Event{"security", "not wanted", Warn, ""})
 	look(lost) // told once only
 	if len(got) != 0 || r.Failures()["webhook"] != "no Internet" {
 		t.Fatal(got, r.Failures())

@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+"""Children: filters the web for the devices a parent picks.
+
+AiSense sends the name look-ups of those devices here and cuts them off the
+Internet when told to; everything about the children is decided and kept here.
+Nothing of it goes into a backup or into the log."""
+import asyncio, base64, datetime, http.client, ipaddress, json, os, re, socket, struct, time, urllib.request, uuid
+
+PORT = 5354
+FAMILY = ["185.228.168.168", "185.228.169.168"]  # CleanBrowsing Family Filter
+BLOCK_PAGE = ipaddress.ip_address("10.10.10.1").packed
+DATA = os.environ.get("STATE_DIRECTORY", ".")
+SOURCES = {
+    "apps": "https://adguardteam.github.io/HostlistsRegistry/assets/services.json",
+    "gambling": "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-only/hosts",
+    "bypass": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/wildcard/doh-vpn-proxy-bypass-onlydomains.txt",
+}
+KEEP_DAYS, MAX_NAMES, MAX_KIDS, SHOWN = 7, 2000, 8, 200
+FOREVER = 4e9  # "until switched off"
+# The apps children mostly use come first, the rest by name.
+POPULAR = ("youtube tiktok facebook instagram roblox discord telegram whatsapp snapchat twitter reddit twitch "
+           "netflix steam minecraft epic_games leagueoflegends playstation xboxlive nintendo pinterest chatgpt").split()
+
+
+def log(level, text):
+    print(f"<{level}>{text}", flush=True)
+
+
+class API(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(10)
+        self.sock.connect(os.environ["AISENSE_SOCKET"])
+
+
+def call(method, path, body=None):
+    c = API("aisense")
+    try:
+        c.request(method, path, None if body is None else json.dumps(body))
+        r = c.getresponse()
+        out = json.loads(r.read())
+        if r.status != 200:
+            raise RuntimeError(out.get("error"))
+        return out
+    finally:
+        c.close()
+
+
+# ---- what is kept ----
+
+def read(name, empty):
+    try:
+        with open(os.path.join(DATA, name), "rb") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return empty
+
+
+def write(name, value):
+    path = os.path.join(DATA, name)
+    with open(os.open(path + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(value, f)
+    os.replace(path + ".new", path)
+
+
+# ---- the ready-made lists ----
+
+def parse_names(data):
+    out = set()
+    for line in data.decode("utf-8", "replace").splitlines():
+        f = line.split()
+        if not f or f[0].startswith("#"):
+            continue
+        d = f[1] if len(f) > 1 and f[0] in ("0.0.0.0", "127.0.0.1") else f[0]
+        d = d.lower().strip(".")
+        d = d[2:] if d.startswith("*.") else d
+        if "." in d and d != "0.0.0.0" and d != "localhost.localdomain":
+            out.add(d)
+    return out
+
+
+def parse_apps(data):
+    """The services AdGuard keeps. Only a rule for a whole name, ||x.com^, can
+    be followed by a DNS server."""
+    out = {}
+    for s in json.loads(data)["blocked_services"]:
+        names = {m.group(1).lower() for m in (re.fullmatch(r"\|\|([^*/|^$]+\.[^*/|^$]+)\^", r) for r in s.get("rules", [])) if m}
+        if re.fullmatch(r"[a-z0-9_\-]{1,40}", s.get("id", "")) and s.get("name") and names:
+            svg = s.get("icon_svg", "")
+            icon = base64.b64encode(svg.encode()).decode() if 0 < len(svg) <= 16000 else ""
+            out[s["id"]] = (s["name"], names, icon)
+    if not out:
+        raise ValueError("no services in the file")
+    return out
+
+
+def within(names, name):
+    """Whether name, or a name above it, is in the set."""
+    while name:
+        if name in names:
+            return True
+        name = name.partition(".")[2]
+    return False
+
+
+class Lists:
+    def __init__(self):
+        self.apps, self.gambling, self.bypass, self.error = {}, set(), set(), ""
+        self.load()
+
+    def path(self, kind):
+        return os.path.join(DATA, kind + ".list")
+
+    def load(self):
+        for kind in SOURCES:
+            try:
+                with open(self.path(kind), "rb") as f:
+                    data = f.read()
+                setattr(self, kind, parse_apps(data) if kind == "apps" else parse_names(data))
+            except (OSError, ValueError, KeyError):
+                pass
+
+    def fetch(self):
+        """Downloads what is missing or a day old. A failed or damaged download
+        leaves the last good copy in use."""
+        changed, error = False, ""
+        for kind, url in SOURCES.items():
+            try:
+                if time.time() - os.path.getmtime(self.path(kind)) < 86400:
+                    continue
+            except OSError:
+                pass
+            try:
+                with urllib.request.urlopen(url, timeout=60) as r:
+                    data = r.read(20 << 20)
+                if kind == "apps":
+                    parse_apps(data)
+                elif len(parse_names(data)) < 100:
+                    raise ValueError("too few names in the file")
+                with open(self.path(kind) + ".new", "wb") as f:
+                    f.write(data)
+                os.replace(self.path(kind) + ".new", self.path(kind))
+                changed = True
+            except (OSError, ValueError, KeyError) as e:
+                error = f"A list could not be downloaded: {e}"
+                log(4, f"the {kind} list could not be fetched: {e}")
+        self.error = error
+        if changed:
+            self.load()
+
+
+# ---- the rules ----
+
+def asleep(kid, now):
+    """Whether it is in the hours without Internet: nights before a school day
+    (Sunday to Thursday), and Friday and Saturday."""
+    t, day = now.strftime("%H:%M"), (now.weekday() + 1) % 7  # 0 is Sunday
+    for days, start, end in (((0, 1, 2, 3, 4), "school_from", "school_to"), ((5, 6), "weekend_from", "weekend_to")):
+        a, b = kid.get(start), kid.get(end)
+        if not a or not b:
+            continue
+        if a < b:
+            if day in days and a <= t < b:
+                return True
+        elif day in days and t >= a or (day - 1) % 7 in days and t < b:  # past midnight
+            return True
+    return False
+
+
+def is_off(kid, now):
+    at = now.timestamp()
+    return at < kid.get("paused", 0) or asleep(kid, now) and at >= kid.get("extra", 0)
+
+
+def refused(kid, lists, name):
+    # Firefox turns its own encrypted DNS off when this name does not exist.
+    if name == "use-application-dns.net":
+        return True
+    if within(set(kid.get("block", [])), name):
+        return True
+    if any(a in lists.apps and within(lists.apps[a][1], name) for a in kid.get("apps", [])):
+        return True
+    return bool(kid.get("gambling")) and within(lists.gambling, name) or bool(kid.get("bypass")) and within(lists.bypass, name)
+
+
+# ---- DNS ----
+
+def question(p):
+    """The name asked for and where the question ends."""
+    if len(p) < 12 or p[2] & 0x80 or struct.unpack_from("!H", p, 4)[0] != 1:
+        raise ValueError("not a question")
+    labels, i = [], 12
+    while p[i]:
+        n = p[i]
+        if n > 63 or i + 1 + n > len(p) or i > 268:
+            raise ValueError("bad name")
+        labels.append(p[i + 1:i + 1 + n].decode("ascii", "replace"))
+        i += 1 + n
+    if i + 5 > len(p):
+        raise ValueError("cut short")
+    return ".".join(labels).lower(), i + 5
+
+
+def answer(q, end, code):
+    return q[:2] + bytes([0x80 | q[2] & 0x79, 0x80 | code]) + q[4:6] + bytes(6) + q[12:end]
+
+
+def final(reply):
+    """Whether the reply of this machine stands: a name of the own network
+    (it answers as the authority), or one on a block list of everybody."""
+    if len(reply) < 12:
+        return False
+    return bool(reply[2] & 0x04) or reply[3] & 0x0f == 3 or reply[6:8] != b"\0\0" and reply.endswith(BLOCK_PAGE)
+
+
+def listed(reply):
+    """Whether a reply of this machine that stands comes from a block list: the
+    block page, or a name it says itself does not exist."""
+    return reply.endswith(BLOCK_PAGE) or reply[3] & 0x0f == 3 and bool(reply[2] & 0x04)
+
+
+async def ask(server, q, tcp):
+    loop = asyncio.get_running_loop()
+    if tcp:
+        r, w = await asyncio.wait_for(asyncio.open_connection(server, 53), 3)
+        try:
+            w.write(struct.pack("!H", len(q)) + q)
+            n = struct.unpack("!H", await asyncio.wait_for(r.readexactly(2), 3))[0]
+            return await asyncio.wait_for(r.readexactly(n), 3)
+        finally:
+            w.close()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.setblocking(False)
+        s.connect((server, 53))
+        s.send(q)
+        while True:
+            reply = await asyncio.wait_for(loop.sock_recv(s, 4096), 3)
+            if reply[:2] == q[:2]:
+                return reply
+
+
+class Plugin:
+    def __init__(self):
+        self.kids = read("kids.json", {})
+        self.history = read("history.json", {})
+        self.lists = Lists()
+        self.devices, self.looked = [], 0.0
+        self.by_ip = {}
+        self.interfaces = []
+        self.dirty = False
+
+    # Which devices there are, and whose.
+    def look(self):
+        self.looked = time.monotonic()
+        self.devices = call("GET", "/v1/devices")
+        self.interfaces = call("GET", "/v1/config")["interfaces"]
+        self.by_ip = {ip: d for d in self.devices for ip in d["ips"]}
+
+    def key(self, d):
+        return "vpn:" + d["vpn"] if d.get("vpn") else d["mac"]
+
+    def whose(self, address):
+        a = str(ipaddress.ip_address(address.split("%")[0]))
+        a = a[7:] if a.startswith("::ffff:") else a
+        if a not in self.by_ip and time.monotonic() - self.looked > 1:
+            self.look()
+        d = self.by_ip.get(a)
+        if d:
+            k = self.key(d)
+            for kid_id, kid in self.kids.items():
+                if kid.get("on") and k in kid.get("devices", []):
+                    return kid_id, kid
+        return None, None
+
+    def own(self, address):
+        """The DNS server of this machine, as the device reaches it."""
+        a = ipaddress.ip_address(address.split("%")[0])
+        first = None
+        for i in self.interfaces:
+            if i["type"] == "wan" or "/" not in i["address"]:
+                continue
+            n = ipaddress.ip_interface(i["address"])
+            if a.version == 4 and a in n.network:
+                return str(n.ip)
+            first = first or str(n.ip)
+        return first
+
+    def record(self, kid_id, kid, name, blocked):
+        now = time.time()
+        if now >= kid.get("watch", 0) or "." not in name or name.endswith(".arpa"):
+            return
+        day = self.history.setdefault(kid_id, {}).setdefault(datetime.date.today().isoformat(), {})
+        x = day.get(name)
+        if x is None:
+            if len(day) >= MAX_NAMES:
+                return
+            x = day[name] = [0, 0, now, now]
+        x[0] += 1
+        x[1] += 1 if blocked else 0
+        x[3] = now
+        self.dirty = True
+
+    async def reply(self, q, address, tcp):
+        try:
+            name, end = question(q)
+        except (ValueError, IndexError):
+            return None
+        kid_id, kid = self.whose(address)
+        if kid is None:  # this port is not for other devices
+            return answer(q, end, 5)
+        no, r = refused(kid, self.lists, name), None
+        if not no:
+            mine = None
+            server = self.own(address)
+            if server:
+                try:
+                    mine = await ask(server, q, tcp)
+                except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError):
+                    pass
+            if mine is not None and (final(mine) or not kid.get("web")):
+                r, no = mine, listed(mine)
+            else:
+                # Never another server when the web is filtered: it would not filter.
+                for server in FAMILY:
+                    try:
+                        r = await ask(server, q, tcp)
+                        break
+                    except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError):
+                        pass
+                # It exists, as this machine sees it, and the family server says not.
+                no = bool(mine and r) and mine[6:8] != b"\0\0" and r[3] & 0x0f == 3
+        self.record(kid_id, kid, name, bool(no))
+        if r is not None:
+            return r
+        return answer(q, end, 3 if no else 2)
+
+    # ---- what AiSense is told ----
+
+    def filter(self):
+        now = datetime.datetime.now()
+        filtered, cut = [], []
+        have = {self.key(d): d for d in self.devices}
+        for kid in self.kids.values():
+            if not kid.get("on"):
+                continue
+            for k in kid.get("devices", []):
+                if k.startswith("vpn:"):
+                    ids = have.get(k, {}).get("ips", [])
+                else:
+                    ids = [k]
+                filtered += ids
+                if is_off(kid, now):
+                    cut += ids
+        return {"port": PORT, "devices": sorted(set(filtered)), "cut": sorted(set(cut))}
+
+    def fields(self, kid):
+        names = {self.key(d): (d["name"] or (d["ips"] or [self.key(d)])[0]) + (" (VPN)" if d.get("vpn") else "") for d in self.devices}
+        for k in kid.get("devices", []):  # one that is away keeps its box
+            names.setdefault(k, k)
+        taken = {k for other in self.kids.values() if other is not kid for k in other.get("devices", [])}
+        yes = lambda k, d=False: "true" if kid.get(k, d) else "false"
+        many = lambda key, label, options, value, help="": {"key": key, "label": label, "type": "many", "value": ",".join(value), "options": [{"value": o[0], "label": o[1], **({"icon": o[2]} if len(o) > 2 and o[2] else {})} for o in options], "help": help}
+        return [
+            {"key": "name", "label": "Name of the child", "type": "text", "value": kid.get("name", "")},
+            {"key": "on", "label": "Filtering switched on", "type": "check", "value": yes("on", True)},
+            many("devices", "Devices", [(k, n.replace(" · ", " - ")) for k, n in sorted(names.items(), key=lambda x: x[1].lower()) if k not in taken], kid.get("devices", [])),
+            {"key": "web", "label": "Block adult sites, safe search", "type": "check", "value": yes("web", True), "help": "Names are asked of CleanBrowsing Family, which sees them."},
+            {"key": "gambling", "label": "Block gambling", "type": "check", "value": yes("gambling", True)},
+            {"key": "bypass", "label": "Block VPNs and encrypted DNS", "type": "check", "value": yes("bypass", True), "help": "These are the usual ways round the filter."},
+            many("apps", "Apps to block", sorted(((i, n, i if icon else "") for i, (n, _, icon) in self.lists.apps.items()), key=lambda x: (POPULAR.index(x[0]) if x[0] in POPULAR else len(POPULAR), x[1].lower())), [a for a in kid.get("apps", []) if a in self.lists.apps]),
+            {"key": "block", "label": "Other sites to block", "type": "lines", "value": "\n".join(kid.get("block", [])), "help": "One site on each line."},
+            {"key": "school_from", "label": "No Internet from (school nights)", "type": "time", "value": kid.get("school_from", "")},
+            {"key": "school_to", "label": "until", "type": "time", "value": kid.get("school_to", "")},
+            {"key": "weekend_from", "label": "No Internet from (Friday, Saturday)", "type": "time", "value": kid.get("weekend_from", "")},
+            {"key": "weekend_to", "label": "until ", "type": "time", "value": kid.get("weekend_to", "")},
+            {"key": "always", "label": "Keep watching until switched off", "type": "check", "value": "true" if kid.get("watch", 0) >= FOREVER else "false", "help": "Records the names this child asks for. Kept 7 days."},
+        ]
+
+    def page(self):
+        now = datetime.datetime.now()
+        at = now.timestamp()
+        clock = lambda t: datetime.datetime.fromtimestamp(t).strftime("%H:%M %d/%m")
+        main = []
+        if self.lists.error:
+            main.append({"type": "notice", "text": self.lists.error})
+        if not self.kids:
+            main.append({"type": "text", "text": "Add a child, then tick the devices that are theirs. Other devices are not touched."})
+        history = []
+        for kid_id, kid in self.kids.items():
+            if not kid.get("on"):
+                state = "Switched off"
+            elif at < kid.get("paused", 0):
+                state = "Internet cut off"
+            elif is_off(kid, now):
+                state = "Hours without Internet"
+            elif asleep(kid, now):
+                state = f"More time until {clock(kid['extra'])}"
+            else:
+                state = "Internet allowed"
+            watch = kid.get("watch", 0)
+            watching = "No" if at >= watch else "Until switched off" if watch >= FOREVER else f"Until {clock(watch)}"
+            buttons = [{"id": "allow", "label": "Lift the cut"} if at < kid.get("paused", 0) else {"id": "pause", "label": "Cut off now"},
+                       {"id": "extra", "label": "30 more minutes"},
+                       {"id": "unwatch", "label": "Stop watching"} if at < watch else {"id": "watch", "label": "Watch for 24 hours"},
+                       {"id": "delete", "label": "Delete", "confirm": "Delete this child and what was recorded?"}]
+            main += [{"type": "heading", "text": kid["name"]},
+                     {"type": "table", "columns": ["State", "Devices", "Watching"], "rows": [[state, str(len(kid.get("devices", []))), watching]], "keys": [kid_id], "actions": buttons},
+                     {"type": "form", "id": "save", "key": kid_id, "text": "Change settings", "submit": "Save", "fields": self.fields(kid)}]
+            rows = [(x[3], day, name, x) for day, names in self.history.get(kid_id, {}).items() for name, x in names.items()]
+            rows.sort(reverse=True)
+            if rows:
+                history += [{"type": "heading", "text": kid["name"]},
+                            {"type": "table", "columns": ["Last", "Site", "Times", "Refused"],
+                             "rows": [[clock(t), name, str(x[0]), str(x[1])] for t, _, name, x in rows[:SHOWN]],
+                             "keys": [f"{kid_id}|{name}" for _, _, name, _ in rows[:SHOWN]],
+                             "actions": [{"id": "block", "label": "Block"}]},
+                            {"type": "form", "id": "forget", "key": kid_id, "text": "Delete the record", "submit": "Delete", "fields": [{"key": "sure", "label": "Yes, delete it", "type": "check", "value": "false"}]}]
+        if len(self.kids) < MAX_KIDS:
+            main.append({"type": "form", "id": "add", "text": "Add a child", "submit": "Add", "fields": self.fields({})})
+        return {"icons": {i: a[2] for i, a in self.lists.apps.items() if a[2]},
+                "tabs": [{"title": "Children", "blocks": main},
+                         {"title": "Record", "blocks": history or [{"type": "text", "text": "Nothing recorded. Switch watching on for a child when you need it."}]}]}
+
+    # ---- what a parent presses ----
+
+    def act(self, a):
+        what, key, v = a["id"], a.get("key", ""), a.get("values") or {}
+        now = time.time()
+        if what in ("add", "save"):
+            kid = {} if what == "add" else self.kids.get(key)
+            if kid is None or what == "add" and len(self.kids) >= MAX_KIDS:
+                return
+            name = v.get("name", "").strip()[:60]
+            if not name:
+                return
+            kid["name"] = name
+            for k in ("on", "web", "gambling", "bypass"):
+                kid[k] = v.get(k) == "true"
+            for k in ("devices", "apps"):
+                kid[k] = [x for x in v.get(k, "").split(",") if x][:300]
+            names = (re.sub(r"^[a-z]+://", "", x.lower()).split("/")[0].strip(".") for x in re.split(r"[\s,]+", v.get("block", "")))
+            kid["block"] = [x for x in names if re.fullmatch(r"[a-z0-9_.\-]{1,250}", x) and "." in x][:500]
+            for f, t in (("school_from", "school_to"), ("weekend_from", "weekend_to")):
+                both = v.get(f) and v.get(t) and v[f] != v[t]
+                kid[f], kid[t] = (v[f], v[t]) if both else ("", "")
+            if v.get("always") == "true":
+                kid["watch"] = FOREVER
+            elif kid.get("watch", 0) >= FOREVER:
+                kid["watch"] = 0
+            if what == "add":
+                self.kids[uuid.uuid4().hex[:12]] = kid
+        elif what == "block":
+            kid_id, _, name = key.partition("|")
+            kid = self.kids.get(kid_id)
+            if kid is not None and name not in kid.setdefault("block", []):
+                kid["block"].append(name)
+        elif what == "forget":
+            if v.get("sure") == "true":
+                self.history.pop(key, None)
+                self.dirty = True
+        elif key in self.kids:
+            kid = self.kids[key]
+            if what == "pause":
+                kid["paused"], kid["extra"] = FOREVER, 0
+            elif what == "allow":
+                kid["paused"] = 0
+            elif what == "extra":
+                kid["extra"], kid["paused"] = max(kid.get("extra", 0), now) + 1800, 0
+            elif what == "watch":
+                kid["watch"] = now + 86400
+            elif what == "unwatch":
+                kid["watch"] = 0
+            elif what == "delete":
+                del self.kids[key]
+                self.history.pop(key, None)
+                self.dirty = True
+        write("kids.json", self.kids)
+
+    def keep(self):
+        oldest = (datetime.date.today() - datetime.timedelta(days=KEEP_DAYS - 1)).isoformat()
+        for days in self.history.values():
+            for day in [d for d in days if d < oldest]:
+                del days[day]
+                self.dirty = True
+        if self.dirty:
+            write("history.json", self.history)
+            self.dirty = False
+
+    def tell(self):
+        call("PUT", "/v1/filter", self.filter())
+        # Each time: AiSense holds the page in memory and forgets it on a restart.
+        call("PUT", "/v1/page", self.page())
+
+
+# ---- serving ----
+
+def udp_socket(family):
+    s = socket.socket(family, socket.SOCK_DGRAM)
+    # The reply has to leave from the address the question came to.
+    if family == socket.AF_INET6:
+        s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+        s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_RECVPKTINFO, 1)
+        s.bind(("::", PORT))
+    else:
+        s.setsockopt(socket.IPPROTO_IP, getattr(socket, "IP_PKTINFO", 8), 1)
+        s.bind(("0.0.0.0", PORT))
+    s.setblocking(False)
+    return s
+
+
+async def main():
+    p = Plugin()
+    loop = asyncio.get_running_loop()
+    room = asyncio.Semaphore(128)
+    tasks = set()
+
+    def spawn(c):
+        t = loop.create_task(c)
+        tasks.add(t)
+        t.add_done_callback(tasks.discard)
+
+    async def answer_udp(s, q, source, extra):
+        async with room:
+            try:
+                r = await p.reply(q, source[0], False)
+                if r:
+                    s.sendmsg([r], extra, 0, source)
+            except Exception as e:  # one bad question must not stop the rest
+                log(4, f"a question could not be answered: {type(e).__name__}: {e}")
+
+    def received(s):
+        try:
+            q, extra, _, source = s.recvmsg(4096, 128)
+        except OSError:
+            return
+        if len(tasks) < 300:  # too many at once: the device asks again
+            spawn(answer_udp(s, q, source, extra))
+
+    async def answer_tcp(r, w):
+        try:
+            async with room:
+                n = struct.unpack("!H", await asyncio.wait_for(r.readexactly(2), 5))[0]
+                q = await asyncio.wait_for(r.readexactly(n), 5)
+                out = await p.reply(q, w.get_extra_info("peername")[0], True)
+                if out:
+                    w.write(struct.pack("!H", len(out)) + out)
+                    await w.drain()
+        except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError):
+            pass
+        finally:
+            w.close()
+
+    for family in (socket.AF_INET, socket.AF_INET6):
+        s = udp_socket(family)
+        loop.add_reader(s, received, s)
+    await asyncio.start_server(answer_tcp, "0.0.0.0", PORT)
+    await asyncio.start_server(answer_tcp, "::", PORT)
+
+    fetch, turn, failing = None, 0, ""
+    while True:
+        try:
+            if turn % 5 == 0:
+                p.look()
+                if fetch is None or fetch.done():
+                    fetch = loop.run_in_executor(None, p.lists.fetch)
+            actions = call("GET", "/v1/actions")
+            for a in actions:
+                p.act(a)
+            if actions or turn % 5 == 0:
+                p.tell()
+            if turn % 150 == 0:
+                p.keep()
+            failing = ""
+        except Exception as e:
+            if str(e) != failing:
+                failing = str(e)
+                log(3, f"{type(e).__name__}: {e}")
+        turn += 1
+        await asyncio.sleep(2)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

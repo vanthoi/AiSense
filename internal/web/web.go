@@ -40,6 +40,7 @@ import (
 	"aisense/internal/engine"
 	"aisense/internal/gateway"
 	"aisense/internal/guard"
+	"aisense/internal/guests"
 	"aisense/internal/i18n"
 	"aisense/internal/letsencrypt"
 	"aisense/internal/linktime"
@@ -108,6 +109,9 @@ type Server struct {
 	Metrics     *metrics.Store
 	Cron        *cron.Runner
 	Reporter    *notify.Reporter
+	Guests      *guests.Store
+	newsMu      sync.Mutex
+	news        []notify.Event // about new devices, still to be sent
 	ups         upsState
 	pair        pairState
 	PeerPort    int // of the other machine of a pair; 0 is the usual one
@@ -328,6 +332,8 @@ func (s *Server) Handler() http.Handler {
 		return true, s.Eng.Defaults()
 	})
 	api("GET /api/leases", s.leases)
+	api("GET /api/guests", s.guestList)
+	api("POST /api/guests/{mac}", s.guestSet)
 	api("GET /api/journal/{source}", s.journal)
 	api("GET /api/interfaces", func(*http.Request) (any, error) { c, _ := s.Eng.Live(); return sysinfo.Details(c), nil })
 	api("GET /api/internet", func(r *http.Request) (any, error) {
@@ -363,6 +369,22 @@ func (s *Server) Handler() http.Handler {
 			ai.View
 			Agreed bool `json:"agreed"`
 		}{s.AI.View(), s.aiAgreed(who(r).Name)}, nil
+	})
+	if s.AI != nil {
+		s.AI.Facts = s.assistantFacts
+	}
+	api("POST /api/ai/allow", func(r *http.Request) (any, error) {
+		var in struct {
+			ID  string
+			Yes bool
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			return nil, err
+		}
+		if in.Yes {
+			log.Printf("assistant allowed to look up private data from %s", from(r))
+		}
+		return true, s.AI.Answer(in.ID, in.Yes)
 	})
 	api("POST /api/ai/agree", func(r *http.Request) (any, error) { return true, s.aiAgree(who(r).Name, true) })
 	api("POST /api/ai/key", func(r *http.Request) (any, error) {

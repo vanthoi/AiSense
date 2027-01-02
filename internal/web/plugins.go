@@ -68,7 +68,12 @@ func (s *Server) pluginRoutes(api func(string, handler)) {
 		}
 		return m.InstallLog(), nil
 	})
-	api("GET /api/plugins/{id}/page", func(r *http.Request) (any, error) { return m.Page(r.PathValue("id")) })
+	api("GET /api/plugins/{id}/page", func(r *http.Request) (any, error) {
+		if m.Private(r.PathValue("id")) && !who(r).Admin {
+			return nil, errViewOnly
+		}
+		return m.Page(r.PathValue("id"))
+	})
 	api("POST /api/plugins/{id}/action", func(r *http.Request) (any, error) {
 		var in plugin.Action
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {

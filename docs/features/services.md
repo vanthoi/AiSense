@@ -8,6 +8,6 @@
 - **UPnP IGD & PCP:** games and programs open the ports they need, limited by your rules. Open ports are listed under Status.
 - **IGMP Proxy:** multicast such as IPTV.
 - **Wake-on-LAN:** switch a machine on from here.
-- **UPS (NUT):** on USB or from another NUT server; shuts the machine down before the battery is empty. Not tried with a real UPS yet.
+- **UPS (NUT):** on USB or from another NUT server; shuts the machine down before the battery is empty. Tested on virtual machines.
 - **Cron:** commands at set times.
 - **Service watchdog:** starts DHCP/DNS, PPPoE, networking and SSH again when they stop.

@@ -33,6 +33,7 @@ import (
 	"aisense/internal/engine"
 	"aisense/internal/gateway"
 	"aisense/internal/guard"
+	"aisense/internal/guests"
 	"aisense/internal/heartbeat"
 	"aisense/internal/i18n"
 	"aisense/internal/letsencrypt"
@@ -462,6 +463,7 @@ func serve(args []string) error {
 	pm := plugin.New(*plugins, *pluginRun, filepath.Join(p.State, "plugins.json"), version, eng, logs, engine.Exec)
 	pm.Published = "vanthoi/AiSense-Plugins"
 	eng.Overlays = pm.Overlays
+	go pm.Gate(context.Background())
 	go pm.Start()
 	c, _ := eng.Live()
 	accounts, err := users.Open(filepath.Join(dir, "users.json"), func() string { return eng.Admin().User })
@@ -525,6 +527,9 @@ func serve(args []string) error {
 		}
 	}()
 	server := &web.Server{Watch: true, SeenFile: filepath.Join(p.State, "alerts-seen"), Updater: updater, Eng: eng, Logs: logs, AI: assistant, Plugins: pm, Users: accounts, LeaseFile: *leases, Guard: watch, Logins: logins, Gateways: ways, Packages: packages, DDNS: names, DDNSNow: nameNow, TLSDir: *tlsDir, Metrics: history, Cron: tasks, Reporter: notify.NewReporter(), Offbox: web.NewOffbox(filepath.Join(p.State, "offbox"))}
+	server.Guests = guests.Open(filepath.Join(p.State, "guests.json"))
+	eng.GuestDevices = server.Guests.Members
+	pm.Devices = func(ctx context.Context) []plugin.Device { return server.FilterDevices(ctx) }
 	clean := server.BootEvents(filepath.Join(p.State, "running"), "/proc/sys/kernel/random/boot_id", "/run/aisense-boot-fallback")
 	defer clean()
 	go server.HASync(ctx)
@@ -593,6 +598,7 @@ func serve(args []string) error {
 	server.Releases.LogFile = filepath.Join(p.State, "release-check.log")
 	go server.Releases.Loop(ctx, func() *config.Config { c, _ := eng.Live(); return c })
 	go server.Notifying(ctx) // tells the owner what went wrong
+	go server.WatchGuests(ctx)
 	go server.WatchUPS(ctx)
 	go server.WatchOffbox(ctx)
 	go ping.New(version, filepath.Join(p.State, "ping.json")).Loop(ctx, func() bool { c, _ := eng.Live(); return !c.NoCount })

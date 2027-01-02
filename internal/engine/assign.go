@@ -113,7 +113,7 @@ func kernelSignature(l nic.Link, mac map[string]string, c *config.Config) string
 
 // clear takes away VLANs and bridges that c does not have or has differently,
 // so that their names are free and systemd-networkd makes them again.
-func (e *Engine) clear(c *config.Config, cards []nic.Card) error {
+func (e *Engine) clear(c, prev *config.Config, cards []nic.Card) error {
 	links, err := e.Links()
 	if err != nil {
 		return err
@@ -126,6 +126,10 @@ func (e *Engine) clear(c *config.Config, cards []nic.Card) error {
 		mac["wire "+l.Name] = l.MAC
 	}
 	want, names, masters := c.Virtual(), c.CardNames(), c.Masters()
+	had := map[string]string{}
+	if prev != nil {
+		had = prev.Virtual()
+	}
 	gone := map[string]bool{}
 	// VLANs first: the system takes one away together with what it sits on.
 	links = slices.Clone(links)
@@ -139,7 +143,13 @@ func (e *Engine) clear(c *config.Config, cards []nic.Card) error {
 		return last(a) - last(b)
 	})
 	for _, l := range links {
-		if (l.Kind == "vlan" || l.Kind == "bridge" || l.Kind == "bond" || l.Kind == "gre" || l.Kind == "ipip") && reOwn.MatchString(l.Name) && want[l.Name] != kernelSignature(l, mac, c) {
+		// A VLAN on a card is named as pfSense does it (lan0.20), so what
+		// says it is ours is a configuration that has it. One that is new to
+		// this one and there already is made again: systemd-networkd fails the
+		// card under a device it did not make.
+		ours := reOwn.MatchString(l.Name) || l.Kind == "vlan" && (had[l.Name] != "" || want[l.Name] != "")
+		left := l.Kind == "vlan" && prev != nil && had[l.Name] == ""
+		if (l.Kind == "vlan" || l.Kind == "bridge" || l.Kind == "bond" || l.Kind == "gre" || l.Kind == "ipip") && ours && (left || want[l.Name] != kernelSignature(l, mac, c)) {
 			if err := e.hangUpOn(l.Name); err != nil {
 				return err
 			}
@@ -177,7 +187,7 @@ func (e *Engine) nameCards(c, prev *config.Config) (moved []string, redial bool,
 		}
 		return nil, false, err
 	}
-	if err := e.clear(c, cards); err != nil {
+	if err := e.clear(c, prev, cards); err != nil {
 		if prev == nil {
 			trace.Errorf("checking VLANs and bridges: %v", err)
 			return nil, false, nil

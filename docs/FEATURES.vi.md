@@ -11,8 +11,12 @@
 | Phát Wi-Fi | [features/wifi.vi.md](features/wifi.vi.md) |
 | Quy tắc tường lửa, alias và lịch | [features/firewall-rules.vi.md](features/firewall-rules.vi.md) |
 | NAT và IP ảo | [features/nat.vi.md](features/nat.vi.md) |
-| Chặn theo danh sách | [features/block-lists.vi.md](features/block-lists.vi.md) |
+| Chặn theo danh sách và theo quốc gia | [features/block-lists.vi.md](features/block-lists.vi.md) |
+| Giới hạn thiết bị (zero trust egress) | [features/firewall-rules.vi.md](features/firewall-rules.vi.md#giới-hạn-thiết-bị) |
+| Thiết bị lạ và máy khách | [features/firewall-rules.vi.md](features/firewall-rules.vi.md#máy-khách) |
 | Chống tấn công | [features/attack-protection.vi.md](features/attack-protection.vi.md) |
+| Phát hiện và ngăn chặn xâm nhập IDS/IPS (plugin Suricata) | [features/attack-protection.vi.md](features/attack-protection.vi.md#suricata-ids-và-ips) |
+| Trẻ em: lọc web theo thiết bị (plugin) | [plugin](https://github.com/vanthoi/AiSense-Plugins) |
 | Băng thông | [features/bandwidth.vi.md](features/bandwidth.vi.md) |
 | DHCP | [features/dhcp.vi.md](features/dhcp.vi.md) |
 | DNS và Dynamic DNS | [features/dns.vi.md](features/dns.vi.md) |

@@ -2,6 +2,35 @@
 
 [English](CHANGELOG.md) | Tiếng Việt
 
+## 0.22.7 (02/01/2027)
+
+**Sửa**
+- Bỏ tùy chọn **Don't-Fragment** (Cài đặt chung, Nâng cao): nhân Ubuntu hiện nay bỏ qua lệnh này nên nó không có tác dụng.
+- VLAN trên một card nay được gỡ khỏi hệ thống cùng interface của nó; trước đây thiết bị còn sót làm card bên dưới bị lỗi khi tạo lại VLAN.
+
+**Thêm**
+- **Máy khách** (Tường lửa): thiết bị chưa từng thấy được báo; bạn chọn là nội bộ, máy khách hay chặn, hoặc cho máy lạ tự thành máy khách. Máy khách: được dùng Internet hay không, mạng và địa chỉ nội bộ được vào, cổng, tốc độ, giờ; không bao giờ vào trang quản trị hay SSH.
+- **Mạng khách** (trang Máy khách): một hộp thoại tạo VLAN hoặc dùng một card, kèm địa chỉ, DHCP và quy tắc, và thu hồi khi bỏ; hoặc áp giới hạn khách cho một mạng có sẵn. Mọi thiết bị ở đó là máy khách. Mạng do nó tạo được sửa ngay trong hộp này (tên, card, VLAN, địa chỉ, dải cấp).
+- Tin thông báo dễ đọc hơn: mỗi dòng có hình theo loại việc, việc khẩn có thêm 🚨 phía trước; tin chat không còn dòng tiêu đề, trừ khi tường lửa được đặt tên riêng.
+- Tin chat quá dài được chia thành nhiều tin: trước đây Discord cắt mất phần cuối, Telegram từ chối cả tin.
+- Trong lúc AiSense khởi động lại (ví dụ khi cập nhật), trang được khóa và tự chạy tiếp; không còn bấm vào rồi mất mà không biết.
+- Máy trong mạng khách đổi tên và xóa được (trước đó bị từ chối vì "không biết thiết bị"). Máy đã rời mạng, xóa rồi không còn hiện lại ngay.
+- Nút "i" cạnh mọi ô chọn lịch, có liên kết tới trang Lịch.
+- "Có máy lạ vào mạng" là một dòng riêng trong Thông báo (trước đó gộp chung với tin tấn công).
+- Tin Telegram và webhook không còn lặp lại sự việc mới nhất.
+- Tin báo tấn công có một dòng cho mỗi loại vi phạm, kèm các địa chỉ bị chặn (ghi tên 10 địa chỉ, còn lại ghi số lượng).
+- Trên điện thoại, Web và ứng dụng hiện danh sách ngắn kèm nút xem tất cả; trang Máy khách ẩn máy nội bộ; Mở web dùng cổng 80 khi máy mở cả hai.
+- Alias nhận cả dấu phẩy; dải DHCP của máy chủ mới được điền sẵn theo địa chỉ mạng.
+- **Trẻ em** (plugin, cần thì mới cài): lọc web trên thiết bị bạn tick, trong nhà và qua VPN. Chặn web người lớn và tìm kiếm an toàn, cờ bạc, ứng dụng kèm logo, VPN và DNS mã hóa, trang bạn tự thêm; giờ tắt mạng, "Tắt mạng ngay", "Cho thêm 30 phút"; chỉ ghi tên miền khi bạn bật theo dõi. Dữ liệu của nó không bao giờ nằm trong bản sao lưu.
+- Cho người viết plugin: quyền `filter` (trả lời DNS cho thiết bị được chọn, cắt Internet của chúng) và form trên trang plugin.
+- **Chặn quốc gia** (Tường lửa, Chặn theo danh sách): mỗi nước một dòng, chọn Chặn vào, Chặn ra, Chặn cả 2 hoặc Không chặn, hoặc chỉ ghi log.
+- **Giới hạn thiết bị** (Tường lửa): thiết bị được chọn chỉ ra được tên miền, địa chỉ và cổng bạn liệt kê, dù quy tắc cho phép gì; có chế độ chỉ ghi log.
+- Máy đã nhận IP: nút **Mở web** cho máy có trang web, nút **Đánh thức** cho máy tính đang tắt.
+- **Suricata IPS** (plugin 1.1.0, mặc định tắt): chặn gói tấn công trước khi đi qua. Hai chế độ: xét toàn bộ kết nối (mặc định), hoặc chỉ phần đầu (nhanh hơn nhiều, bảo vệ ít hơn). Khi Suricata khởi động, dừng hay treo thì gói đi qua không kiểm tra.
+- Trợ lý AI xem được: đường Internet (ping, trễ, mất gói), danh sách máy, lưu lượng từng máy, kết nối VPN.
+- Dữ liệu về người dùng chỉ được gửi sau khi bạn **cho phép** trên bảng hiện ra giữa câu hỏi. Hai nhóm: thông tin các máy; nhật ký tường lửa và VPN. Đã cho phép thì không hỏi lại trong cuộc trò chuyện đó.
+- Câu hỏi chưa rõ máy nào, trang nào, từ lúc nào thì trợ lý hỏi lại trước.
+
 ## 0.22.6 (01/01/2027)
 
 **Thêm**
@@ -243,5 +272,5 @@
 - Máy chạy 0.22.0 phải cài tay một lần; sau đó mới cập nhật được từ trang web.
 - Máy nâng cấp giữ nguyên cài đặt nhật ký; muốn giữ 30 ngày thì tự đặt.
 
-**Chưa thử trên máy thật**
-- Let's Encrypt và UPS.
+**Thử nghiệm**
+- Let's Encrypt và UPS đã thử trên máy ảo.

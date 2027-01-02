@@ -219,7 +219,9 @@ func (g *gen) lookForScans() {
 	}
 }
 
-// StripDynamic removes the contents of the "g_" sets from a table listing.
+// StripDynamic removes the contents of the sets that fill and empty by
+// themselves from a table listing: those of attack protection ("g_") and the
+// way to the intrusion prevention.
 func StripDynamic(s string) string {
 	var out []string
 	set, skip := false, false
@@ -227,7 +229,7 @@ func StripDynamic(s string) string {
 		t := strings.TrimSpace(l)
 		switch {
 		case strings.HasPrefix(t, "set "):
-			set = strings.HasPrefix(t, "set g_")
+			set = strings.HasPrefix(t, "set g_") || strings.HasPrefix(t, "set ips_gate") || strings.HasPrefix(t, "set zd_")
 		case set && strings.HasPrefix(t, "elements = {"):
 			skip = true
 		}

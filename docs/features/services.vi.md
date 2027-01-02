@@ -8,6 +8,6 @@
 - **UPnP IGD & PCP:** game và chương trình tự mở cổng cần dùng, giới hạn theo quy tắc của bạn. Cổng đang mở xem ở Trạng thái.
 - **IGMP Proxy:** multicast như IPTV.
 - **Wake-on-LAN:** bật máy từ xa.
-- **UPS (NUT):** cắm USB hoặc lấy từ máy chủ NUT khác; tắt máy trước khi hết pin. Chưa thử với UPS thật.
+- **UPS (NUT):** cắm USB hoặc lấy từ máy chủ NUT khác; tắt máy trước khi hết pin. Đã thử trên máy ảo.
 - **Cron:** chạy lệnh theo giờ.
 - **Giám sát dịch vụ:** tự chạy lại DHCP/DNS, PPPoE, mạng và SSH khi chúng dừng.

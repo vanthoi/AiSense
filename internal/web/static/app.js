@@ -66,7 +66,8 @@ async function api(method, path, body, poll) {
   const r = await fetch('/api/' + path, {
     method, headers: { ...(body !== undefined && { 'Content-Type': 'application/json' }), ...(poll && { 'X-Poll': '1' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  }).catch(e => { waitBack(); throw e; });
+  if (r.headers.get('X-Down')) waitBack();
   const build = r.headers.get('X-UI');
   if (ui && build && build !== ui && !typing()) { location.reload(); return new Promise(() => {}); } // AiSense was updated
   ui ||= build;
@@ -87,6 +88,23 @@ async function api(method, path, body, poll) {
     throw e;
   }
   return v;
+}
+
+// While AiSense restarts, whatever is pressed would be lost: the page is locked
+// until it answers, then signed in again if the session is gone. Not while a
+// change waits to be kept: its button has to stay within reach.
+function waitBack() {
+  if (document.querySelector('.waiting') || S?.pending) return;
+  const d = h('dialog', { class: 'waiting', oncancel: e => e.preventDefault() }, h('h3', {}, t('AiSense is restarting')), h('p', {}, t('Wait a moment: the page goes on by itself.')));
+  document.body.append(d);
+  d.showModal();
+  const again = () => setTimeout(() => fetch('/api/state', { headers: { 'X-Poll': '1' } }).then(r => {
+    if (r.headers.get('X-Down')) return again();
+    const build = r.headers.get('X-UI');
+    if (r.status === 401 || ui && build && build !== ui) return location.reload();
+    d.close(); d.remove();
+  }, again), 1500);
+  again();
 }
 
 // Typing in a page (not a dialog) must survive background refreshes.
@@ -153,7 +171,7 @@ const pages = {
   home: [t('Overview'), home, 'home'],
   general: [t('General settings'), general, 'system'], routing: [t('Routing'), routingPage, 'nat'], users: [t('Users'), usersPage, 'users'], plugins: ['Plugins', plugins, 'plugin'], monitor: [t('Monitoring'), monitorPage, 'chart'], traffic: [t('Traffic graph'), trafficPage, 'pulse'], usage: [t('Device traffic'), usagePage, 'chart'], gateways: ['Gateways', gatewayStatusPage, 'nat'], openvpn: ['OpenVPN', openvpnPage, 'lock'], vpnstat: ['VPN', vpnStatusPage, 'lock'], ipsec: ['IPsec', ipsecPage, 'net'], smart: ['S.M.A.R.T.', smartPage, 'save'], snmp: ['SNMP', snmpPage, 'pulse'], upnp: ['UPnP IGD & PCP', upnpPage, 'door'], igmp: ['IGMP Proxy', igmpPage, 'stream'], ups: ['UPS', upsPage, 'pulse'], cron: ['Cron', cronPage, 'clock'], upnpstat: ['UPnP IGD & PCP', upnpStatusPage, 'door'], updates: [t('Updates'), updatesPage, 'system'], ha: [t('High availability'), haPage, 'net'], sitesync: [t('Sync between places'), siteSyncPage, 'net'], ai: [t('AI assistant'), ai, 'ai'],
   assign: [t('Interface assignments'), assignPage, 'net'],
-  aliases: ['Alias', aliases, 'alias'], nat: ['NAT', natPage, 'nat'], rules: ['Rules', rules, 'wall'], schedules: [t('Schedules'), schedulesPage, 'pulse'], vips: ['Virtual IP', vipPage, 'net'], protect: [t('Attack protection'), protection, 'alert'], shaper: [t('Bandwidth'), shaperPage, 'pulse'], block: [t('Block lists'), blockPage, 'no'],
+  aliases: ['Alias', aliases, 'alias'], nat: ['NAT', natPage, 'nat'], rules: ['Rules', rules, 'wall'], schedules: [t('Schedules'), schedulesPage, 'pulse'], vips: ['Virtual IP', vipPage, 'net'], protect: [t('Attack protection'), protection, 'alert'], shaper: [t('Bandwidth'), shaperPage, 'pulse'], block: [t('Block lists'), blockPage, 'no'], limited: [t('Device limits'), limitedPage, 'lock'], guests: [t('Guests'), guestsPage, 'users'],
   dhcp: ['DHCP Server', dhcp, 'dhcp'], dhcp6: ['DHCPv6 Server', dhcp6, 'dhcp'], ra: ['Router Advertisement', raPage, 'pulse'], relay: ['DHCP Relay', relayPage, 'nat'], dns: ['DNS Forwarder', () => dnsPage(false), 'dns'], resolver: ['DNS Resolver', () => dnsPage(true), 'dns'], autobackup: [t('Auto backup'), autoBackup, 'save'], wol: ['Wake-on-LAN', wolPage, 'wake'], ddns: ['Dynamic DNS', ddnsPage, 'dns'], portal: ['Captive Portal', portalPage, 'door'], pppoed: ['PPPoE Server', pppoeServerPage, 'net'], watchdog: [t('Service watchdog'), watchdog, 'pulse'],
   vpn: ['WireGuard', vpnPage, 'lock'], site: ['Site-to-site', sitePage, 'net'],
   ifstat: [t('Interface status'), ifaceStatus, 'net'], services: [t('Service status'), servicesPage, 'pulse'], leases: [t('DHCP leases'), leasesPage, 'users'], logs: [t('System Logs'), logs, 'log'],
@@ -164,7 +182,7 @@ const pages = {
 // The grouping follows pfSense, so its users find their way at once. The groups
 // stand by importance; the entries of each are drawn in alphabetical order.
 const groups = [['', ['home']], [t('System'), ['general', 'users', 'routing', 'updates', 'plugins', 'ha', 'sitesync', 'ai', 'about'], 'system'], ['Interfaces', ['assign'], 'interfaces'],
-  [t('Firewall'), ['rules', 'nat', 'vips', 'aliases', 'schedules', 'block', 'protect', 'shaper'], 'firewall'], [t('Services'), ['dhcp', 'dhcp6', 'ra', 'relay', 'dns', 'resolver', 'ddns', 'snmp', 'upnp', 'igmp', 'wol', 'ups', 'cron', 'autobackup', 'watchdog', 'portal', 'pppoed'], 'services'], ['VPN', ['vpn', 'site', 'openvpn', 'ipsec'], 'vpn'],
+  [t('Firewall'), ['rules', 'nat', 'vips', 'aliases', 'schedules', 'block', 'limited', 'guests', 'protect', 'shaper'], 'firewall'], [t('Services'), ['dhcp', 'dhcp6', 'ra', 'relay', 'dns', 'resolver', 'ddns', 'snmp', 'upnp', 'igmp', 'wol', 'ups', 'cron', 'autobackup', 'watchdog', 'portal', 'pppoed'], 'services'], ['VPN', ['vpn', 'site', 'openvpn', 'ipsec'], 'vpn'],
   [t('Status'), ['leases', 'services', 'ifstat', 'gateways', 'vpnstat', 'monitor', 'traffic', 'usage', 'upnpstat', 'logs'], 'status'], [t('Diagnostics'), ['backup', 'tools', 'tables', 'capture', 'smart', 'integrity', 'power', 'report'], 'diagnostics']];
 
 // The page is kept in the address, so a reload or the Back button stays put.
@@ -728,6 +746,12 @@ function home() {
 // makeFields builds the controls; dialog() and settingsForm() lay them out.
 const kept = '••••••••', saved = id => !!S.saved?.includes(id);
 let fieldId = 0;
+// A picture from elsewhere is only a shape filled with the colour of the text.
+function maskIcon(svg) {
+  const e = h('span', { class: 'appicon', 'aria-hidden': 'true' });
+  e.style.setProperty('--icon', `url(data:image/svg+xml;base64,${svg})`);
+  return e;
+}
 function makeFields(fields, values, usable) {
   fields = keepOff(fields, values);
   const inputs = {}, els = {}, own = '\u0000';
@@ -742,11 +766,16 @@ function makeFields(fields, values, usable) {
     if (kind === 'check') { i = h('input', { type: 'checkbox', checked: !!values[k] }); inputs[k] = () => i.checked; }
     else if (kind === 'select') { i = h('select', {}, opt.map(([v, n, off]) => h('option', { value: v, disabled: !!off }, n))); i.value = values[k] ?? ''; if (i.selectedIndex < 0 && values[k] === undefined) i.selectedIndex = 0; }
     else if (kind === 'checks') { // any number of a list
-      const boxes = opt.map(([v, n, off]) => [v, h('input', { type: 'checkbox', checked: (values[k] || []).includes(v), disabled: !!off }), n]);
+      const boxes = opt.map(([v, n, off, picture]) => [v, h('input', { type: 'checkbox', checked: (values[k] || []).includes(v), disabled: !!off }), n, picture]);
       // What follows the first " · " of a name says more about it, on its own line.
-      i = h('div', { class: boxes.every(([v]) => /^\d$/.test(v)) ? 'checks short' : 'checks', role: 'group', 'aria-label': label }, boxes.map(([, b, n]) => { const [name, ...more] = String(n).split(' · '); return h('label', { class: 'check' }, b, h('span', {}, h('b', {}, name), more.length ? h('small', {}, more.join(' · ')) : null)); }));
+      i = h('div', { class: boxes.every(([v]) => /^\d$/.test(v)) ? 'checks short' : 'checks', role: 'group', 'aria-label': label }, boxes.map(([, b, n, picture]) => { const [name, ...more] = String(n).split(' · '); return h('label', { class: 'check' }, b, picture ? maskIcon(picture) : null, h('span', {}, h('b', {}, name), more.length ? h('small', {}, more.join(' · ')) : null)); }));
       inputs[k] = () => boxes.filter(([, b]) => b.checked).map(([v]) => v);
+      if (boxes.length > 12) { // a long list is narrowed by typing
+        const list = i, find = h('input', { placeholder: t('Search'), 'aria-label': t('Search'), oninput: () => { for (const l of list.children) l.hidden = !l.textContent.toLowerCase().includes(find.value.trim().toLowerCase()); } });
+        i = h('div', { class: 'filtered' }, find, list);
+      }
     }
+    else if (kind === 'time') i = h('input', { type: 'time', value: values[k] ?? '' });
     else if (kind === 'lines') { i = h('textarea', { rows: 6, value: (values[k] || []).join('\n') }); inputs[k] = () => i.value.split('\n').map(x => x.trim()).filter(Boolean); }
     else if (kind === 'area') { // text kept as written; opt: rows and buttons below
       i = h('textarea', { rows: opt?.rows || 4, value: values[k] ?? '', spellcheck: false });
@@ -819,10 +848,26 @@ function dialog(title, fields, values, save, usable, action = t('Save'), look = 
     catch (x) { err.textContent = x.message; }
   } }, h('h3', {}, title), h('div', { class: 'form' }, form, look.more || null), err,
     h('div', { class: 'row' }, h('button', { class: 'primary' }, action), btn(t('Cancel'), () => d.close()))));
+  if (boxes.has('schedule')) scheduleInfo(boxes.get('schedule'));
   look.wire?.(boxes);
   d.addEventListener('close', () => d.remove());
   document.body.append(d);
   d.showModal();
+}
+
+// The "i" beside a choice of schedule: what it is, and the way to where the
+// schedules are made.
+function scheduleInfo(label) {
+  const select = label.querySelector('select'), name = label.querySelector('span');
+  select.id ||= 'f' + ++fieldId;
+  label.htmlFor = select.id; // or a tap on the name would press the "i"
+  name.append(h('button', { type: 'button', class: 'info', 'aria-label': t('How does this work?'), onclick: () => {
+    const d = h('dialog', {}, h('form', { method: 'dialog' }, h('h3', {}, t('Schedules')), h('div', { class: 'help-text' },
+      h('p', {}, t('A schedule is a set of days and hours, such as office hours. What is chosen here counts only at those times.')),
+      h('p', {}, ...linked(t('Add them under [Firewall, Schedules](#schedules), then come back and choose one. Opening that page closes this form without saving it.')))),
+      h('div', { class: 'row' }, h('button', { class: 'primary' }, t('Close')))));
+    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+  } }, 'i'));
 }
 
 // A full-page form like pfSense's: sections, names on the left, each field
@@ -841,6 +886,7 @@ function linked(text) {
       e.preventDefault();
       if (at === page && part) { document.getElementById(part)?.scrollIntoView({ behavior: 'smooth' }); return; }
       if (document.querySelector('.page-form.dirty') && !confirm(t('Leave without saving?'))) return;
+      document.querySelectorAll('dialog[open]').forEach(d => d.close()); // or the page opens behind them
       if (at === 'users') usersTab = part || 'users';
       if (at === 'rules' && part) ruleTab = part;
       go(at);
@@ -900,7 +946,7 @@ const protoOpts = [['any', t('Any protocol')], ['tcp', 'TCP'], ['udp', 'UDP'], [
 
 // Names for the config's own notation (any, self, lan:net, @alias), so nobody has to learn it.
 let leases = [];
-const loadLeases = () => api('GET', 'leases', undefined, true).then(l => { leases = l; return l; });
+const loadLeases = web => api('GET', web ? 'leases?web=1' : 'leases', undefined, true).then(l => { leases = l; return l; });
 const machine = l => (l.name && l.name !== '*' ? `${l.name} (${l.ip})` : l.ip);
 const machines = () => {
   const m = new Map(leases.map(l => [l.ip, [l.ip, machine(l)]]));
@@ -950,7 +996,7 @@ function ruleDialog(r, index, iface) {
     ['dst_port', t('Destination port: which service'), 'pick', portPick, t('The service being used, for example 443 for secure web pages. This is the port you normally want.')], ['src_port', t('Source port (usually any)'), 'pick', portPick, t('Chosen at random by the sender, so leave it at any port in nearly every case.')],
     ...(multiWAN() ? [['gateway', t('Gateway'), 'select', [['', t('Default')], ...wansOf(S.config).map(w => [w.id, w.name]), ...(S.config.routing?.groups || []).map(g => [g.id, t('Group {0}', g.name)])], t('Which way to the Internet this traffic takes. Default follows System, Routing. Use it for example to send games by the line with the lowest delay and downloads by the other. Networks behind this firewall stay reachable whatever you choose.')],
       ['gateway_strict', t('Only by this gateway'), 'check', undefined, t('When this gateway does not work, the traffic is blocked instead of going out by another WAN. For services that accept only one of your addresses. Leave off for everything else.')]] : []),
-    ...((S.config.schedules || []).length ? [['schedule', t('Schedule'), 'select', [['', t('Always')], ...S.config.schedules.map(s => [s.id, s.name])], t('The rule counts only at these times. Make them under Firewall, Schedules.')]] : []),
+    ['schedule', t('Schedule'), 'select', [['', t('Always')], ...(S.config.schedules || []).map(s => [s.id, s.name])]],
     ...capFields(),
     ['description', t('Description'), 'text', '', t('A note for yourself: why this rule exists.')],
     ...(S.config.site_sync?.role === 'source' ? [['shared', t('For other places'), 'check', undefined, t('The places that fetch settings from this machine take this rule, and it counts there before their own rules.')]] : []),
@@ -1137,7 +1183,7 @@ function aliases() {
   const open = (a, k) => dialog(a ? t('Edit alias') : t('Add alias'), [
     ['name', t('Name'), 'text', 'WebServers', t('Letters, digits and _ only. Rules show it as @name.')], ['type', t('Type'), 'select', [['address', t('Address')], ['port', t('Port')]], t('Address groups go in the source and destination of a rule, port groups in its port.')],
     ['description', t('Description'), 'text', '', t('What this group is for.')], ['values', t('Values, one per line'), 'lines', undefined, t('Addresses: 192.168.1.10, a network such as 10.0.0.0/8, or a name such as example.com, which is looked up again every few minutes. Ports: 443 or a range such as 8000-8100. Changing the group changes every rule that uses it.')],
-  ], a || { type: 'address', values: [] }, v => edit(x => { if (a) x.aliases[k] = v; else x.aliases.push(v); }));
+  ], a || { type: 'address', values: [] }, v => edit(x => { v.values = v.values.flatMap(l => l.split(/[\s,;]+/)).filter(Boolean); if (a) x.aliases[k] = v; else x.aliases.push(v); }));
   return [head('Alias', t('Groups of addresses or ports to reuse in rules.'), btn(t('Add alias'), () => open(), 'primary')),
     h('div', { class: 'panel' }, table([t('Name'), t('Type'), t('Values'), t('Description'), ''], c.aliases.map((a, k) => h('tr', {}, td('@' + a.name, 'mono'), td(a.type === 'port' ? t('Port') : t('Address')),
       td(a.values.slice(0, 8).join(', ') + (a.values.length > 8 ? ' ' + t('and {0} more', a.values.length - 8) : ''), 'mono'), td(a.description),
@@ -1323,6 +1369,7 @@ const dropIface = (x, id) => {
   if (!way(r.default)) r.default = '';
   x.rules = x.rules.filter(y => !y.gateway_strict || way(y.gateway)); for (const y of x.rules) if (y.gateway && !way(y.gateway)) y.gateway = '';
   for (const i of x.interfaces) if (i.ipv6?.from === id) i.ipv6.from = '';
+  if (x.guests) { for (const k of ['watch', 'networks']) if (x.guests[k]) x.guests[k] = x.guests[k].filter(y => y !== id); if (x.guests.zone === id) { delete x.guests.zone; delete x.guests.made; } }
 };
 
 function assignTable(all) {
@@ -1396,7 +1443,7 @@ function groupsTab() {
 }
 
 // Who uses a new port. Doing it in the same step saves an unusable moment in between.
-const useField = (p, what) => ['use', t('Use it for'), 'select', [['', t('Nothing yet')], ...S.config.interfaces.filter(i => i.mode !== 'external').map(i => [i.id, i.name])], what];
+const useField = (p, what) => ['use', t('Use it for'), 'select', [['', t('Not used yet')], ...S.config.interfaces.filter(i => i.mode !== 'external').map(i => [i.id, i.name])], what];
 const place = (x, v, p) => { const o = onPort(x, p), i = x.interfaces.find(y => y.id === v.use); if (i && i !== o) setPort(i, p); };
 
 function vlansTab(all) {
@@ -1410,7 +1457,7 @@ function vlansTab(all) {
     ({ use, ...f }) => { if (!/^\d+$/.test(f.tag)) throw new Error(t('The VLAN number must be between 1 and 4094.')); return edit(x => { x.vlans ||= []; const n = { id: v?.id || nextID('vlan', 1, x.vlans), ...f, tag: +f.tag, priority: +f.priority }; if (v) x.vlans[x.vlans.findIndex(y => y.id === v.id)] = n; else x.vlans.push(n); if (use) place(x, { use }, n.id); }); });
   const del = v => {
     const i = onPort(c, v.id), b = bridgeOf(c, v.id), back = i && !onPort(c, low(v.card)) && !bridgeOf(c, low(v.card));
-    if (i && !back) { toast(t('{0} still uses it. Give {0} another port on the first tab.', i.name)); return; }
+    if (i && !back) { toast(t('{0} still uses it. Remove {0} first, or give it another port on the first tab.', i.name)); return; }
     if (b) { toast(t('{0} still uses it. Take it out there first.', b.id)); return; }
     if (confirm(i ? t('Delete VLAN {0}? {1} then uses the card {2} directly.', v.tag, i.name, v.card.includes(':') ? cardName(all, v.card) : v.card) : t('Delete VLAN {0}?', v.tag))) act(() => edit(x => { if (i) setPort(x.interfaces.find(y => y.id === i.id), low(v.card)); x.vlans = x.vlans.filter(y => y.id !== v.id); }));
   };
@@ -1651,6 +1698,14 @@ function movedAway() {
   return ip && ip !== here ? `https://${ip}:${location.port || 443}` : '';
 }
 
+// The range a new DHCP server starts with, taken from the address of its network:
+// .100 to .200 in a /24 or larger, the upper half of a smaller one.
+function freshRange(cidr) {
+  const [ip, bits] = (cidr || '').split('/'), size = 2 ** (32 - +bits);
+  if (!/^(\d+\.){3}\d+$/.test(ip) || !(+bits >= 8 && +bits <= 29)) return {};
+  const base = num(ip) - num(ip) % size, part = Math.min(size, 256);
+  return { start: dotted(base + (part === 256 ? 100 : part / 2)), end: dotted(base + (part === 256 ? 200 : part - 2)) };
+}
 function dhcp() {
   const lans = S.config.interfaces.map((i, k) => [i, k]).filter(([i]) => i.type === 'lan' && !i.disabled);
   const fix = (k, l, n) => dialog(l ? t('Edit fixed IP') : t('Add fixed IP'), [
@@ -1674,7 +1729,7 @@ function dhcp() {
       ['enforce', t('IP typed in by hand'), 'check', t('Block machines without a fixed IP, even with an IP typed in by hand'), t('Nothing goes through the firewall from a machine whose MAC address has no fixed IP, so a phone that changes its MAC address is stopped too. Give every machine that needs the network a fixed IP first.')],
       ['blocked_ips', t('Blocked IP addresses'), 'rows', { hint: '192.168.1.66', add: t('Add an IP address') }, t('Nothing goes through from these addresses.')],
       ['blocked', t('Refused machines'), 'rows', { hint: '00:0c:29:ce:32:d8', add: t('Add a MAC address') }, t('These MAC addresses get no IP and nothing of theirs goes through, whatever IP they use.')]], 'closed']],
-      { ...i.dhcp, lease: i.dhcp.lease || '12h', dns: i.dhcp.dns || [], blocked: i.dhcp.blocked || [] }, v => edit(c => Object.assign(c.interfaces[k].dhcp, v)), (f, v) => f === 'srv' || f === 'enabled' || v.enabled, t('Saved to the draft. Press Apply to put it into effect.')),
+      { ...i.dhcp, ...(!i.dhcp.start && !i.dhcp.end && i.mode === 'static' && freshRange(i.address)), lease: i.dhcp.lease || '12h', dns: i.dhcp.dns || [], blocked: i.dhcp.blocked || [] }, v => edit(c => Object.assign(c.interfaces[k].dhcp, v)), (f, v) => f === 'srv' || f === 'enabled' || v.enabled, t('Saved to the draft. Press Apply to put it into effect.')),
     h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, t('Fixed IPs')), S.user.admin ? btn(t('Add fixed IP'), () => fix(k), 'small') : null),
       table([t('Machine name'), t('Fixed IP'), 'MAC', ''], i.dhcp.static.map((l, n) => h('tr', {}, td(l.name), td(l.ip, 'mono'), td(l.mac, 'mono'), td(h('span', { class: 'row tools' }, tool('edit', t('Edit'), () => fix(k, l, n)), tool('del', t('Delete'), () => act(() => edit(c => { c.interfaces[k].dhcp.static.splice(n, 1); })), { class: 'danger' }))))), t('No machine has a fixed IP yet.')))];
 }
@@ -1793,10 +1848,12 @@ function leasesPage() {
       }), undefined, t('Block'));
   };
   const box = h('div', {}, t('Loading…'));
-  loadLeases().then(l => {
+  loadLeases(true).then(l => {
     const rows = l.map(x => {
       const v6 = x.ip.includes(':');
-      const tr = h('tr', {}, td(x.ip, 'mono'), td(name(x) || h('span', { class: 'dim' }, '–')), td(x.mac, 'mono'), td(x.online ? badge('pass', t('Online')) : badge('', t('Offline'))), td(when(x.expires)),
+      const tr = h('tr', {}, td(x.ip, 'mono'), td(name(x) || h('span', { class: 'dim' }, '–')), td(x.mac, 'mono'), td(h('span', { class: 'row tools' }, x.online ? badge('pass', t('Online')) : badge('', t('Offline')),
+          x.web ? h('a', { class: 'button small', href: `${x.web}://${x.ip}/`, target: '_blank', rel: 'noopener noreferrer' }, t('Open web page')) : null,
+          !x.online && !v6 && S.user.admin && lanOf(S.config, x) && (x.kind === 'computer' || (S.config.wake || []).some(w => w.mac.toLowerCase() === x.mac.toLowerCase())) ? btn(t('Wake'), () => act(() => api('POST', 'wake', { interface: lanOf(S.config, x).id, mac: x.mac }), t('Sent. The machine takes a moment to start.')), 'small') : null)), td(when(x.expires)),
         td(v6 ? badge('', 'DHCPv6') : h('span', { class: 'row tools' }, fixed(x.mac) ? [badge('pass', t('Fixed IP')), btn(t('Edit'), () => pin(x), 'small')] : btn(t('Make IP fixed'), () => pin(x), 'small'),
           blocked(x) ? [badge('block', t('Blocked')), btn(t('Allow again'), () => block(x), 'small')] : btn(t('Block'), () => block(x), 'small'))));
       tr.dataset.find = [x.ip, name(x), x.mac].join(' ').toLowerCase();
@@ -2289,7 +2346,7 @@ function firewallLog() {
   const load = async () => {
     try {
       const r = await api('GET', 'logs?' + new URLSearchParams(f));
-      const names = Object.fromEntries([...[...S.config.rules, ...S.config.port_forwards].map(x => [x.id, t(x.description) || x.id]), ...(S.config.blocklists?.lists || []).map(l => ['list_' + l.id, l.name]), ['list_deny', t('Block lists')]]);
+      const names = Object.fromEntries([...[...S.config.rules, ...S.config.port_forwards].map(x => [x.id, t(x.description) || x.id]), ...(S.config.blocklists?.lists || []).map(l => ['list_' + l.id, l.name]), ['list_deny', t('Block lists')], ...(S.config.limited || []).map(l => ['lim_' + l.id, t('Device limit: {0}', l.name)])]);
       const list = (title, l, unit) => h('div', { class: 'panel' }, h('h3', {}, title), l.length ? l.slice(0, 5).map(x => h('div', { class: 'row between' }, h('span', { class: 'mono' }, x.key), h('span', {}, x.count + unit))) : h('span', { class: 'dim' }, t('None')));
       out.replaceChildren(h('div', { class: 'grid' }, list(t('Most blocked sources'), r.summary.top_blocked_sources, ''), list(t('Most blocked ports'), r.summary.top_blocked_ports, ''), list(t('Possible port scans'), r.summary.possible_port_scanners, ' ' + t('ports'))),
         h('div', { class: 'panel' }, h('div', { class: 'row between' }, h('p', { class: 'dim' }, r.total > 300 ? t('{0} matching lines, newest 300 shown', r.total.toLocaleString(locale)) : t('{0} matching lines', r.total)), btn(t('Reload'), load, 'small')),
@@ -2331,7 +2388,7 @@ function describe(o) {
 }
 
 // The page of the menu where a setting is seen.
-const settingPages = { port_forwards: 'nat', virtual_ips: 'vips', limits: 'shaper', blocklists: 'block', wake: 'wol', pppoe_server: 'pppoed', relay6: 'relay', openvpn_clients: 'openvpn',
+const settingPages = { limited: 'limited', guests: 'guests', port_forwards: 'nat', virtual_ips: 'vips', limits: 'shaper', blocklists: 'block', wake: 'wol', pppoe_server: 'pppoed', relay6: 'relay', openvpn_clients: 'openvpn',
   wireless: 'assign', vlans: 'assign', bridges: 'assign', laggs: 'assign', tunnels: 'assign', groups: 'assign', hostname: 'general', time: 'general', advanced: 'general', max_states: 'general', offload: 'general', log_default_deny: 'logs', auto_backup: 'autobackup', offbox: 'autobackup', notify: 'general' };
 function settingPage(path) {
   const [part, id, sub] = path.split('/');
@@ -2343,6 +2400,7 @@ const pageName_ = key => key.startsWith('iface:') ? S.config.interfaces.find(i =
 const opPage = o => o.op === 'set_setting' ? settingPage(o.path) : o.op.includes('alias') ? 'aliases' : o.op.includes('port_forward') ? 'nat' : 'rules';
 
 let draftText = '';
+let aiAsked = ''; // the question for permission that is or was on the screen
 function ai() {
   const box = h('div', { class: 'msgs', 'aria-live': 'polite' }), props = h('div', {}), send = h('button', { class: 'primary' }, t('Send'));
   const input = h('textarea', { rows: 3, value: draftText, placeholder: t('For example: Why can\'t 192.168.1.50 reach port 8080?'), oninput: () => { draftText = input.value; } });
@@ -2367,7 +2425,8 @@ function ai() {
     return h('ul', { class: 'gap' }, [
       t('It works only when you press Send. It gives nobody a way into this machine.'),
       t('It changes nothing by itself and runs no commands: it drafts a proposal, and only your Apply puts it into effect. It cannot change accounts, web access, SSH, scheduled commands, certificates, the update source or plugins.'),
-      t('To answer you, {0} receives your question and what it looks up: the network and firewall settings, the settings of plugins, the state of the machine and the firewall log.', to),
+      t('To answer you, {0} receives your question and what it looks up: the network and firewall settings, the settings of plugins, the state of the machine and of the Internet lines.', to),
+      t('The list of machines, their traffic, the VPN connections and the firewall log tell about people: you are asked before any of them is sent, once in each conversation.'),
       t('Removed before sending: passwords, the PPPoE account, API keys, tokens and VPN keys. IP addresses, MAC addresses and device names are still sent, so that it can answer. Do not type passwords into the question.'),
       t('Nothing is sent to the author of AiSense or anyone else. {0} handles what it receives under its own terms.', aiView?.has_key ? to : t('The AI company')),
     ].map(x => h('li', {}, x)));
@@ -2375,6 +2434,22 @@ function ai() {
   const showPrivacy = () => {
     const d = h('dialog', {}, h('h3', {}, t('What the assistant sees and can do')), privacy(), h('div', { class: 'row' }, btn(t('Close'), () => d.close())));
     d.addEventListener('close', () => d.remove());
+    document.body.append(d);
+    d.showModal();
+  };
+  // Data about people waits for a yes, which holds for the conversation.
+  const permit = q => {
+    aiAsked = q.id;
+    const [what, items] = {
+      machines: [t('information about the machines'), t('Names, IP and hardware addresses, makers, current speed and how much each machine downloaded and uploaded.')],
+      connections: [t('who connected where'), t('The firewall log: which addresses connected, or tried to, when and to which port. The VPN devices and sites and the address they connect from.')],
+    }[q.part] || [q.part, ''];
+    let said = false;
+    const answer = async yes => { said = true; d.close(); try { await api('POST', 'ai/allow', { ID: q.id, Yes: yes }); } catch (x) { toast(x.message); } };
+    const d = h('dialog', {}, h('h3', {}, t('The assistant asks to see {0}', what)), h('p', {}, items),
+      h('p', {}, t('It is sent to {0}. If you allow it, you are not asked about this again until you start a new conversation.', who[aiView.provider][0])),
+      h('div', { class: 'row gap' }, btn(t('Allow'), () => answer(true), 'primary'), btn(t('Do not send'), () => answer(false))));
+    d.addEventListener('close', () => { d.remove(); if (!said) answer(false); });
     document.body.append(d);
     d.showModal();
   };
@@ -2418,6 +2493,7 @@ function ai() {
     try { aiView = await api('GET', 'ai', undefined, true); } catch (e) { toast(e.message); return; }
     if (!box.isConnected && page !== 'ai') return;
     draw();
+    if (aiView.ask && aiView.ask.id !== aiAsked) permit(aiView.ask);
     if (aiView.busy) setTimeout(() => { if (box.isConnected) load(); }, 1500);
   };
   const decide = async (id, verb) => { await act(() => api('POST', `ai/proposals/${id}/${verb}`), t('Ignored')); await load(); };
@@ -2464,15 +2540,14 @@ function advancedTab() {
     ['tcp_idle', t('TCP, seconds'), 'text', t('Automatic')], ['udp_first', t('UDP, first packet, seconds'), 'text', t('Automatic')], ['udp_idle', t('UDP, in use, seconds'), 'text', t('Automatic')], ['icmp_idle', t('ICMP, seconds'), 'text', t('Automatic')],
     ['alias_minutes', t('Names in aliases, minutes between lookups'), 'text', '5'],
     ['same_interface', t('Static routes'), 'check', t('Do not filter traffic that comes and goes by the same interface'), t('For a network behind another router whose answers do not pass through AiSense.')],
-  ]], ['pk', t('Packets'), [
+  ]], ['pk', t('Packet handling'), [
     ['tftp', t('TFTP proxy'), 'checks', lans, t('Machines of these interfaces can use a TFTP server on the Internet side, as some phones do.')],
-    ['clear_df', 'Don\'t-Fragment', 'check', t('Remove the flag'), t('Only for links that lose large packets, for example old VPN equipment.')],
     ['random_id', 'IP ID', 'check', t('Make it random'), t('Hides how many machines send through this firewall.')],
   ]], ['nic', t('Network cards'), [
     ['no_checksum', t('Checksum offload'), 'check', t('Turn off'), t('Turn these off only when a card drops or damages traffic. The processor then does the work.')],
     ['no_tso', t('TCP segmentation offload'), 'check', t('Turn off')], ['no_lro', t('Large receive offload'), 'check', t('Turn off')],
-  ]]], { max_states: S.config.max_states || '', optimization: adv.optimization || '', tcp_idle: secs(adv.tcp_idle), udp_first: secs(adv.udp_first), udp_idle: secs(adv.udp_idle), icmp_idle: secs(adv.icmp_idle), alias_minutes: secs(adv.alias_minutes), same_interface: !!adv.same_interface, tftp: adv.tftp || [], clear_df: !!adv.clear_df, random_id: !!adv.random_id, no_checksum: !!off.no_checksum, no_tso: !!off.no_tso, no_lro: !!off.no_lro }, f => edit(c => { c.max_states = +f.max_states || 0; c.offload = { no_checksum: f.no_checksum, no_tso: f.no_tso, no_lro: f.no_lro };
-    c.advanced = { optimization: f.optimization, tcp_idle: whole(f.tcp_idle), udp_first: whole(f.udp_first), udp_idle: whole(f.udp_idle), icmp_idle: whole(f.icmp_idle), alias_minutes: whole(f.alias_minutes), same_interface: f.same_interface, tftp: f.tftp, clear_df: f.clear_df, random_id: f.random_id }; }), () => true, t('Saved to the draft'));
+  ]]], { max_states: S.config.max_states || '', optimization: adv.optimization || '', tcp_idle: secs(adv.tcp_idle), udp_first: secs(adv.udp_first), udp_idle: secs(adv.udp_idle), icmp_idle: secs(adv.icmp_idle), alias_minutes: secs(adv.alias_minutes), same_interface: !!adv.same_interface, tftp: adv.tftp || [], random_id: !!adv.random_id, no_checksum: !!off.no_checksum, no_tso: !!off.no_tso, no_lro: !!off.no_lro }, f => edit(c => { c.max_states = +f.max_states || 0; c.offload = { no_checksum: f.no_checksum, no_tso: f.no_tso, no_lro: f.no_lro };
+    c.advanced = { optimization: f.optimization, tcp_idle: whole(f.tcp_idle), udp_first: whole(f.udp_first), udp_idle: whole(f.udp_idle), icmp_idle: whole(f.icmp_idle), alias_minutes: whole(f.alias_minutes), same_interface: f.same_interface, tftp: f.tftp, random_id: f.random_id }; }), () => true, t('Saved to the draft'));
 }
 
 function machineTab() {
@@ -2627,6 +2702,167 @@ function wolPage() {
     h('section', { class: 'panel' }, table([t('Name'), 'MAC', t('Interface'), ''], list.map((w, n) => h('tr', {}, td(w.name || ''), td(w.mac, 'mono'), td(ifName(w.interface)),
       td(h('span', { class: 'row tools' }, wake(w.interface, w.mac), tool('edit', t('Edit'), () => form(n, w)), tool('del', t('Delete'), () => confirm(t('Delete {0}?', w.name || w.mac)) && act(() => edit(x => { x.wake.splice(n, 1); })))))))
       , t('No machines saved.'))), known];
+}
+
+// Machines that reach only chosen places of the Internet.
+// New devices and guests. What a device is counts at once; what a guest may do
+// is part of the settings.
+// A network for guests, made in one step: VLAN or card, interface, address and DHCP.
+// What guests may do there comes from the guest settings, with no rules to type.
+function guestNetwork(cards) {
+  const c = S.config, now = c.guests?.zone || '', main = c.interfaces.find(i => i.id === 'lan');
+  const own = c.interfaces.filter(i => i.type === 'lan' && i.id !== 'lan' && i.mode === 'static');
+  let third = 20; while (c.interfaces.some(i => overlap(i.address, `192.168.${third}.0/24`))) third += 10;
+  // The network made here is changed here too: its fields show what it has now.
+  const mine = c.guests?.made ? c.interfaces.find(i => i.id === now) : null;
+  const vlanOf = i => (c.vlans || []).find(l => l.id === portOf(i));
+  const blank = { name: 'GUEST', card: low(main?.mac || cards[0]?.mac), tag: '20', address: `192.168.${third}.1/24`, start: '', end: '' };
+  const kept = mine && { name: mine.name, card: low(vlanOf(mine)?.card || portOf(mine)), tag: String(vlanOf(mine)?.tag || ''), address: mine.address, start: mine.dhcp?.start || '', end: mine.dhcp?.end || '' };
+  const editing = use => !!mine && use === mine.id, open = use => use === 'new' || editing(use);
+  // The fields show only while a network is being made, or is the one made here.
+  const fresh = ['head', 'name', 'card', 'tag', 'address', 'start', 'end'];
+  dialog(t('Guest network'), [
+    ['use', t('Network'), 'select', [['', t('None')], ['new', t('A new network')], ...own.map(x => [x.id, x.name])], t('New one: network, DHCP and rules are made for you, and removed again when you choose another or none. One that exists: only the guest limits apply, and you add the allow rules yourself. Your rules never lift a guest limit: a printer to reach goes in the guest settings.')],
+    ['head', t('Settings of the guest network'), 'title'],
+    ['name', t('Network name'), 'text', 'GUEST', t('Letters without accents, digits, - and _, no spaces.')],
+    ['card', t('Network card'), 'select', cards.filter(k => !k.wifi && !k.problem).map(k => [low(k.mac), cardLabel(k)])],
+    ['tag', t('VLAN number'), 'text', t('None'), t('The switch or Wi-Fi has to use the same number. Empty: the whole card, which must be free.')],
+    ['address', t('Address of this firewall there'), 'text', '192.168.20.1/24'],
+    ['start', t('First IP to give'), 'text', t('Automatic')],
+    ['end', t('Last IP to give'), 'text', t('Automatic')],
+  ], { use: now || 'new', ...(kept || blank) }, v => {
+    const make = v.use === 'new', name = v.name.trim(), tag = v.tag.trim();
+    const change = editing(v.use), set = make || change;
+    if (set && !(change && name === mine.name) && !/^[A-Za-z0-9_-]{1,32}$/.test(name)) throw new Error(t('Write the name without accents and without spaces: letters, digits, - and _.'));
+    if (set && c.interfaces.some(i => i.id !== v.use && i.name.toLowerCase() === name.toLowerCase())) throw new Error(t('There is a network of that name already. Choose it above, or another name.'));
+    if (set && tag && !(/^\d+$/.test(tag) && +tag >= 1 && +tag <= 4094)) throw new Error(t('The VLAN number must be between 1 and 4094.'));
+    // The one made before goes when another, or none, is chosen.
+    const old = c.guests?.made && c.guests.zone !== v.use ? c.interfaces.find(i => i.id === c.guests.zone) : null;
+    if (old && !confirm(t('Remove {0} and its settings?', old.name))) return Promise.resolve();
+    return edit(x => {
+      x.guests ||= {};
+      if (old) {
+        const port = portOf(x.interfaces.find(i => i.id === old.id));
+        dropIface(x, old.id);
+        if (!onPort(x, port)) x.vlans = (x.vlans || []).filter(l => l.id !== port);
+      }
+      if (v.use !== x.guests.zone) x.guests.made = make;
+      if (!v.use) { delete x.guests.zone; delete x.guests.made; return; }
+      let i = x.interfaces.find(y => y.id === v.use);
+      if (set) {
+        let port = v.card;
+        if (tag) {
+          x.vlans ||= [];
+          let l = x.vlans.find(y => low(y.card) === v.card && y.tag === +tag);
+          if (!l) x.vlans.push(l = { id: nextID('vlan', 1, x.vlans), card: v.card, tag: +tag, priority: 0, description: name });
+          port = l.id;
+        }
+        const used = onPort(x, port);
+        if (used && used.id !== v.use) throw new Error(t('{0} already uses this port. Choose it above, or another VLAN number.', used.name));
+        if (make) {
+          i = { ...newLAN(x, name), address: v.address.trim() };
+          setPort(i, port);
+          x.interfaces.push(i);
+        } else {
+          const before = portOf(i);
+          Object.assign(i, { name, address: v.address.trim() });
+          if (port !== before) {
+            setPort(i, port);
+            if (!onPort(x, before)) x.vlans = (x.vlans || []).filter(l => l.id !== before);
+          }
+          // A range outside the new network would be refused: a fresh one.
+          const r = freshRange(i.address), inside = a => a && overlap(a, i.address);
+          if (i.dhcp?.enabled) Object.assign(i.dhcp, { start: inside(v.start.trim()) ? v.start.trim() : r.start, end: inside(v.end.trim()) ? v.end.trim() : r.end });
+        }
+      }
+      if (!i.dhcp?.enabled) {
+        const r = freshRange(i.address);
+        i.dhcp = { static: [], ...i.dhcp, enabled: true, start: make && v.start.trim() || r.start, end: make && v.end.trim() || r.end, lease: '1h' };
+      }
+      x.guests.zone = i.id;
+    });
+  }, (k, v) => !fresh.includes(k) || open(v.use), undefined, { hide: fresh, wire: boxes => {
+    const pick = boxes.get('use').querySelector('select');
+    pick.addEventListener('change', () => { // what is there now, or what a new one starts with
+      const from = editing(pick.value) ? kept : blank;
+      for (const k of Object.keys(blank)) boxes.get(k).querySelector('input, select').value = from[k];
+    });
+  } });
+}
+let guestsAll = false;
+function guestsPage() {
+  const g = S.config.guests || {};
+  const own = () => shown().filter(i => i.type !== 'wan').map(i => [i.id, i.name]);
+  const settings = () => dialog(t('Guest settings'), [
+    ['enabled', t('Watch for new devices'), 'check', undefined, t('Devices seen up to now count as internal.')],
+    ['watch', t('Networks to watch'), 'checks', own(), t('None ticked: every network but WAN.')],
+    ['tell', t('Send a message about a new device'), 'check', undefined, t('Only for a device that joins an internal network. Joining the guest network sends nothing.')],
+    ['auto', t('Make a new device a guest at once'), 'check', undefined, t('An internal device that changes its address counts as new too.')],
+    ['', t('What a guest may do'), 'title'],
+    ['internet', t('Use the Internet'), 'check'],
+    ['networks', t('Own networks it may reach'), 'checks', own(), t('Devices on the same switch or Wi-Fi still reach each other: that does not pass the firewall.')],
+    ['except', t('Addresses it may reach'), 'lines', undefined, t('Such as a printer. One on each line.')],
+    ['ports', t('Ports of the Internet'), 'text', t('All'), t('For example 80,443. Empty: every port.')],
+    ['rate', t('Speed limit (Mbit/s)'), 'text', t('None')],
+    ['schedule', t('Internet hours'), 'select', [['', t('Always')], ...(S.config.schedules || []).map(s => [s.id, s.name])]],
+    ['forget', t('Forget after days away'), 'text', t('Never'), t('Guests and devices not looked at yet.')],
+  ], { enabled: !!g.enabled, watch: g.watch || [], tell: !g.quiet, auto: !!g.auto, internet: !g.no_internet, networks: g.networks || [], except: g.except || [], ports: g.ports || '', rate: g.rate ? String(g.rate) : '', schedule: g.schedule || '', forget: g.forget_days ? String(g.forget_days) : '' },
+  v => edit(x => {
+    const number = s => { const n = Number(s || 0); if (!Number.isInteger(n) || n < 0) throw new Error(t('Enter a whole number.')); return n; };
+    x.guests = { zone: x.guests?.zone, made: x.guests?.made, enabled: v.enabled, watch: v.watch, quiet: !v.tell, auto: v.auto, no_internet: !v.internet, networks: v.networks, except: v.except, ports: v.ports.trim(), rate: number(v.rate), schedule: v.schedule, forget_days: number(v.forget) };
+  }), undefined, undefined, { one: true });
+  const kinds = { new: ['warn', t('New device')], guest: ['warn', t('Guest')], blocked: ['block', t('Blocked')], home: ['pass', t('Internal')] };
+  const order = ['new', 'guest', 'blocked', 'home'];
+  const box = h('section', { class: 'panel' }, t('Loading…'));
+  const load = () => api('GET', 'guests').then(list => {
+    const set = (d, status, name) => act(() => api('POST', `guests/${d.mac}`, { status, name }).then(load));
+    const own = d => d.status === 'home' && !d.zone, many = list.filter(own).length;
+    const rows = list.filter(d => guestsAll || !own(d)).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status)).map(d => {
+      const name = d.name || (d.heard === '*' ? '' : d.heard) || '';
+      return h('tr', {}, td(badge(...kinds[d.status])), td(h('div', {}, name || '—', h('small', { class: 'dim block' }, [d.maker, d.me ? t('this device') : ''].filter(Boolean).join(' · ')))),
+        td(h('div', { class: 'mono' }, d.mac, h('small', { class: 'dim block' }, [d.ips[0], d.random ? t('random address') : ''].filter(Boolean).join(' · ')))), td(when(d.last)),
+        td(!S.user.admin ? '' : h('span', { class: 'row tools' },
+          d.zone && d.status === 'blocked' ? btn(t('Unblock'), () => set(d, 'guest'), 'small') : null,
+          d.status !== 'home' && !d.zone ? btn(t('Internal'), () => set(d, 'home'), 'small') : null,
+          !d.zone && d.status !== 'guest' && !d.me ? btn(t('Guest'), () => set(d, 'guest'), 'small') : null,
+          d.status !== 'blocked' && !d.me && (g.enabled || !d.zone) ? btn(t('Block'), () => confirm(t('Block {0}?', name || d.mac)) && set(d, 'blocked'), 'small') : null,
+          tool('edit', t('Rename'), () => { const x = prompt(t('Name'), name); if (x !== null) set(d, '', x); }),
+          tool('del', t('Forget'), () => confirm(t('Delete {0}?', name || d.mac)) && set(d, 'forget')))));
+    });
+    box.replaceChildren(table([t('State'), t('Name'), 'MAC', t('Last seen'), ''], rows, g.enabled || g.zone ? t('No guest and no new device.') : t('Nothing yet.')),
+      many ? h('div', { class: 'row end' }, btn(guestsAll ? t('Hide internal devices') : t('Show internal devices ({0})', many), () => { guestsAll = !guestsAll; load(); }, 'small')) : '');
+  }).catch(e => box.replaceChildren(h('p', { class: 'empty' }, e.message)));
+  load();
+  const zone = S.config.interfaces.find(i => i.id === g.zone);
+  const network = () => api('GET', 'cards').then(guestNetwork, e => toast(e.message));
+  return [head(t('Guests'), null, ...(S.user.admin ? [btn(t('Guest network'), network), btn(t('Guest settings'), settings, 'primary')] : [])),
+    zone ? h('p', { class: 'dim gap' }, g.made ? t('Guest network: {0} ({1}).', zone.name, zone.address) : t('Guest network: {0} ({1}). Guest limits apply there; what is allowed follows its own rules.', zone.name, zone.address)) : null,
+    h('p', { class: 'dim gap' }, g.enabled ? t('A device never seen before is shown as new. A guest never opens the admin page or SSH.') : t('Watching for new devices is off.')), box];
+}
+function limitedPage() {
+  const list = S.config.limited || [];
+  const form = (n, w) => dialog(n < 0 ? t('Limit devices') : t('Edit'), [
+    ['name', t('Name'), 'text', t('Cameras'), t('A name you will recognise, shown in the logs.')],
+    ['machines', t('Devices'), 'lines', undefined, t('One on each line: a MAC address, which covers IPv4 and IPv6, or an IP address or network. With an IPv4 address the IPv6 of the device goes unchecked. Give devices limited by IP a fixed address.')],
+    ['allow', t('Places they may reach'), 'lines', undefined, t('One on each line: a domain name, which covers the names below it, an IP address or a network. Empty: nothing on the Internet. Names work only for devices that use AiSense as their DNS server.')],
+    ['ports', t('Ports of those places'), 'text', t('All'), t('For example 443, or 80,443. Empty: every port.')],
+    ['watch', t('Log only'), 'check', undefined, t('Nothing is stopped: what would be stopped is written to the firewall log. Use it to find the places a device needs, then turn it off.')],
+    ['enabled', t('On'), 'check'],
+  ], { name: '', machines: [], allow: [], ports: '', watch: false, enabled: true, ...w }, v => edit(x => {
+    const e = { id: w.id || newID(), name: v.name.trim(), machines: v.machines, allow: v.allow, ports: v.ports.trim(), watch: v.watch, enabled: v.enabled };
+    x.limited ||= []; if (n < 0) x.limited.push(e); else x.limited[n] = e;
+  }), undefined, undefined, { one: true });
+  const known = h('section', { class: 'panel' }, t('Loading…'));
+  loadLeases().then(l => {
+    const rows = l.filter(x => x.mac && !list.some(e => (e.machines || []).some(m => m.toLowerCase() === x.mac.toLowerCase()))).map(x => h('tr', {}, td(x.name === '*' ? '' : x.name), td(x.ip, 'mono'), td(x.mac, 'mono'),
+      td(!S.user.admin ? '' : btn(t('Limit'), () => form(-1, { name: x.name === '*' ? '' : x.name, machines: [x.mac] }), 'small'))));
+    known.replaceChildren(h('h3', {}, t('Devices seen lately')), table([t('Name'), 'IP', 'MAC', ''], rows, t('Nothing yet.')));
+  });
+  return [head(t('Device limits'), null, btn(t('Add'), () => form(-1, {}), 'primary')),
+    h('p', { class: 'dim gap' }, t('A device listed here reaches only these places of the Internet, whatever the rules allow. Your own networks are not affected.')),
+    h('section', { class: 'panel' }, table([t('State'), t('Name'), t('Devices'), t('Places they may reach'), ''], list.map((e, n) => h('tr', { class: e.enabled ? '' : 'off' },
+      td(!e.enabled ? badge('', t('Off')) : e.watch ? badge('warn', t('Log only')) : badge('pass', t('On'))), td(e.name), td((e.machines || []).join(', '), 'mono'), td((e.allow || []).join(', ') || t('None'), 'mono'),
+      td(!S.user.admin ? '' : h('span', { class: 'row tools' }, tool('edit', t('Edit'), () => form(n, e)), tool('del', t('Delete'), () => confirm(t('Delete {0}?', e.name)) && act(() => edit(x => { x.limited.splice(n, 1); }))))))), t('No device is limited.'))), known];
 }
 
 // Dynamic DNS: names that follow the address of a WAN.
@@ -3399,13 +3635,20 @@ const brand = (name, text) => {
 
 // Which sites and apps each device asks for. Off until an administrator turns
 // it on; only counts are kept.
-let sitesPeriod = 'today', sitesOf = '', sitesFind = '';
+let sitesPeriod = 'today', sitesOf = '', sitesFind = '', sitesShown = 25, sitesAllApps = false;
 function sitesView(main) {
   const box = h('div', {}, t('Loading…')), periods = h('div', {});
   const pick = k => { sitesPeriod = k; drawPage(); };
   // By a device's name or addresses, or by what it used.
   const find = h('input', { type: 'search', value: sitesFind, placeholder: t('Name, IP, MAC or app'), 'aria-label': t('Find a device'), oninput: () => { sitesFind = find.value; sift(); } });
-  const sift = () => { const q = sitesFind.trim().toLowerCase(); for (const tr of box.querySelectorAll('.sitelist tbody tr')) tr.hidden = !!q && !(tr.dataset.find || '').includes(q); };
+  // On a phone a list inside a page that scrolls is hard to move: show its
+  // start and a button for the rest.
+  const phone = matchMedia('(max-width: 640px)').matches;
+  const sift = () => {
+    const q = sitesFind.trim().toLowerCase();
+    box.querySelectorAll('.sitelist tbody tr').forEach((tr, n) => { tr.hidden = q ? !(tr.dataset.find || '').includes(q) : phone && n >= sitesShown; });
+  };
+  const more = (all, n, set) => h('div', { class: 'row end' }, btn(all ? t('Show less') : t('Show all ({0})', n), () => { set(!all); load(); }, 'small'));
   // Only the periods there is something of, and the settings.
   const tabs = keep => {
     const list = [['today', t('Today')], ['week', t('{0} days', Math.min(keep, 7))], ['month', t('{0} days', keep)]].slice(0, keep > 7 ? 3 : keep > 1 ? 2 : 1);
@@ -3474,15 +3717,17 @@ function sitesView(main) {
     box.replaceChildren(...[
       r.enabled ? null : h('p', {}, badge('warn', t('Off'))),
       h('section', { class: 'panel striped sitelist' }, h('div', { class: 'row between' }, h('h3', {}, t('Devices')), find), h('div', { class: 'scrollbox' }, table([t('Device'), t('Download'), t('Upload'), t('Visits'), t('Most used')], r.devices.map(d => h('tr', { 'data-find': [d.name, d.vendor, d.ip, d.key, ...d.sites.map(s => s.name)].join(' ').toLowerCase() },
-        td([h('button', { type: 'button', class: 'small', onclick: () => { sitesOf = d.key; load().then(() => box.querySelector('.detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); } }, named(d)), h('div', { class: 'dim mono' }, d.ip || d.key)]),
-        td(bytes(d.down)), td(bytes(d.up)), td(d.sites.reduce((n, s) => n + (s.visits || 0), 0).toLocaleString(locale)), td([h('span', { class: 'brands' }, d.sites.filter(s => s.name !== '(unknown)').slice(0, 4).map(s => brand(s.name, label(s)))), d.unnamed?.length && d.sites.every(x => x.name[0] === '(') ? h('div', { class: 'dim mono unnamed' }, d.unnamed[0]) : d.sites.every(x => x.name[0] === '(') ? h('span', { class: 'dim' }, t('Not identified')) : null]))), t('Nothing has been counted yet.')))),
-      chosen ? h('section', { class: 'panel striped detail' }, h('h3', {}, named(chosen)), hourly(), chosen.sites.map(s => h('div', { class: 'site' },
+        td([h('button', { type: 'button', class: 'small', onclick: () => { sitesOf = d.key; sitesAllApps = false; load().then(() => box.querySelector('.detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); } }, named(d)), h('div', { class: 'dim mono' }, d.ip || d.key)]),
+        td(bytes(d.down)), td(bytes(d.up)), td(d.sites.reduce((n, s) => n + (s.visits || 0), 0).toLocaleString(locale)), td([h('span', { class: 'brands' }, d.sites.filter(s => s.name !== '(unknown)').slice(0, 4).map(s => brand(s.name, label(s)))), d.unnamed?.length && d.sites.every(x => x.name[0] === '(') ? h('div', { class: 'dim mono unnamed' }, d.unnamed[0]) : d.sites.every(x => x.name[0] === '(') ? h('span', { class: 'dim' }, t('Not identified')) : null]))), t('Nothing has been counted yet.'))), phone && r.devices.length > 25 ? h('div', { class: 'row end' },
+        sitesShown > 25 ? btn(t('Show less'), () => { sitesShown = 25; load(); }, 'small') : null,
+        sitesShown < r.devices.length ? btn(t('Show more ({0} left)', r.devices.length - sitesShown), () => { sitesShown += 50; load(); }, 'small') : null) : null),
+      chosen ? h('section', { class: 'panel striped detail' }, h('h3', {}, named(chosen)), hourly(), chosen.sites.slice(0, sitesAllApps ? undefined : 10).map(s => h('div', { class: 'site' },
         h('div', { class: 'top' }, markOf(s.name) ? brand(s.name, label(s)) : null,
           h('div', { class: 'what' }, h('b', { title: label(s) }, label(s)),
             h('small', { class: 'dim' }, [`${t('Time of use')}: ${time(s.minutes)}`, `${t('Visits')}: ${(s.visits || 0).toLocaleString(locale)}`, `↓ ${bytes(s.down || 0)} ↑ ${bytes(s.up || 0)}`, s.first ? `${clock(s.first)} → ${clock(s.last)}` : ''].filter(Boolean).join(' · '))),
           h('b', { class: 'size' }, bytes(total(s))), btn(t('Details'), () => closer(s), 'small')),
         h('div', { class: 'meter', style: `width:${Math.max(1, 100 * total(s) / top)}%` }),
-        blockOf(s.name) ? h('div', { class: 'row' }, badge('block', t('Blocked') + ': ' + when(blockOf(s.name)) + ends(blockOf(s.name))), lift(blockOf(s.name))) : null))) : null].filter(Boolean));
+        blockOf(s.name) ? h('div', { class: 'row' }, badge('block', t('Blocked') + ': ' + when(blockOf(s.name)) + ends(blockOf(s.name))), lift(blockOf(s.name))) : null)), chosen.sites.length > 10 ? more(sitesAllApps, chosen.sites.length, v => { sitesAllApps = v; }) : null) : null].filter(Boolean));
     sift();
   }, e => { box.textContent = e.message; });
   load();
@@ -3763,7 +4008,7 @@ function cronPage() {
 // Notifications: where AiSense says what goes wrong.
 function notifyTab() {
   const c = S.config, n = c.notify || {}, e = n.email || {}, tg = n.telegram || {}, wh = n.webhook || {};
-  const kinds = [['internet', t('Internet: a WAN goes down or comes back, its address changes')], ['services', t('Services that stop')], ['resources', t('Disk, memory or connection table almost full, processor very hot')], ['security', t('Addresses blocked for attacking or guessing passwords')], ['system', t('Restarts, and things AiSense had to repair')], ['power', t('UPS: power failed or back, shutting down')]];
+  const kinds = [['internet', t('Internet: a WAN goes down, comes back or keeps failing, its address changes; encrypted DNS stops working')], ['services', t('A service stops or runs again: DHCP and DNS, PPPoE, Wi-Fi, IPsec and OpenVPN, SSH, admin page, time, SNMP, UPnP, IGMP, UPS')], ['resources', t('This machine: disk, memory or connection table almost full, processor very hot, drive failing, Ubuntu needs a restart')], ['security', t('Security: attacks and password guessing blocked, a device cut off, a device sending unusually much, an SSH key not managed by AiSense')], ['devices', t('An unknown device on an internal network, not the guest network')], ['system', t('AiSense: a new version, a restart, things it repaired, a certificate or a backup that failed')], ['power', t('UPS: power failed or back, shutting down')]];
   const span = m => ({ 1: t('1 minute'), 5: t('5 minutes'), 15: t('15 minutes'), 30: t('30 minutes'), 60: t('1 hour'), 360: t('6 hours'), 1440: t('1 day') })[m] || t('{0} minutes', m);
   const often = (l, v, name, none) => [...[...new Set(v > 0 ? [...l, v] : l)].sort((a, b) => a - b).map(x => [String(x), name(x)]), ['-1', none]];
   const form = settingsForm([
@@ -4547,7 +4792,7 @@ function protection() {
 
 // Block lists, laid out like pfBlockerNG: what happened, the lists of
 // addresses and of names, ready-made sources, and the admin's own entries.
-const listGroups = { ads: t('Ads'), tracking: t('Tracking'), malware: t('Malware'), attack: t('Attacks'), spam: t('Spam'), family: t('Adult and gambling'), other: t('Other') };
+const listGroups = { ads: t('Ads'), tracking: t('Tracking'), malware: t('Malware'), attack: t('Attacks'), spam: t('Spam'), family: t('Adult and gambling'), country: t('Country'), other: t('Other') };
 const kindNames = { ip4: 'IPv4', ip6: 'IPv6', dns: 'DNS' };
 const gh = 'https://raw.githubusercontent.com/';
 const hagezi = 'https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/';
@@ -4741,12 +4986,77 @@ function listDialog(l, kind) {
   v => { const n = { id: l ? l.id : newID(), name: v.name.trim(), url: v.url.trim(), kind: dns ? 'dns' : v.kind, group: v.group, action: v.action, direction: dns ? '' : v.direction, disabled: !v.enabled };
     return l ? blockEdit(b => { b.lists[b.lists.findIndex(x => x.id === l.id)] = n; }) : addLists([n]); });
 }
+// A country is two lists of the addresses its registry gave out, from ipdeny.com.
+const countryCodes = ('AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MP MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WS YE ZA ZM ZW').split(' ');
+function countryDialog(b) {
+  const have = new Set((b.lists || []).map(l => l.url));
+  const url = (cc, six) => `https://www.ipdeny.com/${six ? 'ipv6/ipaddresses' : 'ipblocks/data'}/aggregated/${cc.toLowerCase()}-aggregated.zone`;
+  const all = countryCodes.map(cc => [cc, countryName(cc), have.has(url(cc))]).sort((a, b) => a[1].localeCompare(b[1], locale));
+  dialog(t('Add countries'), [
+    ['countries', t('Countries'), 'checks', all, t('The addresses the registry of each country gave out, renewed daily, from ipdeny.com. Where an address really is can differ, and a VPN gets around this.')],
+    ['direction', t('Blocking'), 'select', countryWays().slice(0, 3).map(([v, n]) => [v === 'both' ? '' : v, n]), t('Blocking incoming stops a country from opening connections to you; you can still reach it. Only new connections are checked.')],
+    ['watch', t('Log only'), 'check', undefined, t('Log only: nothing is blocked; what would be blocked is written to the log. Try a country this way first, then untick it to really block.')],
+  ], { countries: [], direction: 'in', watch: false }, v => {
+    if (!v.countries.length) throw new Error(t('Choose at least one country.'));
+    return addLists(v.countries.flatMap(cc => [['ip4', false], ['ip6', true]].map(([kind, six]) => ({ id: newID(), name: `${countryName(cc)} (${six ? 'IPv6' : 'IPv4'})`, url: url(cc, six), kind, group: 'country', action: v.watch ? 'watch' : '', direction: v.direction, disabled: false }))));
+  }, undefined, undefined, { wire: boxes => {
+    // Typing narrows the long list; accents do not matter.
+    const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\u0111/g, 'd');
+    const list = boxes.get('countries').querySelector('.checks');
+    const both = h('div', { class: 'filtered' }), find = h('input', { type: 'search', placeholder: t('Search'), 'aria-label': t('Search'), oninput: e => {
+      e.stopPropagation();
+      const q = plain(e.target.value.trim());
+      for (const row of list.children) row.style.display = plain(row.textContent).includes(q) ? '' : 'none';
+    }, onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); } });
+    list.replaceWith(both); both.append(find, list);
+  } });
+}
+// One line for each country, which stands for its IPv4 and its IPv6 list.
+const countryOf = l => l.group === 'country' && (/\/([a-z]{2})-aggregated\.zone$/.exec(l.url) || [])[1]?.toUpperCase() || '';
+const countriesOf = lists => [...new Set(lists.map(countryOf).filter(Boolean))].sort((a, b) => countryName(a).localeCompare(countryName(b), locale));
+const countryWays = () => [['in', t('Block incoming')], ['out', t('Block outgoing')], ['both', t('Block both ways')], ['none', t('Do not block')]];
+// The "i" beside "Log only".
+function logOnlyInfo() {
+  const show = () => {
+    const d = h('dialog', {}, h('form', { method: 'dialog' }, h('h3', {}, t('Log only')), h('div', { class: 'help-text' },
+      h('p', {}, t('Nothing is blocked. The connections that would be blocked are only written to the log, under Alerts.')),
+      h('p', {}, t('Use it to try first: for example block outgoing to a country with this ticked, wait a few days and look at the log. If sites you need show up there, do not block; if not, untick it to block for real.'))),
+      h('div', { class: 'row' }, h('button', { class: 'primary' }, t('Close')))));
+    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+  };
+  return h('button', { type: 'button', class: 'info', 'aria-label': t('Log only'), onclick: show }, 'i');
+}
+function countryTable(b, lists) {
+  const box = h('div', {}, t('Loading…'));
+  const draw = status => {
+    const rows = countriesOf(lists).map(cc => {
+      const mine = lists.filter(l => countryOf(l) === cc), first = mine[0], name = countryName(cc);
+      const states = mine.map(l => status.lists.find(x => x.id === l.id) || {});
+      const sum = k => states.reduce((n, s) => n + (s[k] || 0), 0), error = states.map(s => s.error).find(Boolean);
+      const change = f => act(() => blockEdit(x => { for (const l of x.lists) if (countryOf(l) === cc) f(l); }), t('Saved to the draft. Press Apply to put it into effect.'));
+      const way = h('select', { 'aria-label': name, disabled: !S.user.admin, onchange: () => change(l => {
+        l.disabled = way.value === 'none'; if (way.value !== 'none') l.direction = way.value === 'both' ? '' : way.value;
+      }) }, countryWays().map(([v, n]) => h('option', { value: v }, n)));
+      way.value = first.disabled ? 'none' : first.direction || 'both';
+      const watch = h('input', { type: 'checkbox', 'aria-label': t('Log only'), checked: first.action === 'watch', disabled: !S.user.admin, onchange: () => change(l => { l.action = watch.checked ? 'watch' : ''; }) });
+      return h('tr', {}, td(h('div', {}, name, error ? h('div', { class: 'error' }, ts(error)) : null)), td(way), td(h('span', {}, watch, h('span', { class: 'narrow-only' }, logOnlyInfo()))),
+        td(sum('count') ? amount(sum('count')) : '—', 'num'), td(t('{0} in, {1} out', amount(sum('blocked_in')), amount(sum('blocked_out')))),
+        td(!S.user.admin ? '' : h('span', { class: 'row tools' }, tool('del', t('Delete'), () => confirm(t('Delete {0}?', name)) && act(() => blockEdit(x => { x.lists = x.lists.filter(l => countryOf(l) !== cc); })), { class: 'danger' }))));
+    });
+    const list = table([t('Country'), t('Blocking'), t('Log only'), t('Entries'), t('Blocked packets'), ''], rows, t('No country added.'));
+    list.querySelector('th:nth-child(3)')?.append(logOnlyInfo());
+    box.replaceChildren(h('section', { class: 'panel' }, list,
+      h('div', { class: 'row end' }, S.user.admin ? btn(t('Add countries'), () => countryDialog(b), 'primary') : null)));
+  };
+  refreshing(box, () => 'blocklists', draw);
+  return box;
+}
 function listTable(b, lists, kind) {
   const box = h('div', {}, t('Loading…')), dns = kind === 'dns';
   let status = { lists: [] };
   const draw = s => {
     status = s;
-    const rows = lists.filter(l => l.kind === kind).map(l => {
+    const rows = lists.filter(l => l.kind === kind && !countryOf(l)).map(l => {
       const s = status.lists.find(x => x.id === l.id) || {};
       const state = l.disabled || !b.enabled ? badge('', t('Off')) : s.error ? badge('warn', t('Problem')) : s.updated ? badge('pass', t('OK')) : badge('', t('Waiting'));
       return h('tr', { class: l.disabled ? 'off' : '' }, td(state), td(h('div', {}, h('div', {}, l.name), h('div', { class: 'dim' }, listGroups[l.group || 'other']), s.error ? h('div', { class: 'error' }, ts(s.error)) : null)),
@@ -4762,8 +5072,11 @@ function listTable(b, lists, kind) {
   return box;
 }
 function blockIPTab(b, lists) {
-  const n = k => lists.filter(l => l.kind === k).length;
-  return [tabBarSmall([['ip4', 'IPv4', n('ip4')], ['ip6', 'IPv6', n('ip6')]], blockIP, k => { blockIP = k; drawPage(); }),
+  const n = k => lists.filter(l => l.kind === k && !countryOf(l)).length;
+  const tabs = [['ip4', 'IPv4', n('ip4')], ['ip6', 'IPv6', n('ip6')], ['country', t('Countries'), countriesOf(lists).length]];
+  if (blockIP === 'country') return [tabBarSmall(tabs, blockIP, k => { blockIP = k; drawPage(); }),
+    h('p', { class: 'dim gap' }, t('Blocking incoming stops a country from opening connections to you; you can still reach it. Only new connections are checked.')), countryTable(b, lists)];
+  return [tabBarSmall(tabs, blockIP, k => { blockIP = k; drawPage(); }),
     h('p', { class: 'dim gap' }, t('Each list names addresses on the Internet. The firewall refuses connections with them: from outside, from your machines, or both, as set for the list. Connections already open are not cut. A list is downloaded after you press Apply; when a download fails or looks damaged, the last good copy stays in use.')), listTable(b, lists, blockIP)];
 }
 function blockDNSTab(b, lists) {
@@ -5023,7 +5336,7 @@ function plugins() {
   let info = null;
   const states = { running: ['pass', t('Running')], silent: ['warn', t('Not responding')], crashed: ['block', t('Failed')], blocked: ['block', t('Blocked: version not supported')], off: ['', t('Disabled')] };
   const preview = p => {
-    const m = p.manifest, pt = pluginText(m), name = pt(m.name), risky = m.permissions.some(x => ['network', 'capture', 'root', 'block', 'tunnel'].includes(x)), full = m.permissions.includes('root');
+    const m = p.manifest, pt = pluginText(m), name = pt(m.name), risky = m.permissions.some(x => ['network', 'capture', 'inline', 'root', 'block', 'tunnel'].includes(x)), full = m.permissions.includes('root');
     confirmDialog(p.current ? t('Update {0}', name) : t('Install {0}', name), [
       h('p', { class: 'gap' }, pt(m.description)),
       h('dl', { class: 'facts' }, [[t('Version'), p.current ? `${p.current} → ${m.version}` : m.version], [t('Author, as stated by the plugin'), m.author], [t('Downloaded from'), p.file || t('The file you chose')], ['SHA-256', h('span', { class: 'mono' }, p.sha256)],
@@ -5032,7 +5345,7 @@ function plugins() {
       p.moved && p.current ? notice(t('This package comes from a different address than the installed one.')) : null,
       h('p', {}, t('It may use up to {0} of RAM. Free on this machine now: {1} of RAM, {2} of disk.', bytes((m.memory_mb || 256) * 1048576), bytes(info.spare.ram), bytes(info.spare.disk))),
       (m.memory_mb || 256) * 1048576 > info.spare.ram ? notice(t('This machine may not have enough RAM for this plugin. Running short of RAM can stall the firewall.')) : null,
-      h('h3', {}, t('This plugin may')), h('ul', { class: 'perms' }, m.permissions.length ? m.permissions.map(x => h('li', { class: ['network', 'capture', 'root', 'block', 'tunnel'].includes(x) || p.added.includes(x) ? 'warn' : '' }, icon(['network', 'capture', 'root', 'block', 'tunnel'].includes(x) ? 'alert' : 'ok'), h('span', {}, p.added.includes(x) ? t('{0} (new permission)', t(info.permissions[x])) : t(info.permissions[x])))) : h('li', {}, icon('ok'), t('Read none of AiSense\'s data'))),
+      h('h3', {}, t('This plugin may')), h('ul', { class: 'perms' }, m.permissions.length ? m.permissions.map(x => h('li', { class: ['network', 'capture', 'inline', 'root', 'block', 'tunnel'].includes(x) || p.added.includes(x) ? 'warn' : '' }, icon(['network', 'capture', 'inline', 'root', 'block', 'tunnel'].includes(x) ? 'alert' : 'ok'), h('span', {}, p.added.includes(x) ? t('{0} (new permission)', t(info.permissions[x])) : t(info.permissions[x])))) : h('li', {}, icon('ok'), t('Read none of AiSense\'s data'))),
       m.packages?.length ? h('p', {}, t('It installs these packages, which stay on the machine when the plugin is removed: {0}', m.packages.join(', '))) : null,
       m.repository ? notice(t('It adds its own source of packages: {0}. What comes from there is installed and updated with the highest rights on this firewall, so accept only if you trust its owner. It cannot replace the packages of Ubuntu, and it is removed with the plugin.', new URL(m.repository.url.replaceAll('{release}', 'x')).host)) : null,
       full ? notice(t('This plugin gets full rights over the firewall. Whoever wrote it can read your passwords and change anything. Install it only if you trust the author as much as AiSense itself.')) : null,
@@ -5147,8 +5460,14 @@ async function pluginPage(id) {
   try {
     const v = await api('GET', `plugins/${encodeURIComponent(id)}/page`, undefined, true);
     const pt = pluginText(v), tabs = v.page.tabs || [];
-    const press = (a, key) => (!a.confirm || confirm(pt(a.confirm))) && act(() => api('POST', `plugins/${encodeURIComponent(id)}/action`, { id: a.id, key }), t('Sent to the plugin'));
+    const press = (a, key) => (!a.confirm || confirm(pt(a.confirm))) && act(() => api('POST', `plugins/${encodeURIComponent(id)}/action`, { id: a.id, key }).then(() => later()), t('Sent to the plugin'));
+    // A form of the plugin opens as a dialog, so that the page may redraw itself.
+    const fill = b => dialog(pt(b.text), b.fields.map(f => [f.key, pt(f.label), f.type === 'many' ? 'checks' : f.type, f.type === 'many' ? (f.options || []).map(o => [o.value, pt(o.label), false, v.page.icons?.[o.icon]]) : '', f.help ? pt(f.help) : '']),
+      Object.fromEntries(b.fields.map(f => [f.key, f.type === 'check' ? f.value === 'true' : f.type === 'many' ? (f.value || '').split(',') : f.type === 'lines' ? (f.value || '').split('\n').filter(Boolean) : f.value || ''])),
+      async v => { await api('POST', `plugins/${encodeURIComponent(id)}/action`, { id: b.id, key: b.key || '', values: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? x.join(b.fields.find(f => f.key === k).type === 'lines' ? '\n' : ',') : String(x)])) }); toast(t('Sent to the plugin')); later(); }, undefined, pt(b.submit));
+    const later = () => setTimeout(() => { if (page === 'plugin:' + id && !document.querySelector('dialog')) drawPage(); }, 2500);
     const draw = blocks => blocks.map(b => ({
+      form: () => S.user.admin ? h('p', {}, btn(pt(b.text), () => fill(b))) : h('span', {}),
       heading: () => h('h3', {}, pt(b.text)), text: () => h('p', { class: 'msg' }, pt(b.text)), notice: () => notice(pt(b.text)),
       stats: () => h('div', { class: 'grid' }, b.items.map(i => h('div', { class: 'panel stat' }, h('div', { class: 'label' }, pt(i.label)), h('b', {}, pt(i.value))))),
       // Only ever a page of this machine: the plugin names a port, not an address.

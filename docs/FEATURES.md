@@ -11,8 +11,12 @@
 | Wi-Fi access point | [features/wifi.md](features/wifi.md) |
 | Firewall rules, aliases and schedules | [features/firewall-rules.md](features/firewall-rules.md) |
 | NAT and virtual IPs | [features/nat.md](features/nat.md) |
-| Block lists | [features/block-lists.md](features/block-lists.md) |
+| Block lists and blocking by country | [features/block-lists.md](features/block-lists.md) |
+| Device limits (zero trust egress) | [features/firewall-rules.md](features/firewall-rules.md#device-limits) |
+| New devices and guests | [features/firewall-rules.md](features/firewall-rules.md#guests) |
 | Attack protection | [features/attack-protection.md](features/attack-protection.md) |
+| Intrusion detection and prevention, IDS/IPS (Suricata plugin) | [features/attack-protection.md](features/attack-protection.md#suricata-ids-and-ips) |
+| Children: web filter per device (plugin) | [plugin](https://github.com/vanthoi/AiSense-Plugins) |
 | Bandwidth | [features/bandwidth.md](features/bandwidth.md) |
 | DHCP | [features/dhcp.md](features/dhcp.md) |
 | DNS and dynamic DNS | [features/dns.md](features/dns.md) |

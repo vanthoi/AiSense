@@ -17,17 +17,17 @@ import socket
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(2)
 s.sendto(b"\x00\x01file\x00octet\x00", ("203.0.113.9", 69)); s.recvfrom(512)
 P
-# Prints the don't-fragment flag and the ID of one packet as it arrives.
+# Prints the ID of one packet as it arrives.
 cat > "$W/sniff.py" <<'P'
 import socket, struct
 s = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(0x0800)); s.settimeout(5)
 while True:
     p = s.recv(2000)
     if p[9] == 17 and struct.unpack("!H", p[22:24])[0] == 9999:
-        print((p[6] >> 6) & 1, struct.unpack("!H", p[4:6])[0]); break
+        print(struct.unpack("!H", p[4:6])[0]); break
 P
 send='import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.IPPROTO_IP, 10, 2); s.sendto(b"x", ("203.0.113.9", 9999))'
-# header: prints "DF ID" of a packet the LAN sends out
+# header: prints the ID of a packet the LAN sends out
 header() { $I timeout 6 python3 "$W/sniff.py" > "$W/head" & p=$!; sleep 0.7; $L python3 -c "$send"; wait $p; cat "$W/head"; }
 (exec $I python3 "$W/tftpd.py") >/dev/null 2>&1 &
 api POST login -d '{"User":"admin","Password":"e2e-password"}' >/dev/null
@@ -52,17 +52,14 @@ put "c['advanced']=dict()" >/dev/null; apply
 ok "and normal again"                                   sys udp_timeout_stream 120
 
 echo "-- packets"
-read -r df id <<<"$(header)"
-ok "as sent: don't-fragment is set"                     test "$df" = 1
 no "without the proxy TFTP gets no answer"              $L python3 "$W/tftp.py"
-put "c['advanced']=dict(tftp=['lan'],clear_df=True,random_id=True,same_interface=True)" >/dev/null; apply
+put "c['advanced']=dict(tftp=['lan'],random_id=True,same_interface=True)" >/dev/null; apply
 if grep -q '^nf_nat_tftp ' /proc/modules; then # a namespace cannot load it
     ok "with the proxy TFTP works"                      $L python3 "$W/tftp.py"
 else
     echo "skip  TFTP through the proxy: the module nf_nat_tftp is not loaded"
 fi
-read -r df id1 <<<"$(header)"; read -r _ id2 <<<"$(header)"
-ok "don't-fragment is removed"                          test "$df" = 0
+id1=$(header); id2=$(header)
 ok "the IDs are made up"                                test "$id1" != "$id2"
 ok "the web still works"                                web
 ok "same-interface traffic is let through"              sh -c "nft list chain inet aisense forward | grep -q 'same interface'"

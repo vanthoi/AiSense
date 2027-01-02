@@ -13,7 +13,9 @@ import (
 
 type leaseRow struct {
 	sysinfo.Lease
-	Online bool `json:"online"`
+	Online bool   `json:"online"`
+	Web    string `json:"web,omitempty"`  // http or https, when the machine has a page
+	Kind   string `json:"kind,omitempty"` // as on the map: computer, phone, tv, …
 }
 
 // leases lists who was given an address, in the order of the addresses, with
@@ -21,7 +23,13 @@ type leaseRow struct {
 func (s *Server) leases(r *http.Request) (any, error) {
 	known := s.machineNames()
 	near, _ := diag.Neighbors(r.Context()) // without them nobody shows as online
-	return leaseRows(sysinfo.Leases(s.LeaseFile), known, near), nil
+	rows := leaseRows(sysinfo.Leases(s.LeaseFile), known, near)
+	s.leaseKinds(rows)
+	s.leaseKinds(rows)
+	if r.URL.Query().Get("web") != "" {
+		findWeb(r.Context(), rows)
+	}
+	return rows, nil
 }
 
 func leaseRows(leases []sysinfo.Lease, known map[string]string, near []diag.Neighbor) []leaseRow {
@@ -37,7 +45,7 @@ func leaseRows(leases []sysinfo.Lease, known map[string]string, near []diag.Neig
 		if n := known[mac]; n != "" {
 			l.Name = n
 		}
-		rows = append(rows, leaseRow{l, here[mac]})
+		rows = append(rows, leaseRow{Lease: l, Online: here[mac]})
 	}
 	slices.SortStableFunc(rows, func(a, b leaseRow) int {
 		x, _ := netip.ParseAddr(a.IP)
@@ -108,4 +116,22 @@ func (s *Server) neighbors(r *http.Request) (any, error) {
 		return x.Compare(y)
 	})
 	return rows, nil
+}
+
+// leaseKinds says what each machine is, as the map does: what a person chose,
+// else a guess. Only a computer can be woken, for one.
+func (s *Server) leaseKinds(rows []leaseRow) {
+	macs := []string{}
+	for _, r := range rows {
+		macs = append(macs, strings.ToLower(r.MAC))
+	}
+	made := vendors(macs)
+	for i, mac := range macs {
+		if s.Activity != nil {
+			rows[i].Kind = s.Activity.Kind(mac)
+		}
+		if rows[i].Kind == "" {
+			rows[i].Kind = guessKind(rows[i].Name, mac, made[mac])
+		}
+	}
 }

@@ -153,6 +153,9 @@ type Engine struct {
 	BeforeLoad func()
 	// Overlays are the tunnel cards of plugins. It must not call the engine.
 	Overlays func() []compile.Overlay
+	// GuestDevices are the guests, their addresses and the blocked devices. It
+	// must not call the engine.
+	GuestDevices func() (guests, addresses, blocked []string)
 	// CardMAC returns the MAC address a card uses now, or "".
 	CardMAC func(dev string) string
 	// Cards lists the network cards of this machine.

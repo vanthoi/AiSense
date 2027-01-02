@@ -5,10 +5,12 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/netip"
 	"os"
 	"os/exec"
 	"sort"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -56,6 +58,23 @@ func Neighbors(ctx context.Context) ([]Neighbor, error) {
 		}
 	}
 	return out, err
+}
+
+// Unlearn drops what the tables hold about one hardware address, on every
+// device. What is really there is learned again with its next packet.
+func Unlearn(ctx context.Context, mac string) error {
+	l, err := Neighbors(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range l {
+		if strings.EqualFold(n.MAC, mac) {
+			if out, err := exec.CommandContext(ctx, "ip", "neigh", "del", n.IP, "dev", n.Device).CombinedOutput(); err != nil {
+				return fmt.Errorf("ip neigh del: %s", strings.TrimSpace(string(out)))
+			}
+		}
+	}
+	return nil
 }
 
 // Routes are all tables but the kernel's own entries for its addresses.

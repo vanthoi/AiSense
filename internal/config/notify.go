@@ -63,7 +63,7 @@ type Webhook struct {
 }
 
 // NotifyKinds are what can be reported.
-var NotifyKinds = []string{"internet", "services", "resources", "security", "system", "power"}
+var NotifyKinds = []string{"internet", "services", "resources", "security", "devices", "system", "power"}
 
 const notifyPurpose = "notifications"
 

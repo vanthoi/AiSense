@@ -14,12 +14,12 @@ It is made to get you online: seldom updated, with only a basic firewall. Put Ai
 
 ## What it does
 
-- **Firewall:** rules, NAT, aliases, schedules, blocking of ads and bad sites, attack protection, traffic limits
+- **Firewall:** rules, NAT, aliases, schedules, blocking of ads, bad sites and chosen countries, devices held to allowed destinations, attack protection, traffic limits
 - **Network:** several WANs, PPPoE, VLAN, IPv6, Wi-Fi, DHCP, DNS
 - **VPN:** WireGuard, OpenVPN, IPsec
 - **Monitoring:** device map, the sites and apps of each device (off by default), timed blocking, warnings about unusual devices
 - **Running it:** two firewalls for failover, automatic backups, updates that roll back, import from pfSense
-- **More:** plugins (Suricata, ntopng, Tailscale...), and an AI assistant that proposes settings which you approve
+- **More:** plugins (Suricata for intrusion detection and prevention (IDS/IPS), ntopng, Tailscale...), and an AI assistant that proposes settings which you approve
 
 In full: [list of features](docs/FEATURES.md).
 

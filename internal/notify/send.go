@@ -47,14 +47,27 @@ func Channels(n config.Notify) (l []string) {
 func Send(ctx context.Context, n config.Notify, channel, subject, text string) error {
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
+	// A mail shows its subject apart from the text; in a chat the two stand
+	// together, and the event that is also in the list would be read twice.
+	head := subject
+	if h, last, ok := strings.Cut(subject, ": "); ok && strings.Contains(text, strings.TrimSuffix(last, "…")) {
+		// The chat shows who sends already. Only a firewall with a name of
+		// its own still says which one it is.
+		head = strings.Replace(h, "AiSense ", "", 1)
+		if strings.HasSuffix(strings.ToLower(h), " aisense") {
+			head = ""
+		}
+	}
 	switch channel {
 	case "email":
 		return mail(ctx, n.Email, subject, text)
 	case "telegram":
-		return post(ctx, TelegramAPI+"/bot"+n.Telegram.Token+"/sendMessage", map[string]any{"chat_id": n.Telegram.Chat, "text": subject + "\n\n" + text, "disable_web_page_preview": true})
+		return post(ctx, TelegramAPI+"/bot"+n.Telegram.Token+"/sendMessage", map[string]any{"chat_id": n.Telegram.Chat, "text": strings.TrimSpace(head + "\n\n" + text), "disable_web_page_preview": true})
 	case "webhook":
-		all := subject + "\n\n" + text
-		return post(ctx, n.Webhook.URL, map[string]any{"text": all, "content": clip(all, 1900), "title": subject, "message": text})
+		all := strings.TrimSpace(head + "\n\n" + text)
+		// Discord shows "content" right under the name of the sender and drops
+		// blank lines in front of it: a character without width keeps one.
+		return post(ctx, n.Webhook.URL, map[string]any{"text": all, "content": "\u200b\n" + clip(all, 1900), "title": head, "message": text})
 	}
 	return errors.New("there is no such channel")
 }

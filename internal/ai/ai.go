@@ -48,6 +48,8 @@ How AiSense works:
 
 How to work:
 - Rely on data from the tools; do not guess configuration or logs. If the logs are not enough for a conclusion, say so.
+- When the question does not say what you need to look in the right place (which machine, which site, since when), ask that first, briefly. Do not ask when you can find out yourself.
+- Devices, traffic, VPN connections and logs tell about people: look only at what the question needs. The administrator is asked before it is sent; if they refuse, answer without it.
 - A new LAN, VLAN or Wi-Fi interface has no rules: nothing passes through it until a pass rule is proposed with it.
 - Rules are read from the top and the first match decides: a new block or reject rule is put at the top unless position says bottom.
 - Rules, aliases and port forwards have their own operations. Every other part is changed with set_setting; read it with get_settings first.
@@ -84,15 +86,20 @@ type Message struct {
 }
 
 type Assistant struct {
-	mu        sync.Mutex
-	client    anthropic.Client
-	provider  string
-	keys      map[string]string // by provider; Claude's may come from the environment instead
-	chosen    map[string]string // the model of each provider
-	keyFile   string
-	eng       *engine.Engine
-	logs      *netlog.Store
-	Plugins   *plugin.Manager // nil: none to tell of
+	mu       sync.Mutex
+	client   anthropic.Client
+	provider string
+	keys     map[string]string // by provider; Claude's may come from the environment instead
+	chosen   map[string]string // the model of each provider
+	keyFile  string
+	eng      *engine.Engine
+	logs     *netlog.Store
+	Plugins  *plugin.Manager // nil: none to tell of
+	// Facts gives what only the running web server knows, by tool name.
+	Facts     func(name string) (any, error)
+	ask       *Ask            // what waits for the administrator
+	granted   map[string]bool // parts allowed in this conversation
+	refused   map[string]bool // parts refused for the question being answered
 	history   any             // what the provider was told so far, in its own form; append-only
 	view      []Message
 	proposals []*Proposal
@@ -235,6 +242,7 @@ func (a *Assistant) setKey(id, key string) error {
 
 // start forgets the conversation: one provider cannot go on with another's.
 func (a *Assistant) start() {
+	a.granted = nil
 	a.history, a.view, a.proposals, a.decisions = nil, nil, nil, nil
 }
 
@@ -393,12 +401,16 @@ type View struct {
 	Activity  string          `json:"activity"`
 	Messages  []Message       `json:"messages"`
 	Proposals []Proposal      `json:"proposals"`
+	Ask       *Ask            `json:"ask,omitempty"`
 }
 
 func (a *Assistant) View() View {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	v := View{Provider: a.provider, Keys: map[string]bool{}, Model: a.model(), HasKey: a.has(a.provider), Busy: a.busy, Activity: a.activity, Messages: append([]Message{}, a.view...), Proposals: []Proposal{}}
+	if a.ask != nil {
+		v.Ask = &Ask{ID: a.ask.ID, Part: a.ask.Part}
+	}
 	for id := range providers {
 		v.Keys[id] = a.has(id)
 	}
@@ -432,7 +444,7 @@ func (a *Assistant) Send(text string) error {
 	if !a.has(a.provider) {
 		return errors.New("The assistant has no API key yet. Enter one with the API key button.")
 	}
-	a.busy, a.activity = true, "Thinking"
+	a.busy, a.activity, a.refused = true, "Thinking", nil
 	a.view = append(a.view, Message{"user", text})
 	prompt := text
 	if len(a.decisions) > 0 {
@@ -506,8 +518,7 @@ func (a *Assistant) claudeTurn(ctx context.Context, model string, msgs []anthrop
 				if resp.StopReason != anthropic.BetaStopReasonToolUse {
 					continue
 				}
-				a.setActivity(v.Name)
-				out, err := a.call(v.Name, []byte(v.JSON.Input.Raw()))
+				out, err := a.use1(ctx, v.Name, []byte(v.JSON.Input.Raw()))
 				if err != nil {
 					out = err.Error()
 				}
@@ -558,7 +569,7 @@ func explain(err error) string {
 
 func (a *Assistant) setActivity(tool string) {
 	names := map[string]string{"get_config": "Reading the configuration", "get_status": "Reading the status", "get_settings": "Reading the configuration", "get_plugins": "Reading the configuration",
-		"summarize_logs": "Summarizing the logs", "query_logs": "Searching the logs", "propose_changes": "Drafting a proposal"}
+		"summarize_logs": "Summarizing the logs", "get_devices": "Looking at the devices", "get_traffic": "Looking at the traffic", "get_vpn": "Looking at the VPN connections", "get_gateways": "Looking at the Internet lines", "query_logs": "Searching the logs", "propose_changes": "Drafting a proposal"}
 	a.mu.Lock()
 	a.activity = names[tool]
 	a.mu.Unlock()
@@ -631,6 +642,10 @@ func toolList() []toolSpec {
 		mk("get_settings", "Read one part of the settings: its fields (shape) and what is set now. Call this before set_setting on that part. Parts: "+strings.Join(config.Assistable, ", ")+".", map[string]any{"section": str("Name of the part")}, "section"),
 		mk("get_plugins", "Read the installed plugins and their settings, to explain what the administrator should set on the Plugins page. You cannot change them.", map[string]any{}),
 		mk("get_status", "Read the machine status: interfaces, addresses, CPU, RAM, connection count, log collection errors, rule integrity check results and past changes made outside AiSense.", map[string]any{}),
+		mk("get_gateways", "Read the Internet lines: state, what is pinged, delay, loss, and which one is in use.", map[string]any{}),
+		mk("get_devices", "List the machines on the local networks now: name, addresses, hardware address, maker, current speed and what each moved today. The administrator is asked before it is sent.", map[string]any{}),
+		mk("get_traffic", "How much each machine downloaded and uploaded today and in the last 7 days. The administrator is asked before it is sent.", map[string]any{}),
+		mk("get_vpn", "The WireGuard devices and sites: whether each is connected, its last handshake, where it connects from and how much it moved. The administrator is asked before it is sent.", map[string]any{}),
 		mk("summarize_logs", "Summarize the firewall log: counts by action, most blocked sources and ports, suspected port scanners (10 or more different ports). Use this before looking up details.", map[string]any{"minutes": minutes}, "minutes"),
 		mk("query_logs", "Look up individual log lines, newest first. Filters are combined with AND. The log only contains packets blocked by default and rules with logging on.", map[string]any{
 			"minutes": minutes, "action": enum("pass", "block", "reject"), "src": str("Exact source IP"), "dst": str("Exact destination IP"),
@@ -738,6 +753,8 @@ func (a *Assistant) call(name string, raw []byte) (string, error) {
 			l = a.Plugins.View()
 		}
 		return toJSON(pluginFacts(l))
+	case "get_devices", "get_traffic", "get_vpn", "get_gateways":
+		return a.looked(name)
 	case "get_status":
 		c, _ := a.eng.Live()
 		return toJSON(map[string]any{"status": sysinfo.Read(c), "log_error": a.logs.Err(), "integrity": a.eng.Snapshot().Audit})

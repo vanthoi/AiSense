@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"net/netip"
+	"runtime"
 	"strings"
 
 	"aisense/internal/compile"
@@ -25,6 +26,13 @@ func (m *Manager) publish() {
 		if p.Enabled && p.Manifest.Tunnel != "" {
 			v := p.values(false)
 			out = append(out, compile.Overlay{Device: p.Manifest.Tunnel, Admin: v["reach_admin"] == "true", LAN: v["reach_lan"] == "true", Internet: v["reach_internet"] == "true", Cards: strings.FieldsFunc(v["cards"], func(r rune) bool { return r == ',' })})
+		}
+		if p.Enabled && p.inline() {
+			v := p.values(false)
+			out = append(out, compile.Overlay{IPS: true, Start: v["ips_scope"] == "start of each connection", Queues: min(runtime.NumCPU(), 8), Cards: strings.FieldsFunc(v["cards"], func(r rune) bool { return r == ',' })})
+		}
+		if p.Enabled && p.Manifest.allows("filter") && p.Filter != nil {
+			out = append(out, compile.Overlay{DNSPort: p.Filter.Port, Filtered: p.Filter.Devices, Cut: p.Filter.Cut})
 		}
 		if p.Enabled && p.Manifest.allows("routing") {
 			out = append(out, routing(p.values(false)))

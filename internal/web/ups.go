@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -91,7 +92,11 @@ func (s *Server) WatchUPS(ctx context.Context) {
 		if len(events) > 0 && len(notify.Channels(c.Notify)) > 0 {
 			var list []notify.Event
 			for _, e := range events {
-				list = append(list, notify.Event{Kind: "power", Text: e})
+				level := notify.Danger
+				if strings.Contains(e, "back") {
+					level = notify.Good
+				}
+				list = append(list, notify.Event{Kind: "power", Text: e, Level: level})
 			}
 			// Told at once: there may be no later.
 			s.Reporter.Look(c.Notify, s.Eng.Time(), nil, list)

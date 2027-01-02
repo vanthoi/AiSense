@@ -84,7 +84,7 @@ func touches(line string) bool {
 	f := strings.Fields(line)
 	for i := 1; i+1 < len(f); i++ {
 		if f[i]+" "+f[i+1] == compile.Table {
-			return !(f[1] == "element" && i+2 < len(f) && strings.HasPrefix(f[i+2], "g_"))
+			return !(f[1] == "element" && i+2 < len(f) && (strings.HasPrefix(f[i+2], "g_") || strings.HasPrefix(f[i+2], "zd_") || f[i+2] == "ips_gate"))
 		}
 	}
 	return false

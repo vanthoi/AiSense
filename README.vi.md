@@ -14,12 +14,12 @@ Modem nhà mạng được làm ra để đưa Internet vào nhà: thường ít
 
 ## Có gì
 
-- **Tường lửa:** quy tắc, NAT, alias, lịch, chặn quảng cáo và trang độc hại, chống tấn công, giới hạn băng thông
+- **Tường lửa:** quy tắc, NAT, alias, lịch, chặn quảng cáo, trang độc hại và quốc gia, giới hạn thiết bị chỉ ra nơi cho phép, chống tấn công, giới hạn băng thông
 - **Mạng:** nhiều WAN, PPPoE, VLAN, IPv6, Wi-Fi, DHCP, DNS
 - **VPN:** WireGuard, OpenVPN, IPsec
 - **Giám sát:** sơ đồ thiết bị, mỗi máy dùng web và ứng dụng nào (mặc định tắt), chặn theo giờ, cảnh báo máy bất thường
 - **Vận hành:** hai máy dự phòng, sao lưu tự động, cập nhật lỗi tự quay lại, nhập cấu hình từ pfSense
-- **Mở rộng:** plugin (Suricata, ntopng, Tailscale...), trợ lý AI đề xuất cấu hình, bạn duyệt mới áp dụng
+- **Mở rộng:** plugin (Suricata phát hiện và ngăn chặn xâm nhập IDS/IPS, ntopng, Tailscale...), trợ lý AI đề xuất cấu hình, bạn duyệt mới áp dụng
 
 Đầy đủ: [danh sách tính năng](docs/FEATURES.vi.md).
 

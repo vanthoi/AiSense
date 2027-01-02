@@ -9,6 +9,7 @@ DATA = os.environ.get("STATE_DIRECTORY", "/tmp/suricata-state")
 ETC = "/etc/suricata"
 RULES = os.path.join(DATA, "rules", "suricata.rules")
 EVE = os.path.join(DATA, "log", "eve.json")
+STARTED = os.path.join(DATA, "log", "engine.log")
 KEEP = 100  # alerts shown
 
 
@@ -41,20 +42,26 @@ def cards():
     return [c for c in chosen if c in have] if chosen else [c for c in have if c.startswith("lan")]
 
 
-def fetch_rules():
+def fetch_rules(drop=None):
     program = shutil.which("suricata-update") or "/usr/bin/suricata-update"
     # Without the rules about odd but harmless packets: they bury the rest.
     quiet = os.path.join(DATA, "disable.conf")
     with open(quiet, "w") as f:
         f.write('re:msg:\\s*"SURICATA \n')
+    more = []
+    if drop:  # those rules drop the packet instead of only telling of it
+        path = os.path.join(DATA, "drop.conf")
+        with open(path, "w") as f:
+            f.write('re:msg:\\s*"ET (%s) \n' % DROP[drop])
+        more = ["--drop-conf", path]
     r = subprocess.run([program, "--suricata-conf", f"{ETC}/suricata.yaml", "-D", os.path.join(DATA, "lib"),
-                        "-o", os.path.join(DATA, "rules"), "--no-reload", "--no-test", "--disable-conf", quiet], capture_output=True, text=True, timeout=600)
+                        "-o", os.path.join(DATA, "rules"), "--no-reload", "--no-test", "--disable-conf", quiet] + more, capture_output=True, text=True, timeout=600)
     if r.returncode:
         log(3, "fetching the rules failed: " + (r.stderr or r.stdout).strip()[-400:])
     return r.returncode == 0
 
 
-def config(watching):
+def config(watching, ips, start_only=False):
     """The package's settings with our own logging: only alerts are written, or
     the disk fills up."""
     with open(f"{ETC}/suricata.yaml") as f:
@@ -67,10 +74,30 @@ def config(watching):
     c["unix-command"] = {"enabled": False}
     c["pid-file"] = os.path.join(DATA, "suricata.pid")
     c["logging"] = {"default-log-level": "warning", "outputs": [{"console": {"enabled": True}}]}
+    if ips:  # the file says when the engine has started
+        c["logging"] = {"default-log-level": "notice", "outputs": [{"console": {"enabled": True}}, {"file": {"enabled": True, "filename": STARTED}}]}
     c.pop("run-as", None)
     c.setdefault("stream", {})["checksum-validation"] = False
-    c["af-packet"] = [{"interface": card, "cluster-id": 99 - n, "cluster-type": "cluster_flow", "defrag": True, "checksum-checks": "no"}
-                      for n, card in enumerate(watching)]
+    c.setdefault("detect", {})["sgh-mpm-caching-path"] = os.path.join(DATA, "lib")
+    if ips:
+        # Queue full: the packet passes rather than the network standing still.
+        # Only a rule may stop a packet. Left alone, Suricata also drops what it
+        # cannot follow: connections already open when it starts, traffic seen
+        # one way only, and what its memory has no room for.
+        c["exception-policy"] = "ignore"
+        c["stream"]["drop-invalid"] = False
+        c["nfq"] = {"mode": "accept", "fail-open": True, "batchcount": 20}
+        if start_only:
+            # After the first megabyte a connection is left to the kernel. The
+            # marks are those of the rule AiSense makes. Verdicts in batches do
+            # not work together with this.
+            c["nfq"] = {"mode": "repeat", "fail-open": True, "repeat-mark": 0x10000000, "repeat-mask": 0x10000000,
+                        "bypass-mark": 0x20000000, "bypass-mask": 0x20000000}
+            c["stream"]["bypass"] = True
+            c["stream"].setdefault("reassembly", {})["depth"] = "1mb"
+    else:
+        c["af-packet"] = [{"interface": card, "cluster-id": 99 - n, "cluster-type": "cluster_flow", "defrag": True, "checksum-checks": "no"}
+                          for n, card in enumerate(watching)]
     path = os.path.join(DATA, "suricata.yaml")
     with open(path, "w") as out:
         out.write("%YAML 1.1\n---\n")
@@ -78,13 +105,22 @@ def config(watching):
     return path
 
 
-def start(watching):
-    args = [shutil.which("suricata") or "/usr/bin/suricata", "-c", config(watching), "--af-packet", "-l", os.path.join(DATA, "log")]
+def start(watching, ips, start_only=False):
+    if os.path.exists(STARTED):
+        os.remove(STARTED)
+    # One thread takes a packet and decides on it: no handing over between threads.
+    how = ["--runmode", "workers"] + [x for q in range(QUEUES) for x in ("-q", str(q))] if ips else ["--af-packet"]
+    args = [shutil.which("suricata") or "/usr/bin/suricata", "-c", config(watching, ips, start_only), "-l", os.path.join(DATA, "log")] + how
     return subprocess.Popen(args)
 
 
 # Rule names that mean a device is infected, not merely that someone tries.
 MALWARE = ("ET MALWARE ", "ET CNC ", "ET WORM ", "ET COINMINER ", "ET MOBILE_MALWARE ")
+# What IPS drops: only kinds of rules that name an infection or an attack. The
+# others of the set are wrong too often to cut a connection for.
+DROP = {"malware": "MALWARE|CNC|WORM|COINMINER|MOBILE_MALWARE",
+        "attacks": "MALWARE|CNC|WORM|COINMINER|MOBILE_MALWARE|EXPLOIT|EXPLOIT_KIT|ATTACK_RESPONSE|SHELLCODE|PHISHING"}
+QUEUES = min(os.cpu_count() or 1, 8)  # as AiSense makes its rule
 
 class Alerts:
     def __init__(self):
@@ -96,6 +132,8 @@ class Alerts:
         self.times_for = (60, 15)  # minutes, for a high and a medium alert
         self.cut = None  # minutes to cut an infected device off, when that is on
         self.cuts = {}  # address: when
+        self.ips = False
+        self.drops = collections.deque(maxlen=100000)
 
     def cut_off(self, e, signature, severity):
         """Cuts off the device of ours in an alert about malware. AiSense
@@ -152,11 +190,15 @@ class Alerts:
                 except (ValueError, KeyError):
                     continue
                 self.times.append(when)
+                dropped = a.get("action") == "blocked"
+                if dropped:
+                    self.drops.append(when)
                 if time.time() - when < 300:  # not old alerts read again after a restart
                     self.stop(e, a.get("severity", 3))
                     self.cut_off(e, a.get("signature", ""), a.get("severity", 3))
                 self.list.appendleft([e["timestamp"][:19].replace("T", " "), a.get("signature", "?")[:160],
                                       {1: "high", 2: "medium"}.get(a.get("severity"), "low"),
+                                      "Dropped" if dropped else "Told",
                                       f'{e.get("src_ip", "?")} :{e.get("src_port", "-")}', f'{e.get("dest_ip", "?")} :{e.get("dest_port", "-")}'])
         if size > 20 << 20:  # Suricata appends, so emptying is safe
             os.truncate(EVE, 0)
@@ -166,6 +208,15 @@ class Alerts:
         while self.times and time.time() - self.times[0] > 86400:
             self.times.popleft()
         return len(self.times)
+
+
+def inspecting():
+    """Whether the engine has loaded its rules and takes packets."""
+    try:
+        with open(STARTED, "rb") as f:
+            return b"Engine started" in f.read()
+    except OSError:
+        return False
 
 
 def rule_count():
@@ -179,14 +230,18 @@ def rule_count():
 def page(state, watching, rules, alerts, notice=None):
     day = sum(1 for t in alerts.blocked.values() if time.time() - t < 86400)
     blocks = [{"type": "stats", "items": [{"label": "State", "value": state}, {"label": "Watching", "value": ", ".join(watching) or "-"},
+                                          {"label": "IPS", "value": "On" if alerts.ips else "Off"},
+                                          {"label": "Packets dropped, last 24 hours", "value": str(sum(1 for t in alerts.drops if time.time() - t < 86400))},
                                           {"label": "Blocking", "value": "On" if alerts.block else "Off"}, {"label": "Blocked, last 24 hours", "value": str(day)},
                                           {"label": "Cut off, last 24 hours", "value": str(sum(1 for t in alerts.cuts.values() if time.time() - t < 86400))},
                                           {"label": "Rules", "value": str(rules)}, {"label": "Alerts, last 24 hours", "value": str(alerts.day())}]}]
     if notice:
         blocks.append({"type": "notice", "text": notice})
     blocks += [{"type": "heading", "text": "Alerts, newest first"},
-               {"type": "table", "columns": ["Time", "Alert", "Level", "From", "To"], "rows": list(alerts.list)},
+               {"type": "table", "columns": ["Time", "Alert", "Level", "Action", "From", "To"], "rows": list(alerts.list)},
                {"type": "text", "text": "An alert is a reason to look, not proof: rules can be wrong."}]
+    if alerts.ips:
+        blocks += [{"type": "text", "text": "IPS is on: what matches a rule marked to drop does not pass. If a site or game stops working, look here for a dropped entry. Traffic to this firewall itself is not inspected."}]
     if alerts.cut:
         blocks += [{"type": "text", "text": "A device that is cut off loses the Internet for a while and keeps the local network. Let it out earlier under Firewall, Attack protection."}]
     if alerts.block:
@@ -213,34 +268,56 @@ def main():
     if s.get("block") == "true":
         alerts.block = 2 if s.get("level") == "high and medium" else 1
         alerts.times_for = (minutes(s, "high_minutes", 60, 1440), minutes(s, "medium_minutes", 15, 1440))
+    drop = None
+    if s.get("ips") == "true":
+        alerts.ips = True
+        drop = "attacks" if s.get("ips_level") == "attacks" or s.get("ips_level") == "malware and attacks" else "malware"
     while not watching:
         page("Stopped", watching, 0, alerts, "Choose the cards to watch in the settings of this plugin.")
         time.sleep(30)
     failed = "The rules could not be fetched. It tries again in an hour; the log says why."
     tried = 0
-    fresh = os.path.join(DATA, "rules", "made-by-1")
-    while not os.path.exists(RULES) or not os.path.exists(fresh):
+    # The rules are made for one way of working; another one makes them again.
+    made = os.path.join(DATA, "rules", "made-for")
+    want = "2 " + (drop or "ids")
+    def have():
+        try:
+            with open(made) as f:
+                return f.read() == want
+        except OSError:
+            return False
+    while not os.path.exists(RULES) or not have():
         page("Fetching the rules", watching, 0, alerts)
-        if fetch_rules():
-            open(fresh, "w").close()
-        elif not os.path.exists(RULES):
+        if fetch_rules(drop):
+            with open(made, "w") as f:
+                f.write(want)
+        elif not os.path.exists(RULES) or drop:
             page("Stopped", watching, 0, alerts, failed)
             time.sleep(3600)
         tried = time.time()
-    rules, proc, started = rule_count(), start(watching), time.time()
+    rules, proc, started = rule_count(), start(watching, alerts.ips, s.get("ips_scope") == "start of each connection"), time.time()
     signal.signal(signal.SIGTERM, lambda *_: (proc.terminate(), sys.exit(0)))
-    log(6, "watching " + ", ".join(watching))
+    log(6, ("preventing on " if alerts.ips else "watching ") + ", ".join(watching))
+    ready, shown = False, 0
     while proc.poll() is None:
-        alerts.read()
-        # Loading tens of thousands of rules takes a while.
-        page("Running" if time.time() - started > 60 else "Starting", watching, rules, alerts)
+        if alerts.ips:
+            # AiSense sends packets here only while this is said.
+            ready = ready or inspecting()
+            if ready:
+                call("POST", "/v1/inline")
+        if time.time() - shown >= 10:
+            shown = time.time()
+            alerts.read()
+            # Loading tens of thousands of rules takes a while.
+            running = ready if alerts.ips else time.time() - started > 60
+            page("Running" if running else "Starting", watching, rules, alerts)
         if time.time() - os.path.getmtime(RULES) > 86400 and time.time() - tried > 3600:
             tried = time.time()
-            if fetch_rules():
+            if fetch_rules(drop):
                 os.utime(RULES)
                 rules = rule_count()
                 proc.send_signal(signal.SIGUSR2)  # load them without stopping
-        time.sleep(10)
+        time.sleep(3)
     log(3, f"suricata ended with {proc.poll()}")
     page("Stopped", watching, rules, alerts, "Suricata does not start. Its messages are under Logs.")
     sys.exit(1)

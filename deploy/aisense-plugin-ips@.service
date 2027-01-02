@@ -1,0 +1,50 @@
+[Unit]
+Description=AiSense plugin %i
+After=aisense.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=exec
+ExecStart=/var/lib/aisense-plugins/%i/run
+WorkingDirectory=/var/lib/aisense-plugins/%i
+Environment=AISENSE_SOCKET=/run/aisense-api/api.sock
+BindPaths=/run/aisense-plugins/%i:/run/aisense-api
+StateDirectory=aisense-plugin-%i
+Restart=on-failure
+RestartSec=10
+# A plugin is code from someone else. Everything below keeps it in its box.
+DynamicUser=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_PACKET AF_NETLINK
+IPAddressAllow=127.0.0.53/32
+IPAddressDeny=localhost
+# Intrusion prevention, switched on by the administrator: it takes packets from
+# the firewall and says which pass. NET_ADMIN is what that needs; it could also
+# change the network, so a plugin gets this unit only with that permission.
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+InaccessiblePaths=-/etc/aisense -/var/lib/aisense -/run/dbus
+MemoryMax=256M
+MemorySwapMax=0
+TasksMax=512
+CPUQuota=800%
+CPUWeight=50
+UMask=0077

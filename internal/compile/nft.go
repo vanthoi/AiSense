@@ -56,14 +56,19 @@ func Nftables(c *config.Config, res Resolver, overlays ...Overlay) (string, erro
 		g.alias(a)
 	}
 	g.capSets()
+	g.limitedSets()
 	g.guard()
 	g.quarantine()
+	g.guestChains()
+	g.filterChains()
 	g.machines()
 	g.portal()
 	g.routes()
 	g.nat()
 	g.input()
 	g.forward()
+	g.limitedChains()
+	g.inline()
 	g.mss()
 	g.packets()
 	g.limits()
@@ -270,6 +275,7 @@ func (g *gen) input() {
 	if g.c.Time.Redirect { // only what was redirected here
 		g.p("\t\tct status dnat udp dport 123 accept")
 	}
+	g.filterInput()
 	g.haInput()
 	g.placesInput()
 	g.portalInput()
@@ -303,6 +309,7 @@ func (g *gen) forward() {
 	g.siteOnly()
 	g.p("\t\tct state established,related accept")
 	g.p("\t\tct state invalid counter drop")
+	g.limitedJumps()
 	g.igmpForward()
 	g.ipsecForward()
 	g.sources()
@@ -329,6 +336,7 @@ func (g *gen) forward() {
 	g.overlayForward()
 	g.jumps()
 	g.pppoeForward()
+	g.guestPass()
 	g.defaultDrop()
 	g.p("\t}")
 }
@@ -720,14 +728,9 @@ func (g *gen) packets() {
 		g.p("\tchain tftp {\n\t\ttype filter hook prerouting priority filter;")
 		g.p("\t\tiifname { %s } meta nfproto ipv4 udp dport 69 ct helper set \"tftp-std\"\n\t}", quoted(tftp))
 	}
-	if g.c.Advanced.ClearDF || g.c.Advanced.RandomID {
+	if g.c.Advanced.RandomID { // never of a fragment: they belong together by it
 		g.p("\tchain scrub {\n\t\ttype filter hook forward priority mangle;")
-		if g.c.Advanced.ClearDF {
-			g.p("\t\tip frag-off set ip frag-off & 0xbfff")
-		}
-		if g.c.Advanced.RandomID { // never of a fragment: they belong together by it
-			g.p("\t\tip frag-off & 0x3fff == 0 ip id set numgen random mod 4294967295") // nft keeps the leading two bytes
-		}
+		g.p("\t\tip frag-off & 0x3fff == 0 ip id set numgen random mod 4294967295") // nft keeps the leading two bytes
 		g.p("\t}")
 	}
 }

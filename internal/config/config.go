@@ -28,6 +28,8 @@ type Config struct {
 	Web          Web           `json:"web"`
 	Interfaces   []Interface   `json:"interfaces"`
 	Aliases      []Alias       `json:"aliases"`
+	Limited      []Limited     `json:"limited,omitempty"` // machines held to chosen places
+	Guests       Guests        `json:"guests,omitzero"`   // new devices and guests
 	Rules        []Rule        `json:"rules"`
 	PortForwards []PortForward `json:"port_forwards"`
 	NAT          NAT           `json:"nat,omitzero"`
@@ -802,6 +804,12 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.validateDDNS(); err != nil {
+		return err
+	}
+	if err := c.validateGuests(); err != nil {
+		return err
+	}
+	if err := c.validateLimited(); err != nil {
 		return err
 	}
 	if err := c.validateWake(); err != nil {

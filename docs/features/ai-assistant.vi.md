@@ -33,9 +33,12 @@ Trợ lý là phần **tùy chọn**. Không nhập API key thì không có gì 
 |---|---|
 |Cấu hình|Card mạng và interface, alias, quy tắc, NAT, DHCP, DNS, định tuyến, VPN và các cài đặt khác nó được phép đổi|
 |Trạng thái|Địa chỉ, CPU, RAM, số kết nối, kết quả kiểm tra quy tắc, thay đổi từ ngoài|
-|Nhật ký tường lửa|Bảng tổng hợp, và dòng nhật ký khi cần (tối đa 200 dòng mỗi lần)|
+|Đường Internet|Trạng thái, địa chỉ được ping, độ trễ, mất gói|
+|Thông tin các máy (**hỏi phép**)|Tên, địa chỉ IP và MAC, hãng, tốc độ, lượng tải|
+|Kết nối (**hỏi phép**)|Nhật ký tường lửa (tối đa 200 dòng mỗi lần), thiết bị và nơi nối VPN|
 |Plugin|Tên, trạng thái và cài đặt, trừ ô mật khẩu|
 - AI chỉ đọc khi trả lời câu bạn gửi, và chỉ phần nó cần.
+- Mục ghi **hỏi phép** là thông tin về người dùng: câu hỏi cần tới thì hiện bảng ghi rõ sẽ gửi gì. Cho phép thì giữ cho cả cuộc trò chuyện; không gửi thì AI trả lời mà không xem.
 - **Được xóa trước khi gửi:** mật khẩu, tài khoản PPPoE, API key, token, khóa riêng và khóa dùng chung của VPN, địa chỉ cập nhật DDNS.
 - **Vẫn được gửi:** địa chỉ IP (cả IP công cộng của bạn), địa chỉ MAC, tên thiết bị, tên miền, tên người dùng và mô tả bạn đã gõ.
 

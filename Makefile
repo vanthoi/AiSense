@@ -4,7 +4,7 @@ ifneq ($(wildcard $(RAM)),)
 export GOCACHE := $(RAM)
 endif
 export CGO_ENABLED := 0
-VERSION := 0.22.6
+VERSION := 0.22.7
 # One package for every processor, see install.sh. The name stays: installed
 # versions look for it.
 PKG := aisense-$(VERSION)-linux-amd64

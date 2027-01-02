@@ -2,6 +2,35 @@
 
 English | [Tiếng Việt](CHANGELOG.vi.md)
 
+## 0.22.7 (2 January 2027)
+
+**Fixed**
+- The **Don't-Fragment** option (General settings, Advanced) is removed: the current Ubuntu kernel ignores it, so it did nothing.
+- A VLAN on a card is now removed from the system with its interface; one left behind made the card under it fail when the VLAN was added again.
+
+**Added**
+- **Guests** (Firewall): a device never seen before is reported; make it internal, a guest or blocked, or have new ones become guests at once. Guests: Internet or not, chosen own networks and addresses, ports, speed limit, hours; never the admin page or SSH.
+- **Guest network** (Guests page): one dialog makes the VLAN or uses a card, with address, DHCP and rules, and takes them away again; or applies the guest limits to a network that exists. Every device there is a guest. The network it made is changed in the same dialog (name, card, VLAN, address, range).
+- Messages are easier to read: each line starts with a picture of its kind, with 🚨 in front when it is urgent; a chat message has no heading unless the firewall has a name of its own.
+- A long chat message is sent in parts: Discord cut it off and Telegram refused it.
+- While AiSense restarts (an update, say) the page is locked and goes on by itself; nothing pressed then is lost unnoticed.
+- A device of the guest network can be renamed and forgotten (it was refused as "not known"). A forgotten device that has left no longer comes straight back.
+- An "i" beside every choice of schedule, with a link to the Schedules page.
+- "A new device on the network" is its own line under notifications (it was counted with attack alerts).
+- Telegram and webhook messages no longer show the latest event twice.
+- A message about an attack has one line for each reason, with the addresses blocked for it (10 named, the rest counted).
+- On a phone, Sites and apps shows short lists with a button for the rest; the Guests page hides internal devices; Open web page uses port 80 when both answer.
+- Alias values may be separated by commas; the DHCP range of a new server is filled in from the address of the network.
+- **Children** (plugin, install only if you need it): filters the web on the devices you tick, at home and through your VPN. Adult sites and safe search, gambling, apps with their logos, VPNs and encrypted DNS, your own sites; hours without Internet, "Cut off now", "30 more minutes"; records the site names only while you switch watching on. What it keeps is never part of a backup.
+- For plugin authors: permission `filter` (answer the DNS of chosen devices, cut them off the Internet) and forms on a plugin's page.
+- **Block countries** (Firewall, Block lists): one line per country: block incoming, outgoing, both or nothing, or log only.
+- **Device limits** (Firewall): chosen devices reach only the domain names, addresses and ports you list, whatever the rules allow; with a log-only mode.
+- DHCP leases: **Open web page** for a machine that has one, and **Wake** for a computer that is off.
+- **Suricata IPS** (plugin 1.1.0, off by default): drops attack packets before they pass. Inspects the whole of each connection (default) or only its start (much faster, protects less). While Suricata starts, is stopped or hangs, packets pass unchecked.
+- The AI assistant can look at the Internet lines (ping, delay, loss), the list of machines, their traffic and the VPN connections.
+- Data about people is sent only after you **allow** it in a form shown in the middle of the question. Two groups: information about the machines; the firewall log and VPN. Once allowed, it is not asked again in that conversation.
+- A question that does not say which machine, which site or since when is asked back first.
+
 ## 0.22.6 (1 January 2027)
 
 **Added**
@@ -241,5 +270,5 @@ English | [Tiếng Việt](CHANGELOG.vi.md)
 - A machine on 0.22.0 is upgraded by hand once; later versions can be installed from the web page.
 - An upgraded machine keeps its log settings; set 30 days yourself.
 
-**Not tried on a real machine yet**
-- Let's Encrypt and UPS.
+**Testing**
+- Let's Encrypt and UPS are tested on virtual machines.
